@@ -121,12 +121,25 @@ export function makePlan(profile) {
 }
 
 const validHistoryDate=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&!Number.isNaN(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
-const validItems=items=>Array.isArray(items)&&items.length<=100&&items.every(i=>i&&typeof i==='object'&&!Array.isArray(i)&&(i.done===undefined||(Number.isFinite(Number(i.done))&&Number(i.done)>=0&&Number(i.done)<=1000)));
+const boundedNumber=(v,max)=>((typeof v==='number')||(typeof v==='string'&&v.trim()!==''))&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=max;
+const optionalText=(v,max)=>v===undefined||(typeof v==='string'&&v.length<=max);
+const validItems=items=>Array.isArray(items)&&items.length<=100&&items.every(i=>i&&typeof i==='object'&&!Array.isArray(i)&&(i.done===undefined||boundedNumber(i.done,1000))&&(i.planned===undefined||boundedNumber(i.planned,1000))&&optionalText(i.id,100)&&optionalText(i.name,200)&&optionalText(i.dose,200));
+// Só para sessão local em andamento; o backup deliberadamente não restaura a sessão ativa.
+export function validActiveWorkout(w,profileDays=3){
+ if(w===undefined||w===null)return true;
+ if(typeof w!=='object'||Array.isArray(w)||!Number.isInteger(w.index)||w.index < -1||w.index>100)return false;
+ if(w.day!==undefined&&(!w.day||typeof w.day!=='object'||typeof w.day.title!=='string'||w.day.title.length>200||!Array.isArray(w.day.ids)||!w.day.ids.length||w.day.ids.length>100||!w.day.ids.every(id=>typeof id==='string'&&Object.hasOwn(BY_ID,id))))return false;
+ if(!w.day&&(w.index<0||w.index>=profileDays))return false;
+ if(!w.completed||typeof w.completed!=='object'||Object.keys(w.completed).length>100||Object.entries(w.completed).some(([k,v])=>!/^\d{1,2}$/.test(k)||!Number.isInteger(v)||v<0||v>100))return false;
+ for(const k of ['startedAt','resumeAt','elapsedMs','restUntil'])if(w[k]!==undefined&&(typeof w[k]!=='number'||!Number.isFinite(w[k])||w[k]<0))return false;
+ return (w.paused===undefined||typeof w.paused==='boolean')&&(w.rest===undefined||(Number.isInteger(w.rest)&&w.rest>=0&&w.rest<=3600));
+}
 export function validateSession(session) {
  return session && session.type==='fisico' && Number.isFinite(session.duration) && session.duration>=1 && session.duration<=300 && validItems(session.items);
 }
 export function summarize(history, now = new Date()) {
- const recent = history.filter(s=>{const d = new Date(s.date+'T12:00:00');return !isNaN(d) && ((now-d)/(864e5))>=-1 && ((now-d)/(864e5))<30;});
+ const start=new Date(now);start.setDate(start.getDate()-29);const first=isoLocalDate(start),last=isoLocalDate(now);
+ const recent=history.filter(s=>typeof s.date==='string'&&s.date>=first&&s.date<=last);
  const bjj=recent.filter(s=>s.type==='bjj'); const phys=recent.filter(s=>s.type==='fisico');
  return {bjj:bjj.length,physical:phys.length,minutes:recent.reduce((n,s)=>n+(Number(s.duration)||0),0),rounds:bjj.reduce((n,s)=>n+(Number(s.rounds)||0),0)};
 }
@@ -148,7 +161,7 @@ export function validateImport(data) {
      !s || !['bjj','fisico'].includes(s.type) ||
      !validHistoryDate(s.date) ||
      (s.id!==undefined&&s.id!==null&&s.id!==''&&(typeof s.id!=='string'||s.id.length>100)) ||
-     !Number.isFinite(Number(s.duration)) || Number(s.duration)<0 || Number(s.duration)>300 ||
+     !boundedNumber(s.duration,300) ||
      (s.note!==undefined && (typeof s.note!=='string'||s.note.length>1000)) ||
      (s.title!==undefined && (typeof s.title!=='string'||s.title.length>100)) ||
      (s.items!==undefined && !validItems(s.items)) ||

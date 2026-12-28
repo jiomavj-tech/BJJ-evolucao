@@ -3,6 +3,8 @@
 
 const DB = 'bjj-evolucao-midia', STORE = 'fotos', MAX_SIDE = 900;
 const JOURNAL_KEY='__bjj_restore_pending__';
+const MAX_DATA_URL=4_000_000,MAX_BACKUP_MEDIA=80_000_000;
+const restoreFlag=()=>{try{return typeof localStorage!=='undefined'&&!!localStorage.getItem('bjj_evolucao_restauracao_pendente');}catch{return false;}};
 const KEY_RE = /^(ex|pos|tec):[a-z0-9_-]{1,40}$/;
 export const validKey = k => typeof k === 'string' && KEY_RE.test(k);
 
@@ -36,14 +38,16 @@ async function changeFrames(key, change) {
     const t=d.transaction(STORE,'readwrite'),st=t.objectStore(STORE);
     t.oncomplete=resolve;
     t.onerror=t.onabort=()=>reject(t.error||new Error('Operação cancelada'));
+    const guard=st.get(JOURNAL_KEY);
+    guard.onsuccess=()=>{if(guard.result||restoreFlag()){try{t.abort();}catch{}reject(Error('Restauração pendente'));return;}
     const req=st.get(key);
     req.onsuccess=()=>{
       try{
-        const next=change(req.result);
+        if(restoreFlag())throw Error('Restauração pendente');const next=change(req.result);
         if(next===null)st.delete(key);
         else if(next!==undefined)st.put(next,key);
       } catch(err){try{t.abort();}catch{}reject(err);}
-    };
+    };};
   });
 }
 
@@ -69,6 +73,7 @@ export async function loadAllMedia() {
 
 export async function saveFrame(key, index, file, today) {
   if (!validKey(key) || ![0, 1].includes(index)) throw new Error('Chave inválida');
+  if(restoreFlag())throw Error('Restauração pendente');
   const blob = await shrink(file);
   await changeFrames(key,cur=>{const frames=[...(cur?.frames||[])];frames[index]=blob;return {frames,updated:today};});
   try { await navigator.storage?.persist?.(); } catch {}
@@ -81,15 +86,17 @@ export async function removeFrame(key, index) {
 }
 
 const toDataUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
-async function fromDataUrl(u) { const response=await fetch(u);if(!response.ok)throw Error('Foto inválida');const blob=await response.blob();if(!blob.size||!/^image\/(jpeg|png|webp)$/.test(blob.type))throw Error('Foto inválida');if(typeof createImageBitmap==='function'){const image=await createImageBitmap(blob);image.close?.();}return blob; }
+async function verifyPhotoBlob(blob){if(!(blob instanceof Blob)||!blob.size||!/^image\/(jpeg|png|webp)$/.test(blob.type)||Math.ceil(blob.size/3)*4+('data:'+blob.type+';base64,').length>MAX_DATA_URL)throw Error('Foto inválida');if(typeof createImageBitmap==='function'){const image=await createImageBitmap(blob);image.close?.();}return blob;}
+async function fromDataUrl(u) { const response=await fetch(u);if(!response.ok)throw Error('Foto inválida');return verifyPhotoBlob(await response.blob()); }
 
 /** Para o backup: { chave: [dataURL|null, dataURL|null] }. */
 export async function exportMedia() {
-  const out = {};
+  const out = {};let total=0;
   const records = await readRecords();
   for (const [key, value] of records) {
-    if (!validKey(key) || !Array.isArray(value?.frames)) throw new Error('Registro de foto inválido');
-    out[key] = await Promise.all(value.frames.map(b => b ? toDataUrl(b) : null));
+    if (!validKey(key) || !Array.isArray(value?.frames)||value.frames.length<1||value.frames.length>2||!value.frames.some(Boolean)) throw new Error('Registro de foto inválido');
+    for(const b of value.frames)if(b!==null&&b!==undefined){if(!(b instanceof Blob))throw Error('Foto inválida');total+=Math.ceil(b.size/3)*4+('data:'+b.type+';base64,').length;if(total>MAX_BACKUP_MEDIA)throw Error('Fotos acima do limite de backup');await verifyPhotoBlob(b);}
+    out[key] = await Promise.all(Array.from(value.frames,b=>b?toDataUrl(b):null));
   }
   if (!validMedia(out)) throw new Error('Backup de fotos inválido');
   return out;
@@ -101,8 +108,9 @@ export function validMedia(m) {
   if (!m || typeof m !== 'object' || Array.isArray(m)) return false;
   const entries = Object.entries(m);
   if (entries.length > 300) return false;
+  let total=0;
   return entries.every(([k, v]) => validKey(k) && Array.isArray(v) && v.length >= 1 && v.length <= 2 &&
-    v.some(Boolean) && v.every(u => u === null || (typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u) && u.length <= 4_000_000)));
+    v.some(Boolean) && v.every(u=>{if(u===null)return true;if(typeof u!=='string'||u.length>MAX_DATA_URL)return false;total+=u.length;if(total>MAX_BACKUP_MEDIA)return false;const match=/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(u);if(!match)return false;const data=match[2];return data.length%4!==1&&(!data.endsWith('=')||data.length%4===0);}));
 }
 
 async function prepareMedia(m,today) {
