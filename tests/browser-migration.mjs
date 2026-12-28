@@ -36,6 +36,7 @@ try{
  for(const path of execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean)){
   await mkdir(dirname(join(dir,path)),{recursive:true});await copyFile(path,join(dir,path));
  }
+ await rm(join(dir,'assets/ex'),{recursive:true,force:true});
  await p.evaluate(async()=>await (await navigator.serviceWorker.getRegistration()).update());
  await wait(()=>p.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting),'espera da atualização real v11 -> v12');
  assert.equal(await p.evaluate(()=>localStorage.getItem('calistenia_bjj_v1')),prior);

@@ -8,6 +8,7 @@ App publicado: https://jiomavj-tech.github.io/BJJ-evolucao/
 
 - Diário BJJ: busca sem acentos (data, tema, técnica, parceiro e anotações), tipo de aula e paginação. Preserva o formulário enquanto filtra e carrega fotos em segundo plano.
 - Graduação: referências gerais oficiais IBJJF 11/2026 e regra de contagem a partir do registro federativo; comparação pessoal não é elegibilidade. Links oficiais de regras por modalidade, idade e faixa.
+- Ilustrações: retirados 49 JPGs históricos de licenciamento não confirmado após revisão da [fonte Free Exercise DB](https://github.com/yuhonas/free-exercise-db#license--attribution), que aplica Unlicense ao JSON, não às imagens. Substituídos por esquemas originais fora de escala quando claros, ou cartões locais explicitamente sem demonstração. Referências externas RepDB Free Tier permanecem atribuídas, sem redistribuir acervo; fotos próprias do usuário continuam privadas.
 - Biblioteca: fila de revisão de técnicas baseada no diário e nas marcações locais; registra estudo sem alterar domínio nem criar treino. Busca sem acentos.
 - Resumo mensal: relatório HTML imprimível com minutos por modalidade, dias, rolas, esforço médio documentado e técnicas anotadas, sem nomes/notas de parceiros.
 - Evolução: histórico completo de BJJ e treino físico sem limite de 100, busca, filtro de data/modalidade, paginação e exportação CSV apenas da seleção, com neutralização de fórmulas.
@@ -42,7 +43,7 @@ App publicado: https://jiomavj-tech.github.io/BJJ-evolucao/
 
 ## O que há na v0.7
 
-- **Todos os 39 exercícios têm imagem, e todas funcionam offline:** 28 com fotos (início e fim alternando, como gif) e 11 com desenhos animados próprios (rotação torácica, respiração, aperto de toalha, remada isométrica, sprawl, polichinelo sem salto, bird dog, troca de quadril 90/90, shrimp, levantada técnica e troca de base).
+- **Na versão histórica, 39 exercícios tinham representação visual offline:** 28 com fotos históricas (desde v1.2, substituídas) e 11 com desenhos animados próprios (rotação torácica, respiração, aperto de toalha, remada isométrica, sprawl, polichinelo sem salto, bird dog, troca de quadril 90/90, shrimp, levantada técnica e troca de base).
 - Quando a foto é de uma variação (outro equipamento), a legenda avisa. Ex.: "na foto, com halteres".
 - Em bird dog e troca de quadril 90/90, a foto do RepDB continua aparecendo como referência extra, guardada no celular depois da primeira vez.
 
@@ -51,7 +52,7 @@ App publicado: https://jiomavj-tech.github.io/BJJ-evolucao/
 - **Treino por tempo:** em "Meu plano", escolha 15 a 60 minutos e o descanso entre séries. O app monta a sessão a partir do seu plano (aquecimento, principais, desaquecimento), mostra a estimativa de tempo e deixa trocar, remover ou adicionar exercícios.
 - **Descanso automático:** na sessão, marcar uma série inicia o descanso, com um painel grande fixo no topo (+15 s, pular). Quando o descanso acaba, o celular apita três vezes e vibra. A tela fica ligada durante o treino, nos navegadores que permitem.
 - **Cronômetro com dois modos** no Diário: Jiu-jitsu (rounds) e Calistenia (séries e descanso).
-- **Fotos offline:** 21 exercícios têm duas fotos (início e fim) que alternam como um gif, incluídas no app (Free Exercise DB, domínio público). As fotos do RepDB ficam guardadas no celular depois da primeira visualização.
+- **Fotos offline:** 21 exercícios tinham fotos (início e fim) na versão histórica. Essas fotos não integram mais a candidata v1.2 por licenciamento não confirmado. As fotos do RepDB ficam guardadas no celular depois da primeira visualização.
 - **Desenhos das posições de BJJ:** 10 posições (guardas, montada, cem quilos, joelho na barriga, norte-sul, costas, em pé), desenhadas para o projeto. Cada técnica mostra a posição de partida, com você em verde e o parceiro em laranja.
 
 ## O que há na v0.5
@@ -126,7 +127,7 @@ Para testar a PWA localmente, abra `http://localhost:8080/`. A instalação exig
 - `gameplan.mjs` mapa de jogo (ataques, destinos e emendas por posição);
 - `injuries.mjs` lesões e exercícios que carregam cada região;
 - `media.mjs` fotos do usuário guardadas no celular (IndexedDB) e backup delas;
-- `assets/ex/` fotos dos exercícios (Free Exercise DB, domínio público);
+- `assets/` ícones do app (os JPGs históricos de exercícios foram retirados da candidata v1.2);
 - `styles.css`, `index.html`, `manifest.webmanifest`, `sw.js`, ícones em `assets/`;
 - `tests/` verificações automatizadas.
 

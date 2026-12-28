@@ -29,3 +29,9 @@ jobs:
           node tests/browser-history.mjs
           node tests/browser-invalid.mjs
           node tests/browser-migration.mjs
+          node tests/browser-visuals.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bjj-auditoria-esquemas-originais
+          path: visual-audit/*.png
+          retention-days: 7

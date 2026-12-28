@@ -16,7 +16,7 @@ Repositórios do GitHub usados como **referência de ideias e funcionalidades**.
 | 10 | [Training Records](https://github.com/TheFoundrySports/training-records) | Preparação física integrada | Sem licença | Não (só ideias) |
 | 11 | [Grapple Flows — BJJ Timer](https://github.com/grapple-flows/bjj-timer) | Cronômetro de BJJ | MIT | Não |
 | 12 | [openGym](https://github.com/DuarteSantos8/openGym) | Exercícios e musculação | AGPL | Não. **Copiar código obrigaria a abrir o app sob AGPL** |
-| 14 | [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) | Fotos de exercícios (início e fim) | Unlicense (domínio público) | **Sim:** 51 fotos de 28 exercícios (algumas são variações próximas, indicadas na legenda), reduzidas para 480 px, em `assets/ex/`. Observação: as fotos parecem vir de um banco de imagens mais antigo e não dá para confirmar a origem; o projeto as publica como domínio público |
+| 14 | [Free Exercise DB](https://github.com/yuhonas/free-exercise-db#license--attribution) | Referências históricas de exercícios | Unlicense para JSON; imagens de procedência incerta | **Não na candidata v1.2:** 49 JPGs históricos removidos porque a documentação oficial orienta não presumir domínio público das imagens. Nenhuma foto usada como referência dos novos esquemas. Histórico Git preservado. |
 | 13 | [RepDB](https://github.com/RepDB/exercise-dataset) | Ilustrações dos exercícios | MIT (código) + licença própria (imagens) | As imagens são exibidas a partir do site do RepDB, com crédito. É proibido redistribuí-las como conjunto de dados |
 
 ## Regra para o projeto
