@@ -83,6 +83,7 @@ jobs:
           MIGRATION_BASE=3f2f604d6b452a888b1245738ba9c65ffb619bf0 MIGRATION_CACHE=bjj-evolucao-static-v41-repair-4de2fa06320a26826ab5d2e8 node tests/browser-migration.mjs
           MIGRATION_BASE=92fc87b06021ae8a477ed41977b576d94c73f70f MIGRATION_CACHE=bjj-evolucao-static-v42-repair-5a49938b969072751cff9e8b node tests/browser-migration.mjs
           MIGRATION_BASE=d43359913453847bce49ced022698de73c261f91 MIGRATION_CACHE=bjj-evolucao-static-v43-repair-4b46dd26ba6c4b2bd4bd73bd node tests/browser-migration.mjs
+          MIGRATION_BASE=42c159264aa1eea3c6704fd1aaae40f1f81c0ced MIGRATION_CACHE=bjj-evolucao-static-v44-repair-7f8b158693725bf2f57c4ee9 node tests/browser-migration.mjs
           node tests/browser-workout-clock.mjs
           node tests/browser-timers.mjs
           node tests/browser-public-share.mjs
@@ -91,6 +92,7 @@ jobs:
           node tests/browser-flashcards.mjs
           node tests/browser-rules-study.mjs
           node tests/browser-study-paths.mjs
+          node tests/browser-technique-study-filters.mjs
           node tests/browser-detail-return.mjs
           node tests/browser-demo.mjs
           node tests/browser-photo-copy.mjs

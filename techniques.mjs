@@ -637,11 +637,13 @@ export function techniqueSources(id){
 }
 
 
-export function filterTechniques({ q = '', cat = 'todas', status = 'todos' } = {}, techState = {}) {
+export function filterTechniques({ q = '', cat = 'todas', status = 'todos', level = 'todos', gi = 'todos' } = {}, techState = {}) {
   const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const words=norm(q.trim()).split(/\s+/).filter(Boolean);
   return TECHNIQUES.filter(t =>
     (cat === 'todas' || t.cat === cat) &&
+    (level === 'todos' || Number(level) === t.level) &&
+    (gi === 'todos' || t.gi === gi) &&
     (status === 'todos' || (status === 'foco' ? !!techState[t.id]?.focus : techniqueStatus(techState, t.id) === Number(status))) &&
     words.every(word=>norm([t.name,t.from,TECH_CATEGORIES[t.cat],TECH_GI[t.gi],EN_CATEGORY[t.cat],...aliasesFor(t.id)].join(' ')).includes(word))
   );

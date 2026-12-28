@@ -176,3 +176,6 @@ button.linklike{min-height:24px;min-width:24px}
 .slot [data-action="mediaPick"],.photo-item [data-action="exercise"]{min-height:44px;max-width:100%;overflow-wrap:anywhere}
 .photo-item summary .pname{min-width:0;overflow-wrap:anywhere}
 .photo-item .photo-reference{flex-wrap:wrap;min-width:0}
+
+#tech-extra-filters>summary{min-height:44px;overflow-wrap:anywhere}
+[data-action="techClearFilters"]{min-height:44px;text-align:left}

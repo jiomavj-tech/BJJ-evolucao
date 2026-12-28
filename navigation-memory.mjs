@@ -1,7 +1,7 @@
 /** Memória de retorno, somente nesta sessão de DOM. Não usa storage ou histórico do navegador. */
 const keyOf=e=>JSON.stringify(Object.keys(e.dataset||{}).sort().map(k=>[k,e.dataset[k]]));
 function openListDetails(root){
- return [...root.querySelectorAll('details[open]')].flatMap(e=>e.id&&['tech-study','tech-glossary','tech-paths','progress-more'].includes(e.id)?[{id:e.id}]:
+ return [...root.querySelectorAll('details[open]')].flatMap(e=>e.id&&['tech-study','tech-glossary','tech-paths','tech-extra-filters','progress-more'].includes(e.id)?[{id:e.id}]:
  e.dataset.glossaryCategory?[{field:'glossaryCategory',value:e.dataset.glossaryCategory}]:
  e.dataset.studyPathId?[{field:'studyPathId',value:e.dataset.studyPathId}]:
  e.dataset.photoItemKey?[{field:'photoItemKey',value:e.dataset.photoItemKey}]:[]);
