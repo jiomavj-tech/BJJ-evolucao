@@ -115,3 +115,5 @@ fieldset.plain{border:0;padding:0;margin:0;min-width:0}fieldset.plain legend{fon
 .public-share{margin-top:14px}.public-share .btn svg{flex:none;vertical-align:middle}#public-share-link[hidden]{display:none!important}#public-share-link{margin-top:12px}
 
 #timer-warning[hidden],#cal-warning[hidden],#cal-resume[hidden]{display:none!important}
+
+#work-clock-review[hidden],#work-rest-resume[hidden]{display:none!important}#work-clock-review{margin:12px 0}#work-clock-review input{margin:8px 0;width:100%}
