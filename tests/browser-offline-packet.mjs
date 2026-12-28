@@ -12,14 +12,14 @@ try{
   const names=await caches.keys(),name=names.find(k=>/^bjj-evolucao-static-v37-repair-.*-gen-/.test(k));if(!name)throw Error('geração não encontrada');
   const cache=await caches.open(name),keys=(await cache.keys()).map(r=>r.url).sort();const marker=keys.find(x=>x.endsWith('__bjj_complete_generation__'));const victim=keys.find(x=>x.endsWith('/charts.mjs'));
   if(!marker||!victim)throw Error('fixture incompleta');window.packetFixture={name,marker,victim,saved:await cache.match(victim),savedMarker:await cache.match(marker)};
-  const other=await caches.open('other-app-packet-fixture');await other.put('/other-packet-fixture',new Response('preservar'));
+  const other=await caches.open('other-app-packet-fixture');await other.put('/other-packet-fixture',new Response('preservar'));await other.put(victim,window.packetFixture.saved.clone());await other.put(marker,window.packetFixture.savedMarker.clone());
   return {name,keys,total:keys.length-1,raw:localStorage.getItem('calistenia_bjj_v1')};
  });
  const snapshot=()=>p.evaluate(async()=>{
   const f=window.packetFixture,names=(await caches.keys()).sort(),exists=await caches.has(f.name);
   const victim=exists?await caches.match(f.victim,{cacheName:f.name}):null,marker=exists?await caches.match(f.marker,{cacheName:f.name}):null;
-  const other=await caches.match('/other-packet-fixture',{cacheName:'other-app-packet-fixture'});
-  return {names,exists,hasVictim:!!victim,victim:victim?await victim.text():null,marker:marker?await marker.text():null,other:other?await other.text():null,raw:localStorage.getItem('calistenia_bjj_v1')};
+  const other=await caches.match('/other-packet-fixture',{cacheName:'other-app-packet-fixture'});const decoy=await caches.match(f.victim,{cacheName:'other-app-packet-fixture'});const decoyMarker=await caches.match(f.marker,{cacheName:'other-app-packet-fixture'});
+  return {names,exists,hasVictim:!!victim,victim:victim?await victim.text():null,marker:marker?await marker.text():null,other:other?await other.text():null,decoy:decoy?await decoy.text():null,decoyMarker:decoyMarker?await decoyMarker.text():null,raw:localStorage.getItem('calistenia_bjj_v1')};
  });
  const check=async(pattern)=>{const before=await snapshot();await p.locator('#offline-packet-button').click();await p.waitForFunction(()=>document.querySelector('#offline-packet-result')?.getAttribute('aria-busy')==='false');const text=await p.locator('#offline-packet-result').innerText();assert.match(text,pattern);assert.deepEqual(await snapshot(),before,'a consulta não deve alterar caches ou dados');return text;};
  let txt=await check(/Pacote conferido/);assert.ok(txt.includes(initial.total+'/'+initial.total));
