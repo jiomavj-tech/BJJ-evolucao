@@ -191,3 +191,14 @@ export async function settleRestore(id,apply){
     q.onsuccess=()=>{try{const j=q.result;if(!j||j.id!==id)throw Error('Restauração não encontrada');if(apply){st.clear();for(const [k,v] of j.prepared)st.put(v,k);n=j.prepared.length;}else st.delete(JOURNAL_KEY);}catch(e){try{t.abort();}catch{}reject(e);}};
   });
 }
+
+/** Verificação de leitura idêntica à preparação de restauração, sem abrir IDB.
+ * Uma imagem por vez, não materializa todos os Blobs simultaneamente. */
+export async function verifyBackupMedia(media){
+ if(!validMedia(media))throw Error('Fotos inválidas');
+ if(media===undefined)return {count:null,decoded:null};
+ let count=0;
+ const decodeAvailable=typeof createImageBitmap==='function';
+ for(const frames of Object.values(media))for(const url of frames)if(url){await fromDataUrl(url);count++;}
+ return {count,decoded:count?decodeAvailable:null};
+}

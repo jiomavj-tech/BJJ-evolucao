@@ -2,10 +2,10 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v35-repair-1f53025661f6c0bf730fc13b';
+const BUILD='v36-repair-0f270ac2aba8136790a16e19';
 const MANIFEST={
   "index.html": "576c2af33a7f97e2dcb17f339d0b5711137acebd6bedea14aa219396e936bacb",
-  "privacidade.html": "409d96eedfd5d7f33bf48c9db19f19ae42ee101dd01bfc3b95a015894f261fbb",
+  "privacidade.html": "241fec171563354c8084dac54d0336dfe7111e56d4b0df1c7a09c1802d08bbd7",
   "flashcards.html": "edadad40a7fbcc36adbca2bffac5a3d91570e97d498f1ab5d4193711820fb2ae",
   "flashcards.mjs": "784d162ed7382ff516bbb2f3f4e192bd08aa101e2cb06120b7e3422dae32ad44",
   "flashcards-page.mjs": "b52b345bc9bdab7dc962dbae6242aac3e67d4bbcaccd4fda30d2c946b2a2194f",
@@ -19,7 +19,7 @@ const MANIFEST={
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
   "styles.css": "69773d716f8f2594919aa004a611a5fcf8e2e5c5a3bccc1302d91ee8cc4bae85",
-  "app.mjs": "bd39982699a66a90053db84b0b8b150c25c3975c39cfa115ff77c1af0ab57f08",
+  "app.mjs": "0cedd0c1baa978338815d5c1d6d6162e737ff2188a11246669855d751e467117",
   "reports.mjs": "8e7566f714b20a33186b48dd4fc1b33730f9b6e0bd7291e72a57c8da1b15749b",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
   "evolution.mjs": "c06bdddf427353cac9b73c4e905791436a32b4b7d9b675163d5c2c61aa4445d1",
@@ -31,7 +31,8 @@ const MANIFEST={
   "positions.mjs": "4cdff66e4ecbe939394c190901c2d25f20038c73e8493680505fb0ce526115de",
   "quick.mjs": "71349bc0b4c5e6ecd9bae4bc2d67601ba51ac3f9e19f71719550dc91b13f4638",
   "drawings.mjs": "e7a3ce3070bae4729ae7f01199f44c415bea3cc2b4782c7013713b4d7b8a6e73",
-  "media.mjs": "44a25b629352524b1088c62a8181e110ab1a91a76e21e03806809208ae8d0f32",
+  "media.mjs": "f5e8d3bb38ba0af1c4cad8972b7f32917a5ed66b407f151239c01181c9059e35",
+  "backup-inspection.mjs": "7740980526603cd37a3ea84973b20891ad91d883eedfbe5fa4fec79863c50a8d",
   "photo-copy.mjs": "e3224c2f242543177e6475ad6ce018aaf4ef7352acb2a67e539a62282fd8b028",
   "storage-diagnostics.mjs": "5881cc835b7fbdf2cabe202f9573693da21806061aed1d4eea40301df1fc76fd",
   "gameplan.mjs": "50e65dc57211dd2969d1174262743ebcc7d5fdd5b39c42f3ee071444fd31777f",

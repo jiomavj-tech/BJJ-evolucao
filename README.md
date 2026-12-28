@@ -274,3 +274,7 @@ Atalhos independentes de técnicas, exercícios e revisão têm área de intera�
 ### v3.5 — proteção adicional do navegador
 
 As cinco páginas da PWA usam Content Security Policy em meta HTML: scripts apenas da mesma origem, sem scripts/eventos inline; conexões limitadas à origem, blob e (na página principal) data URL para restaurar imagens locais. A única origem de imagens externas permitida é exercise-dataset.com, e só é consultada após escolha explícita. Estilos inline existentes continuam permitidos. Não é barreira contra todos os ataques, nem isolamento de outros projetos na mesma origem; o GitHub Pages não oferece aqui cabeçalho frame-ancestors personalizado. O teste verifica bloqueios sem rede, uso normal, fotos, migração e offline.
+
+### v3.6 — verificar cópia sem restaurar
+
+Em Ajustes, “Verificar arquivo de backup” lê o JSON selecionado, aplica a mesma validação de estrutura da restauração e confere cada imagem pela mesma rotina de preparação de fotos. Mostra apenas tamanho e contagens, distinguindo campo de fotos ausente (legado) de zero explícito. Quando a decodificação não está disponível, deixa essa limitação clara. Não substitui registros, não inicia restauração, não abre IndexedDB, não envia o arquivo e não atualiza a data de backup. A validação não demonstra que todos os registros desejados estão presentes, nem garante espaço para restauração.
