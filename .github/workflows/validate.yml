@@ -33,6 +33,7 @@ jobs:
           node tests/browser-backup-guards.mjs
           node tests/browser-invalid.mjs
           node tests/browser-migration.mjs
+          ACTIVE_WORKOUT=1 node tests/browser-migration.mjs
           MIGRATION_BASE=1b2ca2721fa8fdb62525ae518e7464a178a40490 MIGRATION_CACHE=bjj-evolucao-static-v16 node tests/browser-migration.mjs
           MIGRATION_BASE=aea1fb12ef8f0ec75e83f2c5b9406f4908a0bfee MIGRATION_CACHE=bjj-evolucao-static-v17-repair-0d98f4154449561435aa8bf3 node tests/browser-migration.mjs
           node tests/browser-offline-repair.mjs
