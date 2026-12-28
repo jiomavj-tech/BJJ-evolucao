@@ -32,6 +32,7 @@ jobs:
           node tests/browser-backup-guards.mjs
           node tests/browser-invalid.mjs
           node tests/browser-migration.mjs
+          node tests/browser-repair-migration.mjs
           node tests/browser-visuals.mjs
       - uses: actions/upload-artifact@v4
         with:

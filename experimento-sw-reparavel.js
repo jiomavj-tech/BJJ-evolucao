@@ -2,31 +2,8 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v12-repair-proof';
-const MANIFEST={
-  "index.html": "f2d7c637b1895fb0e5c75c7808b31aa57337df24ef45fef50fa33b6abef8d473",
-  "styles.css": "9a8489303f4cd8716737b237a7fb999483bb0043dfc1dfd123536d68a3fdcabb",
-  "app.mjs": "f049d8622c63724b32311c09855418c0c333346b3a05ccf9ed617a9b72711fad",
-  "reports.mjs": "5fbd2e1f42380d2b07f4747484c9cf14d76c21788d80908af9c6b2c447de6bfa",
-  "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
-  "evolution.mjs": "b476e62b6c9307c9ef11abe2e2746567f4e15ff205bbccaa9ab92070f53a0a82",
-  "gamification.mjs": "be142f763d5b99f38207a4811e6d4716699afa88ebf9520ce4bb07ff0d196d6c",
-  "visuals.mjs": "18a02fef673328d535f54979d005971423d9985266dd4201ac6b0406ca38d84f",
-  "techniques.mjs": "e403f0e910c576e068414f4f2b44cce2486af0b9d4ae432fff2d4c7c7ce8b24c",
-  "bjj.mjs": "4f6319cfd673d30d12b3be4d5d3e74af675ecd7f21e6719f1fd87f9204373015",
-  "positions.mjs": "4cdff66e4ecbe939394c190901c2d25f20038c73e8493680505fb0ce526115de",
-  "quick.mjs": "71349bc0b4c5e6ecd9bae4bc2d67601ba51ac3f9e19f71719550dc91b13f4638",
-  "drawings.mjs": "e7a3ce3070bae4729ae7f01199f44c415bea3cc2b4782c7013713b4d7b8a6e73",
-  "media.mjs": "a0d5f0fc8e650af43d546cde5d5398c6f08465de6be366ed72caeb2ca2821fa6",
-  "gameplan.mjs": "50e65dc57211dd2969d1174262743ebcc7d5fdd5b39c42f3ee071444fd31777f",
-  "injuries.mjs": "0d3614bbf51e56dd0800a71d5334dfa81adb7839ce81db0b56e707ac509f19a9",
-  "schedule.mjs": "8d96d0494db7fb770d8defe12c6443127b8a217dd76d1cd5a3164dea65482652",
-  "ics-utils.mjs": "8c57ce18a1de729ef4b8d9697738347a8412691ad67f201d586fbc671b6a06d0",
-  "charts.mjs": "16214fad4f0d99da81b01d93f4dcf13af3191633da388ec34cd3182e0a0ed6ca",
-  "manifest.webmanifest": "dc03dd1426cad019f67ad3478fbb1abc44cadde22cd391a4470addce8fdeb1b7",
-  "assets/icon-192.png": "94ab62e032a396113058e3402fc08291935339d6b68500dd45e61168c5b9298a",
-  "assets/icon-512.png": "3969447cbd5eaf87e6b52d90cfeda73244f8116934abee1b203f87b02b92bd0e"
-};
+const BUILD='__BUILD__';
+const MANIFEST=__MANIFEST__;
 const FILES=Object.keys(MANIFEST);
 const PREFIX='bjj-evolucao-static-'+BUILD+'-gen-';
 const key=p=>new URL(p,self.registration.scope).href;
@@ -54,6 +31,23 @@ async function findReady(verifyContent=false){
  }
  return null;
 }
+// Retenção estritamente conservadora: apenas geração própria, marcada, com falta
+// comprovada de um asset, depois de confirmar uma substituta íntegra.
+// Não apagar outra versão, geração íntegra, geração sem marcador (pode estar
+// em preparação noutra instância), ou resultado de inspeção ambíguo/erro.
+async function pruneIncompleteOwned(keep){
+ try{
+  for(const name of (await caches.keys()).filter(k=>k.startsWith(PREFIX)&&k!==keep.name)){
+   if(!await caches.has(name))continue;
+   const cache=await caches.open(name),marker=await cache.match(MARKER);
+   if(!marker||await marker.text()!==MARKER_TEXT)continue;
+   const actual=new Set((await cache.keys()).map(r=>r.url));
+   if(!FILES.some(p=>!actual.has(key(p))))continue;
+   if(!await inspect(keep.name,true))return;
+   await caches.delete(name);
+  }
+ }catch{/* Sem limpeza se houver dúvida ou erro de armazenamento. */}
+}
 let pendingRepair=null;
 function repair(){
  if(pendingRepair)return pendingRepair;
@@ -73,6 +67,7 @@ function repair(){
    await cache.put(MARKER,new Response(MARKER_TEXT,{headers:{'Content-Type':'application/json'}}));
    const complete=await inspect(name,true);
    if(!complete)throw Error('Cache removido ou incompleto durante preparação');
+   await pruneIncompleteOwned(complete);
    return complete;
   }catch(error){
    // Apenas esta geração descartável, nunca outro cache, versão ou armazenamento.
@@ -84,7 +79,7 @@ function repair(){
 async function getReady(verifyAll=false){return (await findReady(verifyAll))||repair();}
 self.addEventListener('install',event=>event.waitUntil(getReady(true)));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
-// Deliberadamente não elimina versões/gerações anteriores; política de retenção futura separada.
+// Ativação não elimina versões/gerações anteriores; só o reparo comprovado pode retirar geração marcada própria com falta confirmada.
 const unavailable=()=>new Response('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BJJ Evolução: arquivos indisponíveis</title><main style="font:1rem system-ui;max-width:35rem;margin:3rem auto;padding:1rem"><h1>Arquivos do aplicativo indisponíveis</h1><p>Os arquivos de funcionamento offline precisam ser recuperados. Esta tela não apagou seu histórico nem suas fotos. Conecte-se à internet e tente novamente. Não limpe dados do navegador.</p><a href="./">Tentar novamente</a></main></html>',{status:503,headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store'}});
 async function serve(path,navigate){
  try{

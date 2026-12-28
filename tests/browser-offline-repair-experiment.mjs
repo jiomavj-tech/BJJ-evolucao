@@ -3,8 +3,9 @@ import {readFile,writeFile,mkdir,rm} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {chromium} from 'playwright';
 import {createHash} from 'node:crypto';
+import {generateWorker} from '../scripts/generate-experimental-worker.mjs';
 const root='offline-repair-proof',pwa=root+'/BJJ-evolucao',sibling=root+'/legacy-other';
-const base='46b63a4437cafd2d8f1c394d6fd2f4a35ad61908',BUILD='v12-repair-proof',NEXT='v12-repair-proof-next';
+const base='46b63a4437cafd2d8f1c394d6fd2f4a35ad61908';
 const prefix=b=>'bjj-evolucao-static-'+b+'-gen-';
 const url='http://127.0.0.1:8765/'+pwa+'/',other='http://127.0.0.1:8765/'+sibling+'/';
 const STATE='calistenia_bjj_v1';
@@ -12,9 +13,22 @@ const digest=x=>createHash('sha256').update(x).digest('hex');
 const wait=async(fn,label)=>{for(let i=0;i<350;i++){if(await fn())return;await new Promise(r=>setTimeout(r,100));}throw Error('Timeout: '+label);};
 await mkdir(pwa,{recursive:true});await mkdir(sibling,{recursive:true});
 execFileSync('tar',['-xf','-','-C',pwa],{input:execFileSync('git',['archive',base],{maxBuffer:15*1024*1024})});
-const sw=await readFile('experimento-sw-reparavel.js','utf8'),manifest=JSON.parse(sw.match(/const MANIFEST=(\{[\s\S]*?\});/)[1]);
+const generated=await generateWorker(pwa),{source:sw,manifest,build:BUILD}=generated;
+assert.deepEqual(await generateWorker(pwa),generated,'build reproducível');
+assert.deepEqual(await generateWorker('.'),generated,'mesmos arquivos em raiz diferente');
 for(const [path,sha] of Object.entries(manifest))assert.equal(digest(await readFile(pwa+'/'+path)),sha,'manifest mismatch: '+path);
-await writeFile(pwa+'/sw.js',sw);
+const legacyAssets=(await readFile(pwa+'/sw.js','utf8')).match(/const ASSETS=\[(.*?)\];/s)[1].match(/'[^']+'/g).map(x=>x.slice(1,-1).replace(/^\.\//,'')).map(x=>x||'index.html');
+assert.deepEqual(new Set(Object.keys(manifest)),new Set(legacyAssets),'manifest cobre todos assets do candidato');
+// Injeção APENAS na cópia de laboratório; não pertence ao template/gerador.
+const faultHooks=`
+let testFault='',resumeFault;
+self.addEventListener('message',e=>{if(e.data==='resume'){resumeFault?.();resumeFault=null;}else if(e.data==='quota'||e.data==='interrupt')testFault=e.data;e.ports[0]?.postMessage(e.data==='status'?(resumeFault?'paused':'not-paused'):'ok');});
+async function faultBeforePut(i){if(testFault==='quota'&&i===3){testFault='';throw new DOMException('quota simulada','QuotaExceededError');}}
+async function faultBeforeMarker(){if(testFault==='interrupt'){testFault='';await new Promise(r=>resumeFault=r);}}
+`;
+const labSw=sw.replace('for(const [p,response] of downloaded)await cache.put(key(p),response);','let i=0;for(const [p,response] of downloaded){await faultBeforePut(++i);await cache.put(key(p),response);}')
+ .replace('await cache.put(MARKER,new Response','await faultBeforeMarker();await cache.put(MARKER,new Response')+faultHooks;
+await writeFile(pwa+'/sw.js',labSw);
 await writeFile(sibling+'/index.html','<!doctype html><meta charset="utf-8"><title>Outro PWA fictício</title><script>navigator.serviceWorker.register("./sw.js")</script>');
 await writeFile(sibling+'/sw.js','self.addEventListener("install",e=>e.waitUntil(self.skipWaiting())); self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.map(k=>caches.delete(k)))).then(()=>self.clients.claim())));');
 const browser=await chromium.launch({headless:true});
@@ -23,6 +37,7 @@ const generations=(page,b)=>page.evaluate(async pre=> (await caches.keys()).filt
 const complete=(page,name)=>page.evaluate(async({name,url})=>{const cache=await caches.open(name);return {entries:(await cache.keys()).length,marker:!!await cache.match(url+'__bjj_complete_generation__')};},{name,url});
 const media=page=>page.evaluate(async()=>await (await import('./media.mjs')).exportMedia());
 const openDiary=async(page)=>{await page.waitForFunction(()=>document.querySelector('#content')?.innerText.includes('Sua faixa'));await page.locator('[data-tab="diario"]').click();await page.locator('#diary-history-results').waitFor();};
+const fault=(page,mode)=>page.evaluate(mode=>new Promise((resolve,reject)=>{const ch=new MessageChannel();ch.port1.onmessage=e=>resolve(e.data);navigator.serviceWorker.controller.postMessage(mode,[ch.port2]);setTimeout(()=>reject(Error('fault ack timeout')),5000);}),mode);
 const showUnavailable=async(page)=>{await page.getByRole('heading',{name:'Arquivos do aplicativo indisponíveis'}).waitFor();assert.match(await page.locator('main').innerText(),/Não limpe dados/);};
 try{
  const c=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
@@ -49,23 +64,38 @@ try{
  // Two concurrent navigations to the same installed worker repair in one staged generation.
  const q=await c.newPage();await Promise.all([cold.goto(url),q.goto(url+'?confirmar=1')]);
  await openDiary(cold);await openDiary(q);
- const repaired=await generations(q,BUILD);assert.equal(repaired.length,1);assert.notEqual(repaired[0],first[0]);assert.deepEqual(await complete(q,repaired[0]),{entries:23,marker:true});
+ let repaired=await generations(q,BUILD);assert.equal(repaired.length,1);assert.notEqual(repaired[0],first[0]);assert.deepEqual(await complete(q,repaired[0]),{entries:23,marker:true});
  assert.equal(await q.evaluate(k=>localStorage.getItem(k),STATE),raw);assert.deepEqual(await media(q),photos);
  await c.setOffline(true);await q.goto(url+'?confirmar=1');await openDiary(q);
  assert.match(await q.locator('#diary-history-results').innerText(),/Registro fictício/);
+ // Simulate quota error after two completed puts, before any completion marker.
+ await c.setOffline(false);await fault(p,'quota');
+ await p.evaluate(k=>caches.delete(k),repaired[0]);await cold.goto(url);await showUnavailable(cold);assert.equal((await generations(cold,BUILD)).length,0);
+ assert.equal(await p.evaluate(k=>localStorage.getItem(k),STATE),raw);assert.deepEqual(await media(p),photos);
+ await cold.goto(url);await openDiary(cold);repaired=await generations(cold,BUILD);assert.equal(repaired.length,1);
+ // Interrupt staged generation just before marker; no partial generation eligible.
+ await fault(p,'interrupt');await p.evaluate(k=>caches.delete(k),repaired[0]);
+ const pending=cold.goto(url);
+ await wait(async()=>{const names=await generations(p,BUILD);if(names.length!==1)return false;const info=await complete(p,names[0]);return info.entries===22&&!info.marker&&await fault(p,'status')==='paused';},'stage has full assets but no marker');
+ const stage=(await generations(p,BUILD))[0];assert.deepEqual(await complete(p,stage),{entries:22,marker:false});
+ await p.evaluate(k=>caches.delete(k),stage);await fault(p,'resume');await pending;await showUnavailable(cold);
+ assert.equal((await generations(cold,BUILD)).length,0);assert.deepEqual(await media(p),photos);
+ await cold.goto(url);await openDiary(cold);repaired=await generations(cold,BUILD);assert.equal(repaired.length,1);
+ await c.setOffline(true);
  // Remove one asset and corrupt another in the marked generation; repair must detect both.
  await q.evaluate(async({name,url})=>{const cache=await caches.open(name);await cache.delete(url+'styles.css');await cache.put(url+'index.html',new Response('CORRUPT CACHE'));},{name:repaired[0],url});
  await cold.goto(url);await showUnavailable(cold);assert.equal((await generations(cold,BUILD)).length,1,'failed repair must not erase prior generation');
  await c.setOffline(false);await cold.goto(url);await openDiary(cold);
- const all=await generations(cold,BUILD);assert.equal(all.length,2);const good=all.find(k=>k!==repaired[0]);assert.deepEqual(await complete(cold,good),{entries:23,marker:true});
+ const all=await generations(cold,BUILD);assert.equal(all.length,1);assert.ok(!all.includes(repaired[0]),'só geração própria marcada e faltante é retirada após substituta íntegra');const good=all[0];assert.deepEqual(await complete(cold,good),{entries:23,marker:true});
  // Test a pure content-corruption case, with all names present.
  await cold.evaluate(async({name,url})=>{const cache=await caches.open(name);await cache.put(url+'index.html',new Response('CORRUPT CACHE AGAIN'));},{name:good,url});
+ const orphan=prefix(BUILD)+'orphan-unmarked';await cold.evaluate(async k=>{const cache=await caches.open(k);await cache.put('/orphan-fixture',new Response('unmarked'));},orphan);
  await cold.goto(url);await openDiary(cold);
- const oldGenerations=await generations(cold,BUILD);assert.equal(oldGenerations.length,3);
+ const oldGenerations=await generations(cold,BUILD);assert.equal(oldGenerations.length,3);assert.ok(oldGenerations.includes(orphan),'staging sem marcador não é apagado nem servido');assert.ok(oldGenerations.includes(good),'corrupção com todas chaves permanece para evitar limpeza ambígua');
  // Genuine next build cannot install with missing asset. Existing valid old generation is untouched/offline available.
  const oldIndex=await readFile(pwa+'/index.html','utf8'),nextIndex=oldIndex.replace('</head>','<meta name="repair-proof-release" content="next"></head>');
- const nextSw=sw.replace("const BUILD='"+BUILD+"'","const BUILD='"+NEXT+"'").replace(manifest['index.html'],digest(nextIndex));
- await writeFile(pwa+'/index.html',nextIndex);await writeFile(pwa+'/sw.js',nextSw);await rm(pwa+'/styles.css');
+ await writeFile(pwa+'/index.html',nextIndex);const next=await generateWorker(pwa),NEXT=next.build;assert.notEqual(NEXT,BUILD);assert.equal(next.manifest['index.html'],digest(nextIndex));
+ await writeFile(pwa+'/sw.js',next.source);await rm(pwa+'/styles.css');
  await cold.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();}).catch(()=>{});
  await wait(()=>cold.evaluate(async()=>!(await navigator.serviceWorker.getRegistration()).installing),'failed next install settled');
  assert.equal(await cold.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting),false);assert.equal((await generations(cold,NEXT)).length,0);
@@ -82,6 +112,6 @@ try{
  await c.setOffline(true);await final.goto(url+'?confirmar=1');assert.equal(await final.locator('meta[name="repair-proof-release"]').count(),1);
  assert.equal(await final.evaluate(k=>localStorage.getItem(k),STATE),raw);assert.deepEqual(await media(final),photos);
  assert.equal(await final.evaluate(async()=>await (await (await caches.open('other-pwa-sentinel')).match('/other-sentinel')).text()),'preserved');
- console.log('OFFLINE-REPAIR: '+JSON.stringify({manifestFiles:Object.keys(manifest).length,priorPurge:true,warmBackup:true,coldFallback:true,invalidNetworkRejected:true,concurrentRepairGenerations:repaired.length,missingAndCorruptRepaired:true,failedNewInstallRetainsOld:true,newVersionWaiting:true,newVersionOffline:true,otherCachePreserved:true,metadataHash:digest(raw),photoHash}));
+ console.log('OFFLINE-REPAIR: '+JSON.stringify({manifestFiles:Object.keys(manifest).length,priorPurge:true,warmBackup:true,coldFallback:true,reproducibleBuild:true,quotaBeforeMarker:true,interruptedBeforeMarker:true,selectivePrune:true,invalidNetworkRejected:true,concurrentRepairGenerations:repaired.length,missingAndCorruptRepaired:true,failedNewInstallRetainsOld:true,newVersionWaiting:true,newVersionOffline:true,otherCachePreserved:true,metadataHash:digest(raw),photoHash}));
  await c.close();
 }finally{await browser.close();await rm(root,{recursive:true,force:true});}
