@@ -9,7 +9,7 @@ import { imagesHtml, remoteImages, matchCount, bjjDiagram, animatedPhoto } from 
 import { techniqueDiagram, positionFor, POSITION_LABELS } from './positions.mjs';
 import { ATTACKS, LEADS_TO, CHAINS, NODES, START, roleLabel, nodeLabel, planFor, togglePlan, gameLine, nodesWithTech } from './gameplan.mjs';
 import { AREAS, SIDES, RED_FLAGS, active, currentPain, injuryLabel, injuryFor, avoidedIds, daysSince } from './injuries.mjs';
-import { PLAN_LENGTHS, SLOT_KINDS, REASONS, WEEKDAYS, planEnd, occurrences, statuses, pendingList, adherence, planActive, planIcs, googleCalendarUrl, slotMinutes } from './schedule.mjs';
+import { PLAN_LENGTHS, SLOT_KINDS, REASONS, WEEKDAYS, planEnd, occurrences, statuses, pendingList, adherence, planActive, planIcs, googleCalendarUrl, slotMinutes, validPlan } from './schedule.mjs';
 import {auditPlan,linkExisting,unlinkInvalid} from './plan-audit.mjs';
 import { COLORS, PERIODS, buckets, stackedBars, legend, dataTable, METRICS } from './charts.mjs';
 import { loadAllMedia, saveFrame, removeFrame, exportMedia, importMedia, validMedia, stageRestore, stagedRestore, settleRestore } from './media.mjs';
@@ -50,7 +50,7 @@ const clockWarning=r=>r==='oculto'?'Pausado quando a página ficou oculta. Retom
 function alarm(){beep();setTimeout(beep,260);setTimeout(beep,520);try{navigator.vibrate?.([260,120,260,120,260]);}catch{}}
 async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock&&document.visibilityState==='visible'){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener?.('release',()=>{wakeLock=null;});}else if(!on&&wakeLock){await wakeLock.release();wakeLock=null;}}catch{wakeLock=null;}}
 const BACKUP_KEY='bjj_evolucao_ultimo_backup',BACKUP_SUMMARY_KEY='bjj_evolucao_ultimo_backup_resumo';
-const APP_BUILD='2.4 · revisão 28/12/2026';
+const APP_BUILD='2.5 · revisão 28/12/2026';
 function newId(){return crypto.randomUUID?.()||String(Date.now())+Math.random().toString(16).slice(2);}
 function withIds(h){return (h||[]).map(s=>s&&s.id?s:{...s,id:newId()});}
 function currentPlan(){const plan=makePlan(state.profile);const load=weeklyLoad(state.history);if(load.high&&!plan.recovery){plan.days=plan.days.slice(0,2);plan.why+=' Foram registrados vários treinos de BJJ nesta semana: considere reduzir volume e inserir recuperação.';}return plan;}
@@ -575,6 +575,15 @@ function scheduleCard(){if(planDraft)return planEditor();const pl=state.plan,now
  ${ended?`<button class="btn" style="width:100%;margin-top:14px" data-action="planNew">Criar novo plano</button>`:`<button class="btn" style="width:100%;margin-top:14px" data-action="planIcs">📅 Colocar o plano na agenda do celular</button><p class="tiny muted" style="margin-top:6px">Baixa um arquivo de agenda: cada treino avisa 15 minutos antes e, no fim, lembra de confirmar no app. Se a sua agenda não abrir o arquivo, use “+ Google Agenda” em cada horário. Importações não sincronizam edições: ajuste ou cancele eventos existentes na agenda antes de importar novamente.</p><div class="row" style="gap:14px;margin-top:8px"><button class="linklike" data-action="planEdit">Editar plano</button><button class="linklike danger-link" data-action="planFinish">Encerrar plano</button></div>`}${pastPlans()}`);}
 function pastPlans(){const h=state.planHistory||[];return h.length?`<div class="divider"></div><div class="eyebrow">Planos anteriores</div>${h.slice(-5).reverse().map(x=>`<div class="row between rank small"><span>${esc(x.name)} · ${fmtDate(x.start)}–${fmtDate(x.end)}</span><strong>${x.past?Math.round(100*x.done/x.past):0}%</strong></div>`).join('')}`:'';}
 function archivePlan(){const pl=state.plan;if(!pl)return;const ad=adherence(pl,state.history);state.planHistory=[...(state.planHistory||[]),{name:pl.name||'Plano',start:pl.start,end:pl.end<isoLocalDate()?pl.end:isoLocalDate(),done:ad.done,past:ad.past}].slice(-50);state.plan=null;}
+/** Plan and previous summaries are one localStorage write. Failed writes leave the prior plan in memory too. */
+function commitPlanTransition(next,archive=false){
+ const previous=state.plan,priorHistory=state.planHistory;
+ if(archive)archivePlan();state.plan=next;
+ if(save())return true;
+ state.plan=previous;state.planHistory=priorHistory;
+ notify('Não foi possível gravar o plano. Plano anterior e resumos preservados nesta aba; '+(lastSaveError||'tente novamente.'));
+ return false;
+}
 function pendingCard(){const pl=state.plan;if(!pl)return '';const now=new Date(),pend=pendingList(pl,state.history,now,null),today=isoLocalDate();
  const next=planActive(pl,now)?statuses(pl,state.history,now,today,today).filter(o=>o.status==='futuro'||o.status==='agora'):[];
  if(!pend.length&&!next.length)return '';
@@ -712,7 +721,7 @@ content.addEventListener('click',e=>{
  if(action==='loadExternalImages'){const gallery=btn.parentElement.querySelector('[data-external-gallery]');if(!gallery)return;for(const img of gallery.querySelectorAll('img[data-external-src]')){const url=img.dataset.externalSrc;if(url.startsWith('https://exercise-dataset.com/images/flat/'))img.src=url;}gallery.hidden=false;btn.textContent='Ilustrações solicitadas';btn.disabled=true;return;}
  if(action==='diaryMore'){diaryLimit+=12;refreshDiaryHistory();return;}
  if(action==='pendingMore'){pendingLimit+=6;render();return;}
- if(action==='planNew'){if(state.plan&&!planActive(state.plan)){const pending=adherence(state.plan,state.history).pending;if(pending&&!confirm(`Este plano tem ${pending} treinos sem confirmação. Arquivar mesmo assim?`))return;archivePlan();}planDraft={id:newId(),name:'',start:isoLocalDate(),length:'mes',slots:[],newDays:[1,2,3,4,5],newKind:'bjj'};render();document.getElementById('plan-card')?.scrollIntoView({block:'start'});return;}
+ if(action==='planNew'){planDraft={id:newId(),name:'',start:isoLocalDate(),length:'mes',slots:[],newDays:[1,2,3,4,5],newKind:'bjj'};render();document.getElementById('plan-card')?.scrollIntoView({block:'start'});return;}
  if(action==='planEdit'){const pl=state.plan;if(!pl)return;planDraft={...JSON.parse(JSON.stringify(pl)),editing:true,newDays:[1,2,3,4,5],newKind:'bjj'};render();return;}
  if(action==='planCancel'){planDraft=null;render();return;}
  if(action==='planLen'){syncPlanDraft();if(planDraft&&btn.dataset.len in PLAN_LENGTHS){planDraft.length=btn.dataset.len;render();}return;}
@@ -724,10 +733,25 @@ content.addEventListener('click',e=>{
   const mins=slotMinutes({start:st,end:en});if(mins>300){notify('Cada horário pode ter no máximo 5 horas.');return;}
   d.slots.push({id:newId(),kind,start:st,end:en,days,...(label?{label}:{})});d.newKind=kind;d.newStart=st;d.newEnd=en;render();notify('Horário adicionado.');return;}
  if(action==='planSlotRemove'){syncPlanDraft();planDraft.slots.splice(Number(btn.dataset.index),1);render();return;}
- if(action==='planSave'){syncPlanDraft();const d=planDraft;if(!d||!d.slots.length)return;if(d.length==='dia')d.slots.forEach(sl=>sl.days=[new Date(d.start+'T12:00:00').getDay()]);
-  const keep=d.editing&&state.plan?.log?state.plan.log:{};const {editing,newDays,newKind,newStart,newEnd,...clean}=d;
-  if(!d.editing&&state.plan)archivePlan();state.plan={...clean,name:(clean.name||'').trim()||'Meu plano',end:planEnd(clean.start,clean.length),log:keep};planDraft=null;save();render();notifySaved('Plano salvo. Agora coloque na agenda do celular.');return;}
- if(action==='planFinish'){const n=state.plan?adherence(state.plan,state.history).pending:0;if(!confirm(`Encerrar este plano? Ele vai para os planos anteriores.${n?` Há ${n} treinos sem confirmação.`:''}`))return;archivePlan();save();render();return;}
+ if(action==='planSave'){
+  syncPlanDraft();const d=planDraft;if(!d||!d.slots.length)return;
+  if(d.editing&&state.plan?.id!==d.id){notify('O plano atual mudou. Cancele a edição e abra novamente.');return;}
+  const keep=d.editing&&state.plan?.log?state.plan.log:{}, {editing,newDays,newKind,newStart,newEnd,...clean}=d;
+  const slots=clean.slots.map(sl=>({...sl,days:clean.length==='dia'?[new Date(clean.start+'T12:00:00').getDay()]:[...sl.days]}));
+  const next={...clean,slots,name:(clean.name||'').trim()||'Meu plano',end:planEnd(clean.start,clean.length),log:keep};
+  if(!validPlan(next)){notify('Confira as datas, duração e horários do plano.');return;}
+  const archive=!d.editing&&!!state.plan;
+  if(archive){const pending=adherence(state.plan,state.history).pending;
+   if(!confirm(`Salvar o novo plano e arquivar o resumo do anterior? ${pending?`O plano anterior tem ${pending} horários sem confirmação. `:''}Os registros do diário permanecem.`))return;}
+  if(!commitPlanTransition(next,archive))return;
+  planDraft=null;confirmKey=null;missKey=null;render();notifySaved('Plano salvo. Agora coloque na agenda do celular.');return;
+ }
+ if(action==='planFinish'){
+  if(!state.plan)return;const n=adherence(state.plan,state.history).pending;
+  if(!confirm(`Encerrar este plano? Ele vai para os planos anteriores.${n?` Há ${n} treinos sem confirmação.`:''} O diário permanece.`))return;
+  if(!commitPlanTransition(null,true))return;
+  confirmKey=null;missKey=null;render();notifySaved('Plano encerrado; resumo e diário preservados.');return;
+ }
  if(action==='planIcs'){const pl=state.plan;if(!pl)return;download(`plano-bjj-${pl.start}.ics`,planIcs(pl,APP_URL),'text/calendar');notify('Abra o arquivo baixado para colocar na agenda.');return;}
  if(action==='openPlanAudit'){go('plano');document.getElementById('plan-audit')?.scrollIntoView({block:'start'});return;}
  if(action==='planAuditMore'){auditLimit+=12;const y=window.scrollY;render();window.scrollTo(0,y);return;}
