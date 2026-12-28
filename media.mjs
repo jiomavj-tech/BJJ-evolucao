@@ -31,6 +31,28 @@ async function readRecords() {
     t.onerror=t.onabort=()=>reject(t.error||new Error('Falha na leitura das fotos'));
   });
 }
+/** Metadados agregados dos blobs. Não abre imagens, não lista chaves nem converte em backup. */
+export function measureMediaFootprint(records){
+ if(!Array.isArray(records))return {status:'unknown'};
+ if(records.some(r=>Array.isArray(r)&&r[0]===JOURNAL_KEY))return {status:'pending'};
+ let photos=0,bytes=0,base64Bytes=0;
+ for(const entry of records){
+  if(!Array.isArray(entry)||entry.length!==2)return {status:'invalid'};
+  const [key,value]=entry;
+  if(!validKey(key)||!Array.isArray(value?.frames)||value.frames.length<1||value.frames.length>2||!value.frames.some(Boolean))return {status:'invalid'};
+  for(const blob of value.frames){
+   if(blob===null||blob===undefined)continue;
+   if(!(blob instanceof Blob)||!Number.isSafeInteger(blob.size)||blob.size<=0||!/^image\/(jpeg|png|webp)$/.test(blob.type))return {status:'invalid'};
+   photos++;bytes+=blob.size;base64Bytes+=Math.ceil(blob.size/3)*4+('data:'+blob.type+';base64,').length;
+   if(!Number.isSafeInteger(bytes)||!Number.isSafeInteger(base64Bytes))return {status:'invalid'};
+  }
+ }
+ return {status:'ok',photos,bytes,base64Bytes};
+}
+export async function inspectLocalMediaFootprint(){
+ if(restoreFlag())return {status:'pending'};
+ try{return measureMediaFootprint(await readRecords());}catch{return {status:'unknown'};}
+}
 // Read-modify-write na mesma transação, evitando concorrência entre quadros.
 async function changeFrames(key, change) {
   const d=await db();

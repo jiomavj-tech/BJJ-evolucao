@@ -2,10 +2,10 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v30-repair-21fd758af87c954f4dddbcc1';
+const BUILD='v31-repair-ea20c87c2a8c9da10e61ba37';
 const MANIFEST={
   "index.html": "b35e9429f27a537c8ffafef093bb2cc9a7d9ca09fe92b356398e397066768da0",
-  "privacidade.html": "35dde299eab9ca5e06c4ae1341cc723f05cc62940ac78424ed85e729ec8cd8f2",
+  "privacidade.html": "bff459184dd4e08bdc95a5f3ae404fd647265535ddbb47e61b8c6e6648ffd239",
   "flashcards.html": "e0e89673b056a2dbc9ef2151ff2ff5807985df092f84129477a0301a7c6fe764",
   "flashcards.mjs": "784d162ed7382ff516bbb2f3f4e192bd08aa101e2cb06120b7e3422dae32ad44",
   "flashcards-page.mjs": "b52b345bc9bdab7dc962dbae6242aac3e67d4bbcaccd4fda30d2c946b2a2194f",
@@ -15,8 +15,8 @@ const MANIFEST={
   "timers.mjs": "25c3f5dab80ea5e7376e28713d976b3553f6454f980eb6a6635f05ed7c566780",
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
-  "styles.css": "0e886fde0a123ea1c8aef8e8bf1b3e9a422651e6a031f675ee669fcfc932b356",
-  "app.mjs": "31e665cb2423d51a87a66d689b3b2c4d493e597d961fd71edea46e533c06237e",
+  "styles.css": "28843fd6a9d671a79ae9a7c76e0d454666f6efae6a72e682c34232068ab9e255",
+  "app.mjs": "a8e2ffd7971789985541627ba00319a91d0b448e5bd71297f11ff5b5e7c96297",
   "reports.mjs": "8e7566f714b20a33186b48dd4fc1b33730f9b6e0bd7291e72a57c8da1b15749b",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
   "evolution.mjs": "c06bdddf427353cac9b73c4e905791436a32b4b7d9b675163d5c2c61aa4445d1",
@@ -28,7 +28,8 @@ const MANIFEST={
   "positions.mjs": "4cdff66e4ecbe939394c190901c2d25f20038c73e8493680505fb0ce526115de",
   "quick.mjs": "71349bc0b4c5e6ecd9bae4bc2d67601ba51ac3f9e19f71719550dc91b13f4638",
   "drawings.mjs": "e7a3ce3070bae4729ae7f01199f44c415bea3cc2b4782c7013713b4d7b8a6e73",
-  "media.mjs": "a0d5f0fc8e650af43d546cde5d5398c6f08465de6be366ed72caeb2ca2821fa6",
+  "media.mjs": "44a25b629352524b1088c62a8181e110ab1a91a76e21e03806809208ae8d0f32",
+  "storage-diagnostics.mjs": "5881cc835b7fbdf2cabe202f9573693da21806061aed1d4eea40301df1fc76fd",
   "gameplan.mjs": "50e65dc57211dd2969d1174262743ebcc7d5fdd5b39c42f3ee071444fd31777f",
   "injuries.mjs": "0d3614bbf51e56dd0800a71d5334dfa81adb7839ce81db0b56e707ac509f19a9",
   "schedule.mjs": "d34544ad284f29abdabb749f0144a08b7b55c3743ea4229a31ee48526447647a",
