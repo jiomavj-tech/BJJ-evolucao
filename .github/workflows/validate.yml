@@ -24,6 +24,7 @@ jobs:
           node tests/browser-plan.mjs
           node tests/browser-recovery.mjs
           node tests/browser-a11y.mjs
+          node tests/browser-a11y-mobile-audit.mjs
           node tests/browser-tabs.mjs
           node tests/browser-draft.mjs
           node tests/browser-history.mjs
@@ -37,3 +38,9 @@ jobs:
           name: bjj-auditoria-esquemas-originais
           path: visual-audit/*.png
           retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acessibilidade-movel-bjj
+          path: a11y-mobile-audit/
+          retention-days: 14
