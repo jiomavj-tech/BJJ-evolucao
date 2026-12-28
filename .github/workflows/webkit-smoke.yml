@@ -37,6 +37,7 @@ jobs:
           BROWSER=webkit node tests/browser-photo-picker.mjs
           BROWSER=webkit node tests/browser-csp.mjs
           BROWSER=webkit node tests/browser-backup-inspection.mjs
+          BROWSER=webkit node tests/browser-records-only-copy.mjs
           BROWSER=webkit node tests/browser-restore-picker.mjs
           BROWSER=webkit node tests/browser-enum-recovery.mjs
           BROWSER=webkit node tests/browser-offline-packet.mjs

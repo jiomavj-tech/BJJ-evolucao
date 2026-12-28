@@ -2,10 +2,10 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v45-repair-ff000aea51ffe4ebbe796b82';
+const BUILD='v46-repair-f8c8510c55e13ddf0609f898';
 const MANIFEST={
   "index.html": "576c2af33a7f97e2dcb17f339d0b5711137acebd6bedea14aa219396e936bacb",
-  "privacidade.html": "41cd68595cc17249b9db93ba64ab28ba77ed1282ff0daf34a00c99cc793f555e",
+  "privacidade.html": "1062b60aa10a24a1c03e6d7bbb18b59b8e39545b6615465d0972e3c2afa6f681",
   "flashcards.html": "edadad40a7fbcc36adbca2bffac5a3d91570e97d498f1ab5d4193711820fb2ae",
   "flashcards.mjs": "784d162ed7382ff516bbb2f3f4e192bd08aa101e2cb06120b7e3422dae32ad44",
   "flashcards-page.mjs": "b52b345bc9bdab7dc962dbae6242aac3e67d4bbcaccd4fda30d2c946b2a2194f",
@@ -19,7 +19,7 @@ const MANIFEST={
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
   "styles.css": "a0ece9c5e16e9ed4c8cccc61d0783ae8475b176b0416f32fb6ce54bb8516252c",
-  "app.mjs": "6b416609295570bb8edb308303111a7eb4e27cd2ae762446d35c1249c7b577e2",
+  "app.mjs": "c4666ee608d0ac75d6300843b4bf8dc98de57d1e8220e0aff9fadc0c93ecfda2",
   "reports.mjs": "8e7566f714b20a33186b48dd4fc1b33730f9b6e0bd7291e72a57c8da1b15749b",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
   "evolution.mjs": "c06bdddf427353cac9b73c4e905791436a32b4b7d9b675163d5c2c61aa4445d1",
@@ -36,6 +36,7 @@ const MANIFEST={
   "media.mjs": "f5e8d3bb38ba0af1c4cad8972b7f32917a5ed66b407f151239c01181c9059e35",
   "backup-inspection.mjs": "7740980526603cd37a3ea84973b20891ad91d883eedfbe5fa4fec79863c50a8d",
   "raw-recovery-copy.mjs": "5691db9f8bab3cd107b9ca8a77073668c54bffe104aa777a9f5c73eaa1a74bda",
+  "records-only-copy.mjs": "832214a5ad59bbd183fc8900abc111b1c0ebdfdbe4085a93e80844097d050091",
   "photo-copy.mjs": "e3224c2f242543177e6475ad6ce018aaf4ef7352acb2a67e539a62282fd8b028",
   "storage-diagnostics.mjs": "5881cc835b7fbdf2cabe202f9573693da21806061aed1d4eea40301df1fc76fd",
   "offline-packet.mjs": "6485cde03fceefe7ea0368de1a7c4032d729ea9a3df887b28b4be2d8eefebb94",
