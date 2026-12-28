@@ -2,7 +2,7 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v23-repair-df7437eff7e2e6f28bcf452e';
+const BUILD='v24-repair-df42b7c9ccd80b3eb2bfc4e4';
 const MANIFEST={
   "index.html": "b81f77e17d71a929c58671b0486575da9cbc0b5376d721f8102d98929810b1a4",
   "privacidade.html": "9d9093a5af5e690ab194429ea2225db8ee60782adf74d390b0dd8629955d9b21",
@@ -12,8 +12,8 @@ const MANIFEST={
   "timers.mjs": "25c3f5dab80ea5e7376e28713d976b3553f6454f980eb6a6635f05ed7c566780",
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
-  "styles.css": "e969a8b17fcad02d505b53c9e8871609a072f65da806ccbec642b39ca8b9dba9",
-  "app.mjs": "3a4a9f69da309840f486ce09414cd9736da88e61c7eefc5f9d676c3a8381ab9f",
+  "styles.css": "6464de47c32a8586cc67809807390c7ff0d24b04414a4bddce8127d7f6b097b0",
+  "app.mjs": "52019a8721926c77f7389ee95dfeca803c012d7ccaded34d1fe0fe0a26d33b26",
   "reports.mjs": "f932598ef69a9a4ec4aaaeb0233040fc2374da36e886429a9b8ab7123b18f140",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
   "evolution.mjs": "f0a24dfc9d612dfc999f39eca5437e0b895983130e53a9508c961a88b5adfd13",
@@ -27,7 +27,8 @@ const MANIFEST={
   "media.mjs": "a0d5f0fc8e650af43d546cde5d5398c6f08465de6be366ed72caeb2ca2821fa6",
   "gameplan.mjs": "50e65dc57211dd2969d1174262743ebcc7d5fdd5b39c42f3ee071444fd31777f",
   "injuries.mjs": "0d3614bbf51e56dd0800a71d5334dfa81adb7839ce81db0b56e707ac509f19a9",
-  "schedule.mjs": "d78ddbc47a956a1aea57493bb77c81189db96308bdb34da154e13210557413c1",
+  "schedule.mjs": "d34544ad284f29abdabb749f0144a08b7b55c3743ea4229a31ee48526447647a",
+  "plan-audit.mjs": "e5ce38de6a57bffad346fd39030f9daf61c3eeacec1dfe508a1030f465956d8e",
   "ics-utils.mjs": "8c57ce18a1de729ef4b8d9697738347a8412691ad67f201d586fbc671b6a06d0",
   "charts.mjs": "6ac6d659a7ccfad329660cb299ed899c6bf96220840f2e3d1993a9aa9fbb53e6",
   "manifest.webmanifest": "dc03dd1426cad019f67ad3478fbb1abc44cadde22cd391a4470addce8fdeb1b7",

@@ -7,7 +7,7 @@ import {join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const defaultTemplate=fileURLToPath(new URL('../worker-template.js',import.meta.url));
 // Manifesto da PWA: raiz alias de index.html; lista única e ordenada.
-export const FILES=Object.freeze(["index.html","privacidade.html","flashcards.html","flashcards.mjs","flashcards-page.mjs","timers.mjs","diary-draft.mjs","workout-clock.mjs","styles.css","app.mjs","reports.mjs","core.mjs","evolution.mjs","gamification.mjs","visuals.mjs","techniques.mjs","bjj.mjs","positions.mjs","quick.mjs","drawings.mjs","media.mjs","gameplan.mjs","injuries.mjs","schedule.mjs","ics-utils.mjs","charts.mjs","manifest.webmanifest","assets/icon-192.png","assets/icon-512.png"]);
+export const FILES=Object.freeze(["index.html","privacidade.html","flashcards.html","flashcards.mjs","flashcards-page.mjs","timers.mjs","diary-draft.mjs","workout-clock.mjs","styles.css","app.mjs","reports.mjs","core.mjs","evolution.mjs","gamification.mjs","visuals.mjs","techniques.mjs","bjj.mjs","positions.mjs","quick.mjs","drawings.mjs","media.mjs","gameplan.mjs","injuries.mjs","schedule.mjs","plan-audit.mjs","ics-utils.mjs","charts.mjs","manifest.webmanifest","assets/icon-192.png","assets/icon-512.png"]);
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 export async function generateWorker(root,template=defaultTemplate){
  const sourceTemplate=await readFile(template,'utf8');
