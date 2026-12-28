@@ -38,16 +38,16 @@ try{
  }
  await rm(join(dir,'assets/ex'),{recursive:true,force:true});
  await p.evaluate(async()=>await (await navigator.serviceWorker.getRegistration()).update());
- await wait(()=>p.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting),'espera da atualização real v11 -> v12');
+ await wait(()=>p.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting),'espera da atualização real v11 -> v13');
  assert.equal(await p.evaluate(()=>localStorage.getItem('calistenia_bjj_v1')),prior);
  await p.close();await new Promise(r=>setTimeout(r,1500));
  p=await c.newPage();p.on('dialog',d=>d.accept());await p.goto(url);
- await wait(()=>p.evaluate(async()=>!!navigator.serviceWorker.controller&&!(await caches.keys()).includes('bjj-evolucao-static-v11')&&(await caches.keys()).includes('bjj-evolucao-static-v12')),'ativação v12');
+ await wait(()=>p.evaluate(async()=>!!navigator.serviceWorker.controller&&!(await caches.keys()).includes('bjj-evolucao-static-v11')&&(await caches.keys()).includes('bjj-evolucao-static-v13')),'ativação v13');
  await p.reload();await p.waitForFunction(()=>document.querySelector('#content').innerText.includes('Sua faixa'));
  assert.equal(await p.evaluate(()=>localStorage.getItem('calistenia_bjj_v1')),prior);
  assert.deepEqual(await p.evaluate(async()=>await (await import('/media.mjs')).exportMedia()),priorPhoto);
  assert.equal(await p.evaluate(async()=>await (await (await caches.open('giba-financeiro-public-test')).match('/fake-giba')).text()),'preservar');
- await p.locator('#settings-shortcut').click();assert.match(await p.locator('#content').innerText(),/Versão 1\.2/);
+ await p.locator('#settings-shortcut').click();assert.match(await p.locator('#content').innerText(),/Versão 1\.3/);
  // Restauração do próprio arquivo v11 em ambiente isolado.
  await p.locator('#file-import').setInputFiles({name:'backup-v11-sintetico.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(oldBackup))});
  await p.waitForFunction(()=>document.querySelector('#toast').innerText.includes('Backup restaurado, com 1 itens de fotos'));
