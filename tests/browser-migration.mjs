@@ -4,6 +4,8 @@ import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {execFileSync,spawn} from 'node:child_process';
 import {chromium} from 'playwright';
+import {generateWorker} from '../scripts/generate-worker.mjs';
+const release=await generateWorker('.'),newPrefix='bjj-evolucao-static-'+release.build+'-gen-',version=/APP_BUILD='(\d+\.\d+)\s/.exec(await readFile('app.mjs','utf8'))[1];
 const base=process.env.MIGRATION_BASE||'677ad889cc1c87a8c5796d431b045fb34b9c458c';
 const oldCache=process.env.MIGRATION_CACHE||'bjj-evolucao-static-v11';
 const dir=await mkdtemp(join(tmpdir(),'bjj-migration-'));
@@ -39,17 +41,17 @@ try{
  }
  await rm(join(dir,'assets/ex'),{recursive:true,force:true});
  await p.evaluate(async()=>await (await navigator.serviceWorker.getRegistration()).update());
- await wait(()=>p.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting),'espera da atualização real para v17');
+ await wait(()=>p.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting),'espera da atualização real');
  assert.equal(await p.evaluate(()=>localStorage.getItem('calistenia_bjj_v1')),prior);
  await p.close();await new Promise(r=>setTimeout(r,1500));
  p=await c.newPage();p.on('dialog',d=>d.accept());await p.goto(url);
- await wait(()=>p.evaluate(async()=>!!navigator.serviceWorker.controller&&!(await navigator.serviceWorker.getRegistration())?.waiting&&(await caches.keys()).some(k=>k.startsWith('bjj-evolucao-static-v17-repair-'))),'ativação v17');
- assert.ok((await p.evaluate(()=>caches.keys())).includes(oldCache),'cache legado não é limpo durante atualização');
+ await wait(()=>p.evaluate(async pre=>!!navigator.serviceWorker.controller&&!(await navigator.serviceWorker.getRegistration())?.waiting&&(await caches.keys()).some(k=>k.startsWith(pre)),newPrefix),'ativação '+version);
+ assert.ok((await p.evaluate(()=>caches.keys())).some(k=>k===oldCache||k.startsWith(oldCache+'-gen-')),'cache legado não é limpo durante atualização');
  await p.reload();await p.waitForFunction(()=>document.querySelector('#content').innerText.includes('Sua faixa'));
  assert.equal(await p.evaluate(()=>localStorage.getItem('calistenia_bjj_v1')),prior);
  assert.deepEqual(await p.evaluate(async()=>await (await import('/media.mjs')).exportMedia()),priorPhoto);
  assert.equal(await p.evaluate(async()=>await (await (await caches.open('giba-financeiro-public-test')).match('/fake-giba')).text()),'preservar');
- await p.locator('#settings-shortcut').click();assert.match(await p.locator('#content').innerText(),/Versão 1\.7/);
+ await p.locator('#settings-shortcut').click();assert.ok((await p.locator('#content').innerText()).includes('Versão '+version));
  // Restauração do próprio arquivo v11 em ambiente isolado.
  await p.locator('#file-import').setInputFiles({name:'backup-v11-sintetico.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(oldBackup))});
  await p.waitForFunction(()=>document.querySelector('#toast').innerText.includes('Backup restaurado, com 1 itens de fotos'));
@@ -58,6 +60,6 @@ try{
  for(const k of ['history','skills','plan','belt','techniques'])assert.deepEqual(restored[k],original[k],k);
  assert.deepEqual(await p.evaluate(async()=>await (await import('/media.mjs')).exportMedia()),priorPhoto);
  await c.setOffline(true);await p.goto(url+'?confirmar=1');await p.waitForFunction(()=>document.querySelector('#content').innerText.includes('Sua faixa'));
- console.log('Migração real '+oldCache+' -> v17, backup e offline preservaram histórico/faixa/plano/técnicas/fotos e outro cache: OK');
+ console.log('Migração real '+oldCache+' -> '+version+', backup e offline preservaram histórico/faixa/plano/técnicas/fotos e outro cache: OK');
  await c.close();
 }finally{await browser.close();server.kill();await rm(dir,{recursive:true,force:true});}
