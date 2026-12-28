@@ -27,7 +27,7 @@ test('limites locais de data sem contar amanhã e sem esperar o meio-dia',()=>{
 test('relatório mensal no limite de 30 mil registros: somas exatas, únicas por técnica e confidencialidade',()=>{
  const id=TECHNIQUES[0].id;
  const h=Array.from({length:30000},(_,i)=>({type:i%2?'bjj':'fisico',date:'2026-12-'+String(i%30+1).padStart(2,'0'),duration:300,rounds:30,rpe:i%2?10:undefined,worked:[id,id,'__proto__'],note:'PRIVATE_SYNTHETIC'}));
- const r=monthReport(h,'2026-12');
+ const r=monthReport(h,'2026-12',new Date(2026,11,31,12));
  assert.deepEqual([r.total,r.days,r.minutes,r.bjj,r.physical,r.bjjMinutes,r.physicalMinutes,r.rounds,r.avgRpe,r.rpeCount,r.top[0].count],[30000,30,9000000,15000,15000,4500000,4500000,450000,10,15000,15000]);
  assert.equal(r.top.length,1);assert.ok(!monthReportHtml(r).includes('PRIVATE_SYNTHETIC'));
 });

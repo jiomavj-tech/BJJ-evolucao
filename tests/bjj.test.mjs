@@ -21,7 +21,7 @@ test('faixa atual vem da graduação mais recente e conta treinos desde então',
     { id: '2', date: '2025-01-15', belt: 'azul', degrees: 0 },
     { id: '3', date: '2025-09-01', belt: 'azul', degrees: 1 }
   ] });
-  const cur = currentBelt(belt);
+  const cur = currentBelt(belt,'branca',new Date(2026,0,15,12));
   assert.deepEqual(cur, { belt: 'azul', degrees: 1, beltSince: '2025-01-15', degreeSince: '2025-09-01' });
   const history = [
     { type: 'bjj', date: '2025-08-30', duration: 60 },
@@ -45,8 +45,8 @@ test('sem graduações usa a faixa do perfil', () => {
 test('estatísticas do diário: finalizações, raspagens e onde sofre', () => {
   const now = new Date('2026-11-17T12:00:00');
   const h = [
-    { type: 'bjj', date: '2026-11-10', duration: 60, rounds: 4, given: ['f-triangulo', 'f-triangulo'], taken: ['f-mata-leao'], sweeps: 2, passes: 1, trouble: ['costas'], worked: ['f-triangulo'] },
-    { type: 'bjj', date: '2026-11-15', duration: 60, rounds: 4, given: ['f-kimura'], taken: ['f-mata-leao'], sweeps: 1, trouble: ['costas', 'montada'] },
+    { type: 'bjj', date: '2026-11-10', duration: 60, rounds: 4, submissionsRecorded:true, given: ['f-triangulo', 'f-triangulo'], taken: ['f-mata-leao'], sweeps: 2, passes: 1, trouble: ['costas'], worked: ['f-triangulo'] },
+    { type: 'bjj', date: '2026-11-15', duration: 60, rounds: 4, submissionsRecorded:true, given: ['f-kimura'], taken: ['f-mata-leao'], sweeps: 1, trouble: ['costas', 'montada'] },
     { type: 'bjj', date: '2026-09-01', duration: 60, rounds: 4, given: ['f-americana'] }
   ];
   const st = bjjStats(h, 30, now);
@@ -59,7 +59,7 @@ test('estatísticas do diário: finalizações, raspagens e onde sofre', () => {
   assert.deepEqual(st.topTaken[0], { id: 'f-mata-leao', n: 2 });
   assert.deepEqual(st.trouble[0], { id: 'costas', n: 2 });
   assert.equal(monthSessions(h, now), 2);
-  assert.deepEqual(techniqueHistory(h, 'f-triangulo'), { given: 2, taken: 0, worked: 1 });
+  assert.deepEqual(techniqueHistory(h, 'f-triangulo',now), { given: 2, taken: 0, worked: 1 });
 });
 
 test('filtros e resumo de técnicas', () => {
