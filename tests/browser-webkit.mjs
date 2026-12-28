@@ -10,7 +10,7 @@ async function rawProbe(context,label){const p=await context.newPage();await p.g
 try{
  const ephemeral=await browser.newContext({...devices['iPhone 13'],acceptDownloads:true});await rawProbe(ephemeral,'ephemeral');await ephemeral.close();
  c=await webkit.launchPersistentContext(dir,{headless:true,...devices['iPhone 13'],acceptDownloads:true});const persistent=await rawProbe(c,'persistent');assert.equal(persistent.blobResult.ok,true);assert.equal(persistent.arrayResult.ok,true);
- const seed={schema:1,profile:{name:'Exemplo sintético',belt:'azul',style:'guarda',goal:'forca',level:'iniciante',equipment:'corpo',days:2,readiness:3,caution:false},history:[{id:'webkit-demo',type:'bjj',date:'2026-11-17',duration:45,rounds:2,rpe:5,title:'Treino fictício',note:'Ficha de teste'}],workout:null};
+ const seed={schema:1,profile:{name:'Exemplo sintético',belt:'azul',style:'guarda',goal:'forca',level:'iniciante',equipment:'corpo',days:2,readiness:3,caution:false},history:[{id:'webkit-demo',type:'bjj',date:'2026-11-17',duration:45,rounds:2,rpe:5,title:'Treino fictício',note:'Ficha de teste'}],workout:{index:-1,day:{title:'Sessão física WebKit',ids:['flexao']},startedAt:Date.now()-240000,resumeAt:Date.now()-120000,elapsedMs:60000,paused:false,restUntil:0,completed:{0:1},rest:60}};
  await c.addInitScript(s=>{if(!localStorage.getItem('calistenia_bjj_v1'))localStorage.setItem('calistenia_bjj_v1',JSON.stringify(s));},seed);
  const p=await c.newPage();p.on('dialog',d=>d.accept());const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(url);
  await p.waitForFunction(()=>document.querySelector('#content')?.innerText.includes('Sua faixa'));await p.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:45000});
@@ -22,7 +22,7 @@ try{
  await p.locator('[data-tab="diario"]').click();assert.match(await p.locator('#diary-history-results').innerText(),/Treino fictício/);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  const audit=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.deepEqual(audit.violations.map(v=>v.id),[]);
  await p.locator('#settings-shortcut').click();const dl=p.waitForEvent('download');await p.locator('[data-action="export"]').click();
- const backup=JSON.parse(await readFile(await (await dl).path(),'utf8'));assert.deepEqual(backup.media,media);assert.equal(backup.history[0].id,'webkit-demo');
+ const backup=JSON.parse(await readFile(await (await dl).path(),'utf8'));assert.deepEqual(backup.media,media);assert.equal(backup.history[0].id,'webkit-demo');assert.equal(backup.workout,null);
  const raw=await p.evaluate(()=>localStorage.getItem('calistenia_bjj_v1'));
  await c.setOffline(true);await p.goto(url+'?confirmar=1');await p.waitForFunction(()=>document.querySelector('#content')?.innerText.includes('Sua faixa'));
  assert.equal(await p.evaluate(()=>localStorage.getItem('calistenia_bjj_v1')),raw);assert.deepEqual(await p.evaluate(async()=>await (await import('/media.mjs')).exportMedia()),media);
@@ -31,7 +31,7 @@ try{
  await p.locator('[data-tab="exercicios"]').click();await p.getByRole('link',{name:/Cartões de vocabulário/}).click();await p.getByRole('heading',{name:'Cartões de vocabulário'}).waitFor();await p.waitForFunction(()=>/de 115/.test(document.querySelector('#position')?.textContent||''));assert.match(await p.locator('#position').innerText(),/115/);
  await p.getByRole('link',{name:'Voltar ao aplicativo'}).click();await p.waitForFunction(()=>document.querySelector('#content')?.innerText.includes('Sua faixa'));
  await p.locator('#settings-shortcut').click();await p.getByRole('link',{name:'Privacidade e ajuda'}).click();await p.getByRole('heading',{name:'Privacidade e ajuda'}).waitFor();
- await p.getByRole('link',{name:'Voltar ao aplicativo'}).click();await p.waitForFunction(()=>document.querySelector('#content')?.innerText.includes('Sua faixa'));assert.deepEqual(errors,[]);
+ await p.getByRole('link',{name:'Voltar ao aplicativo'}).click();await p.waitForFunction(()=>document.querySelector('#content')?.innerText.includes('Sua faixa'));await p.locator('[data-tab="plano"]').click();await p.locator('#work-clock-review').waitFor();assert.equal(await p.locator('#work-clock').innerText(),'01:00');assert.equal(await p.evaluate(()=>localStorage.getItem('calistenia_bjj_v1')),raw);await p.locator('#work-gap-seconds').fill('0');await p.locator('[data-action="resolveWorkClock"]').click();await p.locator('#work-clock-review').waitFor({state:'hidden'});const newState=await p.evaluate(()=>JSON.parse(localStorage.getItem('calistenia_bjj_v1')));assert.equal(newState.workout.elapsedMs,60000);assert.equal(newState.workout.paused,true);assert.equal(newState.history.length,1);assert.deepEqual(errors,[]);
  console.log('WEBKIT: viewport iPhone 13 simulada, dados locais, foto IndexedDB, backup download, cold-start, rascunho, cartões e ajuda offline, zero axe automatizado. Não dispositivo iOS físico.');
  await c.close();c=null;
 }finally{if(c)await c.close();await browser.close();await rm(dir,{recursive:true,force:true});}
