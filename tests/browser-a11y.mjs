@@ -22,7 +22,7 @@ try{
  const belt=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
  console.log('AXE faixa',JSON.stringify(belt.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))));
  assert.equal(belt.violations.length,0);
- await p.locator('[data-tab="exercicios"]').click();await p.locator('[data-action="techView"]').first().click();
+ await p.locator('[data-tab="exercicios"]').click();await p.locator('#tech-search').fill('knee-on-belly');await p.locator('#tech-list [data-action="techView"][data-id="c-joelho-barriga"]').click();assert.match(await p.locator('#content').innerText(),/knee on belly/);assert.equal(await p.locator('a[href="https://cbjj.com.br/books-videos"]').count(),1);
  assert.equal(await p.locator('a[href="https://ibjjf.com/books-videos"]').count(),1);
  const tech=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
  console.log('AXE tecnica',JSON.stringify(tech.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))));

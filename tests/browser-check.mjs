@@ -36,6 +36,8 @@ try {
   const reviewed=await page.evaluate(()=>JSON.parse(localStorage.getItem('calistenia_bjj_v1')));
   assert.ok(reviewed.techniques[focus].reviewed);assert.equal(reviewed.techniques[focus].status,1);assert.equal(reviewed.history.length,15);
   assert.equal(await page.locator('[data-action="techReviewed"][data-id="'+focus+'"]').count(),0);
+  await page.locator('#tech-search').fill('side-control');
+  assert.ok(await page.locator('#tech-list [data-action="techView"][data-id="c-lateral"]').count());
   assert.deepEqual(errors,[]);
   await context.close();
   console.log('Mobile/desktop, diário, dados e cold-start offline: '+width+' px OK');

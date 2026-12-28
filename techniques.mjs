@@ -127,13 +127,28 @@ export function techniqueSummary(techState) {
   return { counts, total: TECHNIQUES.length, focus };
 }
 
+// Vocabulário de busca bilíngue; não altera a técnica nem significa legalidade.
+// IBJJF Rule Book v6.0 nov/2026 e terminologia das notícias oficiais.
+const EN_ALIASES={
+ 'g-fechada':['closed guard'],'g-meia':['half guard'],'g-laco':['lasso guard'],
+ 'c-lateral':['side control'],'c-montada':['mount','full mount'],'c-joelho-barriga':['knee on belly'],
+ 'c-costas':['back control'],'c-norte-sul':['north south control'],'p-joelho':['knee cut','knee slice'],
+ 'r-pendulo':['pendulum sweep','flower sweep'],'f-armlock-guarda':['armbar'],
+ 'f-armlock-montada':['armbar'],'d-armlock':['armbar defense'],
+ 'f-mata-leao':['rear naked choke'],'d-mata-leao':['rear naked choke defense'],
+ 'f-gola-costas':['bow and arrow choke'],'f-chave-pe':['straight ankle lock'],
+ 'f-arm-triangle':['arm triangle','kata gatame'],'q-baiana':['double leg']
+};
+const EN_CATEGORY={guarda:'guard',raspagem:'sweep',passagem:'guard pass',controle:'control',finalizacao:'submission',fuga:'escape defense',queda:'takedown'};
+export const aliasesFor=id=>Object.hasOwn(EN_ALIASES,id)?EN_ALIASES[id]:[];
+
 export function filterTechniques({ q = '', cat = 'todas', status = 'todos' } = {}, techState = {}) {
-  const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+  const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const words=norm(q.trim()).split(/\s+/).filter(Boolean);
   return TECHNIQUES.filter(t =>
     (cat === 'todas' || t.cat === cat) &&
     (status === 'todos' || (status === 'foco' ? !!techState[t.id]?.focus : techniqueStatus(techState, t.id) === Number(status))) &&
-    words.every(word=>norm([t.name,t.from,TECH_CATEGORIES[t.cat],TECH_GI[t.gi]].join(' ')).includes(word))
+    words.every(word=>norm([t.name,t.from,TECH_CATEGORIES[t.cat],TECH_GI[t.gi],EN_CATEGORY[t.cat],...aliasesFor(t.id)].join(' ')).includes(word))
   );
 }
 
