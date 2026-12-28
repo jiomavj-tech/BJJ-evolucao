@@ -36,7 +36,7 @@ try{
  timings.push(await measure('biblioteca detalhe','[data-action="techView"][data-id="g-fechada"]'));
  timings.push(await measure('retorno diário','[data-tab="diario"]'));const draftLost=(await p.locator('#bjj-note').inputValue())==='';
  assert.equal(draftLost,true,'baseline known: draft not persisted across screen navigation');
- timings.push(await measure('abrir evolução','[data-tab="evolucao"]'));assert.match(await p.locator('#content').innerText(),/Histórico/);
+ timings.push(await measure('abrir evolução','[data-tab="evolucao"]'));assert.match(await p.locator('#content').innerText(),/histórico/i);timings.push(await measure('abrir detalhes evolução','#progress-more > summary'));
  const historyStatus=await p.locator('#full-history-results [role="status"]').innerText();assert.match(historyStatus,new RegExp(String(N)));
  for(const q of ['marcador-zeta','parceiro fictício 1','treino sintético',''])timings.push(await measure('histórico busca '+(q||'limpar'),'#history-search',q,'input'));
  for(let i=1;i<=6;i++)timings.push(await measure('histórico mostrar mais '+i,'[data-action="historyMore"]'));
