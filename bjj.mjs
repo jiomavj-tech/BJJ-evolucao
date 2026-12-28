@@ -34,10 +34,10 @@ export function sortedPromotions(beltState) {
 }
 function BELT_ORDER(b) { return Object.keys(BELTS).indexOf(b); }
 
-/** Faixa atual = graduação registrada mais recente. Sem registros, usa a faixa do perfil. */
-export function currentBelt(beltState, profileBelt = 'branca') {
-  const list = sortedPromotions(beltState);
-  if (!list.length) return { belt: Object.hasOwn(BELTS,profileBelt) ? profileBelt : 'branca', degrees: 0, beltSince: null, degreeSince: null };
+/** Faixa atual = graduação datada até hoje. Sem data, usa faixa do perfil e não presume graus. */
+export function currentBelt(beltState, profileBelt = 'branca', now=new Date()) {
+  const today=localDay(now),list = sortedPromotions(beltState).filter(p=>p.date<=today);
+  if (!list.length) return { belt: Object.hasOwn(BELTS,profileBelt) ? profileBelt : 'branca', degrees: null, beltSince: null, degreeSince: null };
   const last = list[list.length - 1];
   let beltSince = last.date;
   for (let i = list.length - 1; i >= 0 && list[i].belt === last.belt; i--) beltSince = list[i].date;
@@ -45,10 +45,10 @@ export function currentBelt(beltState, profileBelt = 'branca') {
 }
 
 export function beltStats(beltState, history, profileBelt, now = new Date()) {
-  const cur = currentBelt(beltState, profileBelt);
+  const today=localDay(now),cur = currentBelt(beltState, profileBelt, now);
   const days = since => since ? Math.max(0, Math.floor((Date.parse(localDay(now)) - Date.parse(since)) / DAY)) : null;
-  const bjj = (history || []).filter(s => s.type === 'bjj');
-  const after = since => since ? bjj.filter(s => s.date >= since) : bjj;
+  const bjj = (history || []).filter(s => s.type === 'bjj'&&s.date<=today);
+  const after = since => since ? bjj.filter(s => s.date >= since) : null;
   const sinceDegree = after(cur.degreeSince), inBelt = after(cur.beltSince);
   const minMonths = IBJJF_MIN_MONTHS[cur.belt] ?? null;
   const daysInBelt = days(cur.beltSince);
@@ -57,10 +57,12 @@ export function beltStats(beltState, history, profileBelt, now = new Date()) {
     info: BELTS[cur.belt],
     daysInBelt,
     daysSinceDegree: days(cur.degreeSince),
-    sessionsSinceDegree: sinceDegree.length,
-    hoursSinceDegree: Math.round(sinceDegree.reduce((n, s) => n + (Number(s.duration) || 0), 0) / 60),
-    sessionsInBelt: inBelt.length,
-    hoursInBelt: Math.round(inBelt.reduce((n, s) => n + (Number(s.duration) || 0), 0) / 60),
+    sessionsSinceDegree: sinceDegree===null?null:sinceDegree.length,
+    hoursSinceDegree: sinceDegree===null?null:Math.round(sinceDegree.reduce((n, s) => n + (Number(s.duration) || 0), 0) / 60),
+    sessionsInBelt: inBelt===null?null:inBelt.length,
+    hoursInBelt: inBelt===null?null:Math.round(inBelt.reduce((n, s) => n + (Number(s.duration) || 0), 0) / 60),
+    sessionsAll:bjj.length,
+    futurePromotions:sortedPromotions(beltState).filter(p=>p.date>today).length,
     minMonths,
     minProgress: minMonths && daysInBelt !== null ? Math.min(1, daysInBelt / (minMonths * 30.44)) : null,
     nextBelt: BELTS[cur.belt].next
@@ -87,6 +89,13 @@ function tally(list) {
   return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ id, n }));
 }
 
+/** Cobertura explícita das finalizações. Arrays antigos não provam registro completo, mesmo quando não vazios. */
+export function submissionCoverage(sessions=[]){
+ const complete=sessions.filter(s=>s.type==='bjj'&&s.submissionsRecorded===true&&Array.isArray(s.given)&&Array.isArray(s.taken));
+ const measured=complete.filter(s=>Number.isInteger(s.rounds)&&s.rounds>0);
+ return {sessionsTracked:measured.length,sessionsComplete:complete.length,legacyUnknown:sessions.filter(s=>s.type==='bjj'&&s.submissionsRecorded===undefined).length,incompleteSessions:sessions.filter(s=>s.type==='bjj'&&s.submissionsRecorded===false).length,roundsTracked:measured.reduce((n,s)=>n+s.rounds,0),trackedGiven:measured.reduce((n,s)=>n+s.given.length,0),trackedTaken:measured.reduce((n,s)=>n+s.taken.length,0)};
+}
+
 /** Estatísticas técnicas do diário numa janela de dias. */
 export function bjjStats(history, days = 30, now = new Date()) {
   const s = inWindow(history, days, now);
@@ -95,8 +104,7 @@ export function bjjStats(history, days = 30, now = new Date()) {
   return {
     sessions: s.length,
     rounds: sum('rounds'),
-    // Rolas só dos treinos em que as finalizações foram registradas (evita média falsa com registros antigos).
-    roundsTracked: s.filter(x => Array.isArray(x.given) || Array.isArray(x.taken)).reduce((n, x) => n + (Number(x.rounds) || 0), 0),
+    ...submissionCoverage(s),
     given: given.length, taken: taken.length,
     topGiven: tally(given).slice(0, 5), topTaken: tally(taken).slice(0, 5),
     sweeps: sum('sweeps'), passes: sum('passes'), takedowns: sum('takedowns'),
@@ -109,12 +117,12 @@ export function bjjStats(history, days = 30, now = new Date()) {
 /** Quantos treinos de BJJ no mês corrente, para a meta mensal. */
 export function monthSessions(history, now = new Date()) {
   const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  return (history || []).filter(s => s.type === 'bjj' && s.date.startsWith(ym)).length;
+  return (history || []).filter(s => s.type === 'bjj' && s.date.startsWith(ym+'-')&&s.date<=localDay(now)).length;
 }
 
 /** Contagem por técnica em todo o histórico: aplicada, sofrida, treinada. */
-export function techniqueHistory(history, id) {
-  const bjj = (history || []).filter(s => s.type === 'bjj');
+export function techniqueHistory(history, id,now=new Date()) {
+  const bjj = (history || []).filter(s => s.type === 'bjj'&&s.date<=localDay(now));
   const count = k => bjj.reduce((n, s) => n + (s[k] || []).filter(x => x === id).length, 0);
   return { given: count('given'), taken: count('taken'), worked: count('worked') };
 }
@@ -144,7 +152,7 @@ export const PARTNER_OUT = { fin: 'Finalizei', tap: 'Fui finalizado', emp: 'Sem 
 const validPartners = v => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every(p => p && typeof p.name === 'string' && p.name.trim().length >= 1 && p.name.length <= 40 && (Object.hasOwn(BELTS,p.belt) || p.belt === 'nao_sei') && Object.hasOwn(PARTNER_OUT,p.out)));
 
 export function validBjjSession(s) {
-  return validPartners(s.partners) && idList(s.given, 30) && idList(s.taken, 30) && idList(s.worked, 30) &&
+  return (s.submissionsRecorded===undefined||s.submissionsRecorded===false||(s.submissionsRecorded===true&&Array.isArray(s.given)&&Array.isArray(s.taken))) && validPartners(s.partners) && idList(s.given, 30) && idList(s.taken, 30) && idList(s.worked, 30) &&
     (s.trouble === undefined || (Array.isArray(s.trouble) && s.trouble.length <= 10 && s.trouble.every(k => Object.hasOwn(TROUBLE_SPOTS,k)))) &&
     (s.kind === undefined || Object.hasOwn(SESSION_KINDS,s.kind)) &&
     smallInt(s.sweeps, 50) && smallInt(s.passes, 50) && smallInt(s.takedowns, 50);

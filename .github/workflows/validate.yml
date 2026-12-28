@@ -13,6 +13,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/*.test.mjs
+      - run: node tests/metrics-baseline-proof.mjs
       - run: node --check app.mjs && node --check sw.js && node --check media.mjs
       - run: npm install --no-save playwright @axe-core/playwright
       - run: npx playwright install --with-deps chromium
@@ -29,6 +30,7 @@ jobs:
           node tests/browser-history.mjs
           node tests/browser-audit-extremes.mjs
           node tests/browser-backup-guards.mjs
+          node tests/browser-metrics-experiment.mjs
           node tests/browser-invalid.mjs
           node tests/browser-migration.mjs
           node tests/browser-visuals.mjs

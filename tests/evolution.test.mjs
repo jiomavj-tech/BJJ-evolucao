@@ -27,7 +27,7 @@ test('carga semanal usa registros reais sem alterar histórico ou fazer diagnós
  const snapshot=JSON.stringify(history);const load=weeklyLoad(history,now);
  assert.equal(load.bjj,4);assert.equal(load.minutes,240);assert.equal(load.high,true);
  assert.equal(weeklyLoad([],now).high,false);assert.equal(snapshot,JSON.stringify(history));
- assert.equal(recordedSets([{type:'fisico',items:[{id:'flexao',done:3}]}],'flexao'),3);
+ assert.equal(recordedSets([{type:'fisico',date:'2026-11-17',items:[{id:'flexao',done:3}]}],'flexao',now),3);
 });
 test('guias visuais são originais, rotulados e só aparecem em movimentos contemplados',()=>{
  assert.match(visualGuide(BY_ID['agachamento']),/<svg/);
