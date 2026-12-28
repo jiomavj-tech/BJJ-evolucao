@@ -306,3 +306,7 @@ A escolha/troca de foto usa botão nativo com nome e foco visíveis e abre o sel
 ### v4.3 — fuso local dos links de calendário
 
 Os links opcionais Google Agenda passam a usar o identificador IANA válido informado pelo navegador, em vez de impor America/Sao_Paulo em todos os países. Se não for possível identificá-lo, não inventam fuso; o app pede conferir antes de salvar. Os horários civis, recorrência, arquivos ICS e registros locais permanecem iguais. Testes Brasil, UTC, Nova York, fuso desconhecido, virada de dia/ano e horário de verão histórico, sem abrir serviço externo nos testes.
+
+### v4.4 — integridade de enumerações e recuperação protegida
+
+Áreas/lados de lesão e motivos de plano exigem propriedades próprias conhecidas, não propriedades herdadas como `constructor` ou `__proto__`. Importações incompatíveis são rejeitadas antes da confirmação; registros locais incompatíveis mantêm o texto bruto e a proteção de gravação, sem interpretar uma lesão ou motivo desconhecido e sem apresentar sugestões físicas baseadas na cópia protegida. Somente nesse estado, um botão explícito pode solicitar um TXT de recuperação do texto original, sem reserializar, sem fotos/IDB/envio/marcador. A codificação UTF-8 precisa fazer ida e volta sem perda; se falhar, não gera cópia truncada. Não é backup validado nem restauração automática. Testes sintéticos enum/legado/erro/cancelar/foto preservada.

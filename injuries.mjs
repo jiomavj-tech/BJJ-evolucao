@@ -7,6 +7,8 @@ export const AREAS = {
   costelas: 'Costelas', lombar: 'Lombar', quadril: 'Quadril', joelho: 'Joelho', tornozelo: 'Tornozelo e pé'
 };
 export const SIDES = { direito: 'direito', esquerdo: 'esquerdo', ambos: 'dos dois lados', centro: '' };
+export const knownInjuryArea=v=>typeof v==='string'&&Object.hasOwn(AREAS,v);
+export const knownInjurySide=v=>typeof v==='string'&&Object.hasOwn(SIDES,v);
 
 // Exercícios que carregam cada região (ids de core.mjs).
 export const LOADS = {
@@ -24,17 +26,17 @@ export const LOADS = {
 
 export const RED_FLAGS = 'Procure um médico ou fisioterapeuta se a dor for 7 ou mais, se houver inchaço, deformidade, estalo na hora da lesão, formigamento, perda de força, ou se a dor não melhorar em uma ou duas semanas.';
 
-export const active = list => (list || []).filter(i => !i.healed);
+export const active = list => (Array.isArray(list)?list:[]).filter(i => i&&!i.healed);
 const lastPain = i => (i.painLog?.length ? i.painLog[i.painLog.length - 1].pain : i.pain);
 export const currentPain = lastPain;
 
-export function injuryLabel(i) { return `${AREAS[i.area] || i.area}${i.side && SIDES[i.side] ? ' ' + SIDES[i.side] : ''}`; }
+export function injuryLabel(i) { const area=knownInjuryArea(i?.area)?AREAS[i.area]:'Área desconhecida';const side=i?.side===undefined?'':knownInjurySide(i.side)?SIDES[i.side]:'lado desconhecido';return area+(side?' '+side:''); }
 
 /** Situação de um exercício diante das lesões ativas: null, 'cuidado' ou 'evitar'. */
 export function injuryFor(exId, list) {
   let worst = null;
   for (const i of active(list)) {
-    if (!LOADS[i.area]?.includes(exId)) continue;
+    const loads=knownInjuryArea(i.area)?LOADS[i.area]:null;if(!Array.isArray(loads)||!loads.includes(exId))continue;
     const level = lastPain(i) >= 3 ? 'evitar' : 'cuidado';
     if (!worst || (level === 'evitar' && worst.level !== 'evitar')) worst = { level, injury: i, label: injuryLabel(i) };
   }
@@ -42,7 +44,7 @@ export function injuryFor(exId, list) {
 }
 export function avoidedIds(list) {
   const s = new Set();
-  for (const i of active(list)) if (lastPain(i) >= 3) (LOADS[i.area] || []).forEach(id => s.add(id));
+  for (const i of active(list)) if(knownInjuryArea(i.area)&&Array.isArray(LOADS[i.area])&&lastPain(i)>=3)LOADS[i.area].forEach(id=>s.add(id));
   return s;
 }
 
@@ -55,7 +57,7 @@ const vPain = p => Number.isInteger(p) && p >= 0 && p <= 10;
 export function validInjuries(list) {
   if (list === undefined) return true;
   return Array.isArray(list) && list.length <= 60 && list.every(i => i && typeof i.id === 'string' && i.id.length <= 60 &&
-    i.area in AREAS && (i.side === undefined || i.side in SIDES) && vDate(i.start) && vPain(i.pain) &&
+    knownInjuryArea(i.area) && (i.side === undefined || knownInjurySide(i.side)) && vDate(i.start) && vPain(i.pain) &&
     (i.healed === undefined || i.healed === null || vDate(i.healed)) &&
     (i.note === undefined || (typeof i.note === 'string' && i.note.length <= 300)) &&
     (i.painLog === undefined || (Array.isArray(i.painLog) && i.painLog.length <= 120 && i.painLog.every(x => x && vDate(x.date) && vPain(x.pain)))));

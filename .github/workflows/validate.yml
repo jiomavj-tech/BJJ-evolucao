@@ -43,6 +43,7 @@ jobs:
           node tests/browser-restore-picker.mjs
           node tests/browser-storage-diagnostic.mjs
           node tests/browser-invalid.mjs
+          node tests/browser-enum-recovery.mjs
           node tests/browser-migration.mjs
           ACTIVE_WORKOUT=1 node tests/browser-migration.mjs
           MIGRATION_BASE=1b2ca2721fa8fdb62525ae518e7464a178a40490 MIGRATION_CACHE=bjj-evolucao-static-v16 node tests/browser-migration.mjs
@@ -81,6 +82,7 @@ jobs:
           MIGRATION_BASE=f9cfa7bc7f14cce25d02e089931bbd47e0405ea3 MIGRATION_CACHE=bjj-evolucao-static-v40-repair-51b3336ebd31475929b8ca48 node tests/browser-migration.mjs
           MIGRATION_BASE=3f2f604d6b452a888b1245738ba9c65ffb619bf0 MIGRATION_CACHE=bjj-evolucao-static-v41-repair-4de2fa06320a26826ab5d2e8 node tests/browser-migration.mjs
           MIGRATION_BASE=92fc87b06021ae8a477ed41977b576d94c73f70f MIGRATION_CACHE=bjj-evolucao-static-v42-repair-5a49938b969072751cff9e8b node tests/browser-migration.mjs
+          MIGRATION_BASE=d43359913453847bce49ced022698de73c261f91 MIGRATION_CACHE=bjj-evolucao-static-v43-repair-4b46dd26ba6c4b2bd4bd73bd node tests/browser-migration.mjs
           node tests/browser-workout-clock.mjs
           node tests/browser-timers.mjs
           node tests/browser-public-share.mjs

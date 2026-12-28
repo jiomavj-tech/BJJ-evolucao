@@ -6,6 +6,7 @@ import {localCalendarZone} from './calendar-timezone.mjs';
 export const PLAN_LENGTHS = { dia: '1 dia', semana: '1 semana', mes: '1 mês', tri: '3 meses' };
 export const SLOT_KINDS = { bjj: 'Jiu-jitsu', fisico: 'Treino físico' };
 export const REASONS = { lesao: 'Lesão ou dor', cansaco: 'Cansaço', trabalho: 'Trabalho ou família', academia: 'Academia fechada', outro: 'Outro motivo' };
+export const knownPlanReason=v=>typeof v==='string'&&Object.hasOwn(REASONS,v);
 export const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const ICS_DAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 
@@ -72,7 +73,7 @@ export function pendingList(plan, history, now = new Date(), maxDays = 14) {
 export function adherence(plan, history, now = new Date()) {
   const st = statuses(plan, history, now).filter(o => o.status !== 'futuro' && o.status !== 'agora');
   const reasons = {};
-  st.filter(o => o.status === 'nao').forEach(o => { reasons[o.reason || 'outro'] = (reasons[o.reason || 'outro'] || 0) + 1; });
+  st.filter(o => o.status === 'nao').forEach(o => { const k=o.reason===undefined?'outro':knownPlanReason(o.reason)?o.reason:'desconhecido';reasons[k]=(reasons[k]||0)+1; });
   const done = st.filter(o => o.status === 'feito').length, missed = st.filter(o => o.status === 'nao').length;
   return { done, missed, pending: st.length - done - missed, past: st.length, total: occurrences(plan, plan.start, plan.end).length, reasons, pct: st.length ? Math.round(100 * done / st.length) : 0 };
 }
@@ -128,7 +129,7 @@ export function validPlan(p) {
   return typeof p === 'object' && typeof p.id === 'string' && typeof p.name === 'string' && p.name.length <= 60 && Object.hasOwn(PLAN_LENGTHS,p.length) &&
     vDate(p.start) && vDate(p.end) && p.end >= p.start && (D(p.end)-D(p.start))/864e5<=100 && Array.isArray(p.slots) && p.slots.length >= 1 && p.slots.length <= 20 && p.slots.every(validSlot) &&
     (p.log === undefined || (!!p.log && typeof p.log === 'object' && !Array.isArray(p.log) && Object.keys(p.log).length <= 2000 &&
-      Object.entries(p.log).every(([k, v]) => /^\d{4}-\d\d-\d\d\|.{1,60}$/.test(k) && v && (v.s === 'feito' || v.s === 'nao') && (v.r === undefined || v.r in REASONS) && (v.id === undefined || typeof v.id === 'string'))));
+      Object.entries(p.log).every(([k, v]) => /^\d{4}-\d\d-\d\d\|.{1,60}$/.test(k) && v && (v.s === 'feito' || v.s === 'nao') && (v.r === undefined || knownPlanReason(v.r)) && (v.id === undefined || typeof v.id === 'string'))));
 }
 export function validPlanHistory(h) {
   return h === undefined || (Array.isArray(h) && h.length <= 50 && h.every(x => x && typeof x.name === 'string' && x.name.length <= 60 && vDate(x.start) && vDate(x.end) && Number.isInteger(x.done) && Number.isInteger(x.past)));

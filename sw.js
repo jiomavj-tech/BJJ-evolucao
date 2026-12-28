@@ -2,10 +2,10 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v43-repair-4b46dd26ba6c4b2bd4bd73bd';
+const BUILD='v44-repair-7f8b158693725bf2f57c4ee9';
 const MANIFEST={
   "index.html": "576c2af33a7f97e2dcb17f339d0b5711137acebd6bedea14aa219396e936bacb",
-  "privacidade.html": "f1c4e19d28e4f77864485bc261ef1af1ee0c8e10e335f65ce0a6d4faec284db3",
+  "privacidade.html": "41cd68595cc17249b9db93ba64ab28ba77ed1282ff0daf34a00c99cc793f555e",
   "flashcards.html": "edadad40a7fbcc36adbca2bffac5a3d91570e97d498f1ab5d4193711820fb2ae",
   "flashcards.mjs": "784d162ed7382ff516bbb2f3f4e192bd08aa101e2cb06120b7e3422dae32ad44",
   "flashcards-page.mjs": "b52b345bc9bdab7dc962dbae6242aac3e67d4bbcaccd4fda30d2c946b2a2194f",
@@ -19,7 +19,7 @@ const MANIFEST={
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
   "styles.css": "3efe3e9dbc9421e613134fa6644e284058f2606c7fd1507f3f9efa744d93d03a",
-  "app.mjs": "e8a7f73dfab58cf3ebd1f929482df2137587189ca98ef82eaa6e0b41bd116811",
+  "app.mjs": "ab5027f91c5805c28c0b8a97194fa53bcd9b953244ac5439262e950dc83ead52",
   "reports.mjs": "8e7566f714b20a33186b48dd4fc1b33730f9b6e0bd7291e72a57c8da1b15749b",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
   "evolution.mjs": "c06bdddf427353cac9b73c4e905791436a32b4b7d9b675163d5c2c61aa4445d1",
@@ -35,12 +35,13 @@ const MANIFEST={
   "drawings.mjs": "e7a3ce3070bae4729ae7f01199f44c415bea3cc2b4782c7013713b4d7b8a6e73",
   "media.mjs": "f5e8d3bb38ba0af1c4cad8972b7f32917a5ed66b407f151239c01181c9059e35",
   "backup-inspection.mjs": "7740980526603cd37a3ea84973b20891ad91d883eedfbe5fa4fec79863c50a8d",
+  "raw-recovery-copy.mjs": "5691db9f8bab3cd107b9ca8a77073668c54bffe104aa777a9f5c73eaa1a74bda",
   "photo-copy.mjs": "e3224c2f242543177e6475ad6ce018aaf4ef7352acb2a67e539a62282fd8b028",
   "storage-diagnostics.mjs": "5881cc835b7fbdf2cabe202f9573693da21806061aed1d4eea40301df1fc76fd",
   "offline-packet.mjs": "6485cde03fceefe7ea0368de1a7c4032d729ea9a3df887b28b4be2d8eefebb94",
   "gameplan.mjs": "50e65dc57211dd2969d1174262743ebcc7d5fdd5b39c42f3ee071444fd31777f",
-  "injuries.mjs": "0d3614bbf51e56dd0800a71d5334dfa81adb7839ce81db0b56e707ac509f19a9",
-  "schedule.mjs": "1dda09b9b404606340a95695c3d4e14224547397daabd28db2b65a78c37bd1c0",
+  "injuries.mjs": "905ca3da240ad5fa16611a185293989d9298f18cee7c7004d488cce23f83fbd5",
+  "schedule.mjs": "7d8cb31f31015aab1893e0b9a2e547935e9a85cad148063d07fed4102314f249",
   "plan-audit.mjs": "e5ce38de6a57bffad346fd39030f9daf61c3eeacec1dfe508a1030f465956d8e",
   "history-search.mjs": "ce48a039860f6e35f56c55416087e38172cc1e6bc9010ad035931a1e537f4693",
   "ics-utils.mjs": "8c57ce18a1de729ef4b8d9697738347a8412691ad67f201d586fbc671b6a06d0",
