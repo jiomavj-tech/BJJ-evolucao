@@ -1,6 +1,6 @@
 /* Cache estático local: sem rastreamento, sem APIs remotas. */
-const CACHE='bjj-evolucao-static-v14';
-const ASSETS=['./','./index.html','./privacidade.html','./styles.css','./app.mjs','./reports.mjs','./core.mjs','./evolution.mjs','./gamification.mjs','./visuals.mjs','./techniques.mjs','./bjj.mjs','./positions.mjs','./quick.mjs','./drawings.mjs','./media.mjs','./gameplan.mjs','./injuries.mjs','./schedule.mjs','./ics-utils.mjs','./charts.mjs','./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png'];
+const CACHE='bjj-evolucao-static-v15';
+const ASSETS=['./','./index.html','./privacidade.html','./flashcards.html','./flashcards.mjs','./flashcards-page.mjs','./styles.css','./app.mjs','./reports.mjs','./core.mjs','./evolution.mjs','./gamification.mjs','./visuals.mjs','./techniques.mjs','./bjj.mjs','./positions.mjs','./quick.mjs','./drawings.mjs','./media.mjs','./gameplan.mjs','./injuries.mjs','./schedule.mjs','./ics-utils.mjs','./charts.mjs','./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png'];
 self.addEventListener('install', event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(asset=>new Request(new URL(asset,self.registration.scope),{cache:'reload'})))));
 });
@@ -19,9 +19,9 @@ self.addEventListener('fetch', event=>{
   if(url.origin!==self.location.origin||!url.pathname.startsWith(new URL(self.registration.scope).pathname))return;
   if(event.request.mode==='navigate'){
     const root=new URL(self.registration.scope).pathname;
-    if(url.pathname!==root&&url.pathname!==root+'index.html'&&url.pathname!==root+'privacidade.html')return;
+    if(url.pathname!==root&&url.pathname!==root+'index.html'&&url.pathname!==root+'privacidade.html'&&url.pathname!==root+'flashcards.html')return;
     // A versão do HTML e dos módulos deve ser a mesma durante toda a sessão.
-    event.respondWith(caches.open(CACHE).then(cache=>cache.match(url.pathname.endsWith('/privacidade.html')?'./privacidade.html':'./index.html')).then(cached=>cached||fetch(event.request)));
+    event.respondWith(caches.open(CACHE).then(cache=>cache.match(url.pathname.endsWith('/privacidade.html')?'./privacidade.html':url.pathname.endsWith('/flashcards.html')?'./flashcards.html':'./index.html')).then(cached=>cached||fetch(event.request)));
     return;
   }
   if(!ASSETS.some(asset=>new URL(asset,self.registration.scope).pathname===url.pathname))return;
