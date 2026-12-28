@@ -89,6 +89,8 @@ fieldset.plain{border:0;padding:0;margin:0;min-width:0}fieldset.plain legend{fon
 .tech-study-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:4px 0 12px}.tech-study-grid .stat{padding:12px}.tech-study-review .card{padding:12px;box-shadow:none}.tech-study>summary,#tech-glossary>summary{min-height:44px;display:list-item}.settings-jump{margin:-8px 0 15px}.jump-target{scroll-margin-top:90px}.diary-title{margin:0 0 12px}.diary-title .section-title{margin:0}.diary-title .btn{min-height:44px}
 @media(max-width:720px){.tech-study-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+.monthly-compare{margin-top:13px;border-top:1px solid var(--border)}.monthly-compare>summary{min-height:44px}.monthly-compare-wrap{overflow-x:auto}.monthly-compare-table{width:100%;table-layout:fixed}.monthly-compare-table th,.monthly-compare-table td{text-align:left;vertical-align:top;overflow-wrap:anywhere;padding:8px 5px}.monthly-compare-table tr>th:first-child{width:40%;font-weight:650}.monthly-compare-table td{text-align:right}.monthly-compare-table small{font-size:10px;font-weight:400}.monthly-compare .btn{min-height:44px}
+
 /* Experimento isolado de reflow e foco. Não alterar a candidata. */
 .table-scroll{max-width:100%;min-width:0;overflow-x:auto}
 .table-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
