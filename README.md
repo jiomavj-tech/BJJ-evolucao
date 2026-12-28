@@ -314,3 +314,7 @@ Os links opcionais Google Agenda passam a usar o identificador IANA válido info
 ### v4.5 — filtros de estudo da biblioteca
 
 Filtros de nível sugerido e indicação de modalidade/pegada usam somente metadados já existentes nas fichas, em combinação com busca, categoria e status. São filtros de consulta, não legalidade, graduação ou avaliação de domínio; fichas marcadas ambos não garantem a mesma pegada sem kimono. Painel mostra filtros ativos, reset e retorno preservam foco/estado de sessão, sem gravar registros. Roteiros/revisão/vocabulário não são filtrados por esse painel.
+
+### v4.6 — cópia parcial de emergência, somente registros
+
+Ajustes → Baixar cópia somente dos registros (sem fotos), com confirmação explícita. Útil quando o backup completo não consegue ler uma foto ou excede o limite. É JSON privado válido no formato existente com campo media ausente (não media vazio), sem sessão física ativa ou rascunho. Não consulta IDB, não envia, não marca backup completo e não é fallback automático. Em conflito/quota, identifica cópia da memória desta aba. Na restauração já existente, media ausente preserva as fotos atuais; em aparelho novo não recupera fotos. A mensagem deixa isso claro, sem alterar a transação. Use o completo como padrão. Testes incluem foto sintética corrompida, quota simulada, limite sem alocar 80 MB, bytes/contagens, verificar arquivo e restore em ambiente sintético local/novo.

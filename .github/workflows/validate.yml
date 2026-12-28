@@ -40,6 +40,7 @@ jobs:
           node tests/browser-audit-extremes.mjs
           node tests/browser-backup-guards.mjs
           node tests/browser-backup-inspection.mjs
+          node tests/browser-records-only-copy.mjs
           node tests/browser-restore-picker.mjs
           node tests/browser-storage-diagnostic.mjs
           node tests/browser-invalid.mjs
@@ -84,6 +85,7 @@ jobs:
           MIGRATION_BASE=92fc87b06021ae8a477ed41977b576d94c73f70f MIGRATION_CACHE=bjj-evolucao-static-v42-repair-5a49938b969072751cff9e8b node tests/browser-migration.mjs
           MIGRATION_BASE=d43359913453847bce49ced022698de73c261f91 MIGRATION_CACHE=bjj-evolucao-static-v43-repair-4b46dd26ba6c4b2bd4bd73bd node tests/browser-migration.mjs
           MIGRATION_BASE=42c159264aa1eea3c6704fd1aaae40f1f81c0ced MIGRATION_CACHE=bjj-evolucao-static-v44-repair-7f8b158693725bf2f57c4ee9 node tests/browser-migration.mjs
+          MIGRATION_BASE=f08f84a122d22837707b012a4c9e77720bd2763c MIGRATION_CACHE=bjj-evolucao-static-v45-repair-ff000aea51ffe4ebbe796b82 node tests/browser-migration.mjs
           node tests/browser-workout-clock.mjs
           node tests/browser-timers.mjs
           node tests/browser-public-share.mjs
