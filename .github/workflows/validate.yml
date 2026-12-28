@@ -21,6 +21,7 @@ jobs:
           trap 'kill $!' EXIT
           node tests/browser-check.mjs
           node tests/browser-data-update.mjs
+          node tests/browser-offline-cross-audit.mjs
           node tests/browser-plan.mjs
           node tests/browser-recovery.mjs
           node tests/browser-a11y.mjs
