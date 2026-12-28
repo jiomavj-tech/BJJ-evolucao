@@ -262,3 +262,7 @@ Para testar a PWA localmente, abra `http://localhost:8080/`. A instalação exig
 - [Google Agenda](https://calendar.google.com/)
 
 O aplicativo é uma implementação independente inspirada em funcionalidades de projetos como Calistenia App, Ballast e aplicativos de registro BJJ. Nenhum código-fonte de terceiros foi incorporado à v0.3.
+
+### v3.3 — cópia individual de foto própria
+
+Na galeria de fotos do usuário, “Baixar” solicita a cópia da foto escolhida, mantendo os bytes e formato que já estão armazenados. Não consulta imagens externas, não recomprime, não altera o histórico e não marca um backup completo. Confira a pasta de downloads. Se a foto estiver indisponível ou mudar durante a leitura, não há substituição automática.
