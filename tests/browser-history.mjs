@@ -10,7 +10,7 @@ try{
  await p.locator('[data-tab="evolucao"]').click();
  await p.locator('#report-month').fill('2026-11');
  const reportDownload=p.waitForEvent('download');await p.locator('[data-action="downloadMonthReport"]').click();const report=await readFile(await (await reportDownload).path(),'utf8');assert.match(report,/11\/2026/);assert.ok(!report.includes('antigo especial'));assert.ok(!report.includes('Histórico sintético'));
- await p.locator('#progress-more summary').click();
+ await p.locator('#progress-more > summary').click();
  assert.equal(await p.locator('#full-history-results .history-item').count(),24);
  while(await p.locator('[data-action="historyMore"]').count())await p.locator('[data-action="historyMore"]').click();
  assert.equal(await p.locator('#full-history-results .history-item').count(),130);
