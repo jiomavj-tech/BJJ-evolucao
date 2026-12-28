@@ -55,7 +55,7 @@ const clockWarning=r=>r==='oculto'?'Pausado quando a página ficou oculta. Retom
 function alarm(){beep();setTimeout(beep,260);setTimeout(beep,520);try{navigator.vibrate?.([260,120,260,120,260]);}catch{}}
 async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock&&document.visibilityState==='visible'){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener?.('release',()=>{wakeLock=null;});}else if(!on&&wakeLock){await wakeLock.release();wakeLock=null;}}catch{wakeLock=null;}}
 const BACKUP_KEY='bjj_evolucao_ultimo_backup',BACKUP_SUMMARY_KEY='bjj_evolucao_ultimo_backup_resumo';
-const APP_BUILD='3.4 · revisão 28/12/2026';
+const APP_BUILD='3.5 · revisão 28/12/2026';
 function newId(){return crypto.randomUUID?.()||String(Date.now())+Math.random().toString(16).slice(2);}
 function withIds(h){return (h||[]).map(s=>s&&s.id?s:{...s,id:newId()});}
 function currentPlan(){const plan=makePlan(state.profile);const load=weeklyLoad(state.history);if(load.high&&!plan.recovery){plan.days=plan.days.slice(0,2);plan.why+=' Foram registrados vários treinos de BJJ nesta semana: considere reduzir volume e inserir recuperação.';}return plan;}
@@ -76,7 +76,7 @@ function section(title,body,classes=''){return `<section class="card ${classes}"
 function chip(value){return `<span class="chip">${esc(value)}</span>`;}
 function tagCat(ex){return LABELS.category[ex.category]||ex.category;}
 function exIcon(ex){return ({aquecimento:'↗',forca:'◆',musculacao:'▰',mobilidade:'◌',drill:'◎',condicionamento:'◷',recuperacao:'☾'})[ex.category]||'◈';}
-function exRow(ex,withButton=true){const media=exMedia(ex);return `<div class="exercise"><div class="exicon">${media?(media.svg?media.svg:`<img loading="lazy" src="${media.photos[0]}" alt="" onerror="this.hidden=true" />`):exIcon(ex)}</div><div class="exbody"><h3>${esc(ex.name)}</h3><p>${esc(tagCat(ex))} · ${ex.sets} ${ex.sets===1?'série':'séries'} · ${esc(ex.dose)} · ${esc(LABELS.gear[ex.gear])}</p>${injBadge(ex)}<div class="row wrap">${withButton?`<button class="linklike" data-action="exercise" data-id="${ex.id}">Ver execução e cuidados →</button>`:`<span class="small muted">${esc(ex.why)}</span>`}</div></div></div>`;}
+function exRow(ex,withButton=true){const media=exMedia(ex);return `<div class="exercise"><div class="exicon">${media?(media.svg?media.svg:`<img loading="lazy" src="${media.photos[0]}" alt="" data-hide-on-error />`):exIcon(ex)}</div><div class="exbody"><h3>${esc(ex.name)}</h3><p>${esc(tagCat(ex))} · ${ex.sets} ${ex.sets===1?'série':'séries'} · ${esc(ex.dose)} · ${esc(LABELS.gear[ex.gear])}</p>${injBadge(ex)}<div class="row wrap">${withButton?`<button class="linklike" data-action="exercise" data-id="${ex.id}">Ver execução e cuidados →</button>`:`<span class="small muted">${esc(ex.why)}</span>`}</div></div></div>`;}
 function recent(days){const now=new Date(),since=new Date(now);since.setDate(since.getDate()-(days-1));return state.history.filter(s=>s.date>=isoLocalDate(since)&&s.date<=isoLocalDate(now));}
 function currentTip(){if(state.profile.readiness<=1)return 'Energia muito baixa: priorize repouso; evite treinos intensos.';if(state.profile.readiness===2)return 'Energia reduzida: mobilidade opcional e recuperação; evite treinos pesados.';return 'Treine com controle: deixe dias de recuperação entre sessões intensas.';}
 function historyDetails(s){
@@ -942,6 +942,8 @@ content.addEventListener('click',e=>{
 });
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(reg=>{const ready=()=>notify('Atualização pronta. Salve o treino e feche todas as abas do app para atualizar.');if(reg.waiting&&navigator.serviceWorker.controller)ready();reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(worker)worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)ready();});});}).catch(()=>{}));}
+// CSP não permite handlers de erro inline; preservar comportamento do cartão.
+document.addEventListener('error',event=>{const img=event.target;if(img instanceof HTMLImageElement&&img.hasAttribute('data-hide-on-error'))img.hidden=true;},true);
 render();
 if(restoreLock)recoverRestore();
 window.addEventListener('focus',()=>{sessionTick();reminderCheck();});

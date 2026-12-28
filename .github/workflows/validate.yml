@@ -67,10 +67,12 @@ jobs:
           MIGRATION_BASE=f6ce013b8474c2ac10da5d1fd3d5e2d8ef0c41d0 MIGRATION_CACHE=bjj-evolucao-static-v31-repair-ea20c87c2a8c9da10e61ba37 node tests/browser-migration.mjs
           MIGRATION_BASE=bfc41a09288e86da996885b0ba148697af3cc152 MIGRATION_CACHE=bjj-evolucao-static-v32-repair-2c6115036fe586374a69b7fe node tests/browser-migration.mjs
           MIGRATION_BASE=6f1e72e30172f4725b1d55f99609d28faadb0dc1 MIGRATION_CACHE=bjj-evolucao-static-v33-repair-c53d1efdc170c481cb4ad50e node tests/browser-migration.mjs
+          MIGRATION_BASE=26bfd26e0628ac5f070095cbfa98c869a5f8d341 MIGRATION_CACHE=bjj-evolucao-static-v34-repair-97b624fc407a043c20bd84a0 node tests/browser-migration.mjs
           node tests/browser-workout-clock.mjs
           node tests/browser-timers.mjs
           node tests/browser-public-share.mjs
           node tests/browser-privacy.mjs
+          node tests/browser-csp.mjs
           node tests/browser-flashcards.mjs
           node tests/browser-rules-study.mjs
           node tests/browser-demo.mjs
