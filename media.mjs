@@ -100,12 +100,26 @@ export function validMedia(m) {
 }
 
 export async function importMedia(m, today) {
-  if (!m || !validMedia(m)) return 0;
-  await tx('readwrite', st => st.clear());
-  let n = 0;
-  for (const [k, urls] of Object.entries(m)) {
+  if (!validMedia(m) || m === undefined) throw new Error('Fotos inválidas');
+  // Converta todos os arquivos antes de tocar o banco. Uma única transação
+  // substitui as fotos; qualquer falha aborta e preserva os registros anteriores.
+  const prepared = [];
+  for (const [key, urls] of Object.entries(m)) {
     const frames = await Promise.all(urls.map(u => u ? fromDataUrl(u) : null));
-    await tx('readwrite', st => st.put({ frames, updated: today }, k)); n++;
+    prepared.push([key, { frames, updated: today }]);
   }
-  return n;
+  const d = await db();
+  await new Promise((resolve, reject) => {
+    const t = d.transaction(STORE, 'readwrite'), st = t.objectStore(STORE);
+    t.oncomplete = resolve;
+    t.onerror = t.onabort = () => reject(t.error || new Error('Importação cancelada'));
+    try {
+      st.clear();
+      for (const [key, value] of prepared) st.put(value, key);
+    } catch (err) {
+      try { t.abort(); } catch {}
+      reject(err);
+    }
+  });
+  return prepared.length;
 }
