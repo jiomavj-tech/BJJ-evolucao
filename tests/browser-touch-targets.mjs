@@ -43,9 +43,12 @@ try{
     await p.evaluate(()=>{document.querySelector('link[rel="stylesheet"][href*="styles.css"]').disabled=true;});
     await scale(p,zoom);const before=await measure(p);
     await scale(p,1);await baselineStyle.evaluate(e=>e.remove());await p.evaluate(()=>{document.querySelector('link[rel="stylesheet"][href*="styles.css"]').disabled=false;});
+    // Chromium may reload a disabled stylesheet asynchronously. Wait for the
+    // real production CSS, not for a fixed delay or an injected approximation.
+    await p.waitForFunction(()=>{const e=document.querySelector('#tech-list button[data-action="techView"],#catalog-list button[data-action="exercise"]');return e&&getComputedStyle(e).minHeight==='44px';});
     await scale(p,zoom);const after=await measure(p);
     report.push({width,mode,zoom,before,after});assert.ok(before.n>0&&before.n===after.n);
-    assert.equal(after.under24,0);assert.equal(after.under44,0);assert.equal(after.clipped,0);assert.ok(after.overflow<=2,'reflow '+JSON.stringify({width,mode,zoom,after}));
+    assert.equal(after.under24,0,JSON.stringify({width,mode,zoom,after}));assert.equal(after.under44,0,JSON.stringify({width,mode,zoom,after}));assert.equal(after.clipped,0,JSON.stringify({width,mode,zoom,after}));assert.ok(after.overflow<=2,'reflow '+JSON.stringify({width,mode,zoom,after}));
     await scale(p,1);
    }
   }
