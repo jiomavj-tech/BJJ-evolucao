@@ -117,3 +117,8 @@ fieldset.plain{border:0;padding:0;margin:0;min-width:0}fieldset.plain legend{fon
 #timer-warning[hidden],#cal-warning[hidden],#cal-resume[hidden]{display:none!important}
 
 #work-clock-review[hidden],#work-rest-resume[hidden]{display:none!important}#work-clock-review{margin:12px 0}#work-clock-review input{margin:8px 0;width:100%}
+
+/* Plan audit: keep labels and long local record names contained at narrow/reflow sizes. */
+#plan-audit .audit-row{min-width:0;overflow-wrap:anywhere;gap:8px}
+#plan-audit select{width:100%;max-width:100%;min-width:0}
+#plan-audit .audit-row button{white-space:normal;max-width:100%}

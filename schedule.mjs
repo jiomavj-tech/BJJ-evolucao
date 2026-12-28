@@ -40,18 +40,25 @@ function startsAt(occ) { const d = D(occ.date); d.setHours(0, toMin(occ.slot.sta
 /** Situação de cada ocorrência: feito, nao, pendente (já passou, sem resposta) ou futuro.
  * Treino registrado no diário no mesmo dia e tipo conta como feito, sem precisar confirmar de novo. */
 export function statuses(plan, history, now = new Date(), from = plan?.start, to = plan?.end) {
-  const occs = occurrences(plan, from, to), log = plan?.log || {};
-  const linked = new Set(Object.values(log).map(v => v.id).filter(Boolean));
-  const free = {};
-  for (const s of history || []) if (!linked.has(s.id)) (free[`${s.date}|${s.type}`] ||= []).push(s.id);
-  return occs.map(o => {
-    const l = log[o.key];
+  const occs = occurrences(plan, from, to), log = plan?.log || {}, all=occurrences(plan,plan?.start,plan?.end);
+  const ids=new Map(), links=new Map(), counts=new Map(), free=new Map();
+  for(const o of all)counts.set(o.key,(counts.get(o.key)||0)+1);
+  for(const s of history||[])if(s?.id&&s.date<=iso(now)){const a=ids.get(s.id)||[];a.push(s);ids.set(s.id,a);}
+  for(const l of Object.values(log))if(l?.s==='feito'&&l.id)links.set(l.id,(links.get(l.id)||0)+1);
+  for(const [id,a] of ids)if(a.length===1&&!links.has(id)){const s=a[0],k=s.date+'|'+s.type,p=free.get(k)||[];p.push(id);free.set(k,p);}
+  return occs.map(o=>{
+    const l=log[o.key],status=endsAt(o)<=now?'pendente':startsAt(o)<=now?'agora':'futuro';
     if(o.date>iso(now))return {...o,status:'futuro'};
-    if (l?.s === 'feito') return { ...o, status: 'feito', sessionId: l.id };
-    if (l?.s === 'nao') return { ...o, status: 'nao', reason: l.r };
-    const pool = free[`${o.date}|${o.slot.kind}`];
-    if (pool?.length) return { ...o, status: 'feito', sessionId: pool.shift(), auto: true };
-    return { ...o, status: endsAt(o) <= now ? 'pendente' : (startsAt(o) <= now ? 'agora' : 'futuro') };
+    if(counts.get(o.key)!==1)return {...o,status,review:true};
+    if(l?.s==='feito'){
+      const a=ids.get(l.id)||[];
+      if(a.length===1&&links.get(l.id)===1&&a[0].date===o.date&&a[0].type===o.slot.kind)return {...o,status:'feito',sessionId:l.id};
+      return {...o,status,review:true};
+    }
+    if(l?.s==='nao')return {...o,status:'nao',reason:l.r};
+    const p=free.get(o.date+'|'+o.slot.kind);
+    if(p?.length)return {...o,status:'feito',sessionId:p.shift(),auto:true};
+    return {...o,status};
   });
 }
 

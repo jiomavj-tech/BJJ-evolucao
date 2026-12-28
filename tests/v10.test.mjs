@@ -42,8 +42,10 @@ test('cobrança: treino do diário conta sozinho; o resto fica pendente só depo
   assert.deepEqual(pend.map(o => o.key), ['2026-11-20|n', '2026-11-23|m', '2026-11-23|n']);
   const withLog = { ...plan, log: { '2026-11-23|m': { s: 'nao', r: 'trabalho' }, '2026-11-23|n': { s: 'feito', id: 'x' } } };
   const ad = adherence(withLog, history, now);
-  assert.deepEqual([ad.done, ad.missed, ad.pending, ad.past, ad.total], [2, 1, 1, 4, 11]);
-  assert.equal(ad.pct, 50);
+  assert.deepEqual([ad.done, ad.missed, ad.pending, ad.past, ad.total], [1, 1, 2, 4, 11]);
+  assert.equal(ad.pct, 25);
+  assert.ok(statuses(withLog,history,now).find(o=>o.key==='2026-11-23|n').review);
+  assert.equal(adherence(withLog,[...history,{id:'x',date:'2026-11-23',type:'bjj'}],now).done,2);
   assert.deepEqual(ad.reasons, { trabalho: 1 });
   assert.equal(statuses(plan, [], new Date('2026-11-23T07:30:00')).find(o => o.key === '2026-11-23|m').status, 'agora');
 });
