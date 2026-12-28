@@ -22,11 +22,11 @@ const fmtDate=(v)=>{const d=new Date((v||isoLocalDate())+'T12:00:00');return Num
 const greeting=()=>new Date().getHours()<12?'Bom dia':new Date().getHours()<18?'Boa tarde':'Boa noite';
 function freshState(){return {schema:VERSION,profile:{...DEFAULT_PROFILE},history:[],workout:null,skills:{},reminders:{...DEFAULT_REMINDERS},belt:normalizeBelt(),techniques:{},gameplan:{},injuries:[],plan:null,planHistory:[]};}
 /* BJJ-V11-PATCH — proteção contra sobrescrita de dados inválidos */
-let memoryOnly=false,storageReadOnly=false;
-function load(){try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return freshState();const v=JSON.parse(raw);if(!validateImport(v))throw Error('Dados inválidos');return {...freshState(),...v,history:withIds(v.history),profile:{...DEFAULT_PROFILE,...v.profile},reminders:normalizeReminders(v.reminders),belt:normalizeBelt(v.belt),techniques:v.techniques||{},gameplan:v.gameplan||{},injuries:v.injuries||[],plan:v.plan||null,planHistory:v.planHistory||[]};}catch(err){memoryOnly=true;storageReadOnly=true;return freshState();}}
+let memoryOnly=false,storageReadOnly=false,storageConflict=false,lastRaw=null,lastSaveError='';
+function load(){try{const raw=localStorage.getItem(STORAGE_KEY);lastRaw=raw;storageConflict=false;if(!raw)return freshState();const v=JSON.parse(raw);if(!validateImport(v))throw Error('Dados inválidos');return {...freshState(),...v,history:withIds(v.history),profile:{...DEFAULT_PROFILE,...v.profile},reminders:normalizeReminders(v.reminders),belt:normalizeBelt(v.belt),techniques:v.techniques||{},gameplan:v.gameplan||{},injuries:v.injuries||[],plan:v.plan||null,planHistory:v.planHistory||[]};}catch(err){memoryOnly=true;storageReadOnly=true;return freshState();}}
 let state=load(),tab='inicio',search='',filter='todos',selectedExercise=null,exerciseReturn='exercicios',selectedTrack=null,installPrompt=null,toastTimer=null;
 // Registros antigos ganham id fixo na primeira abertura, para poder editar e apagar um a um.
-try{const raw=localStorage.getItem(STORAGE_KEY);if(raw&&!restoreLock&&!memoryOnly&&JSON.parse(raw).history?.some(x=>!x.id))localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}
+try{const raw=localStorage.getItem(STORAGE_KEY);if(raw&&!restoreLock&&!memoryOnly&&JSON.parse(raw).history?.some(x=>!x.id)){const migrated=JSON.stringify(state);localStorage.setItem(STORAGE_KEY,migrated);lastRaw=migrated;}}catch{}
 let libMode='tecnicas',techQuery='',techCat='todas',techStatusFilter='todos',selectedTech=null,techReturn='exercicios';
 let diaryDraft={given:[],taken:[],worked:[],partners:[]};
 let diaryQuery='',diaryKind='todos',diaryLimit=12;
@@ -56,7 +56,16 @@ function reconcilePlanLog(snapshot){
  }
  return removed;
 }
-function save(){if(restoreLock||pendingRestore()){notify('Restauração pendente. Aguarde ou retome em Ajustes.');return false;}if(storageReadOnly){notify('Backup anterior inválido: gravação bloqueada. Restaure um backup em Ajustes.');return false;}reconcilePlanLog(state);try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));memoryOnly=false;return true;}catch(err){memoryOnly=true;notify('Sem armazenamento local. Exporte um backup antes de sair.');return false;}}
+function save(){
+ const failed=msg=>{lastSaveError=msg;memoryOnly=true;notify(msg);return false;};
+ if(restoreLock||pendingRestore())return failed('Restauração pendente. Seus ajustes não foram gravados.');
+ if(storageReadOnly)return failed('Dados anteriores inválidos: gravação bloqueada. Restaure um backup em Ajustes.');
+ try{
+   if(storageConflict||localStorage.getItem(STORAGE_KEY)!==lastRaw){storageConflict=true;return failed('Outra aba alterou os dados. Esta cópia está só na memória; faça um backup de emergência antes de sair.');}
+   reconcilePlanLog(state);const raw=JSON.stringify(state);localStorage.setItem(STORAGE_KEY,raw);lastRaw=raw;memoryOnly=false;lastSaveError='';return true;
+ }catch{return failed('Armazenamento indisponível. Seus ajustes ficaram só na memória; exporte um backup antes de sair.');}
+}
+function notifySaved(msg){notify(lastSaveError||msg);}
 function notify(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',3900);}
 function go(next){if(next!=='diario'&&next!=='editar'&&editingId){editingId=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};}tab=next;selectedExercise=null;selectedTech=null;render();content.focus?.({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
 function header(eyebrow,title,subtitle=''){return `<header class="top-section"><div class="eyebrow">${esc(eyebrow)}</div><h1 class="headline">${title}</h1>${subtitle?`<p class="lead">${subtitle}</p>`:''}</header>`;}
@@ -238,16 +247,17 @@ function renderBelt(){const b=beltStats(state.belt,state.history,state.profile.b
 function renderEditPhysical(){const s=state.history.find(x=>x.id===editingId&&x.type!=='bjj');if(!s){editingId=null;return renderProgress();}
  return `<button class="back" data-action="cancelEdit">← Voltar</button>${header('Editar registro','Treino <span>físico.</span>',esc(s.title||'Treino'))}<section class="card" style="max-width:560px"><form id="phys-edit-form" class="stack"><div class="form-grid"><div class="field"><label for="pe-date">Data</label><input id="pe-date" name="date" type="date" value="${esc(s.date)}" max="${isoLocalDate()}" required></div><div class="field"><label for="pe-duration">Duração em minutos</label><input id="pe-duration" name="duration" type="number" min="1" max="300" value="${Number(s.duration)||30}" required></div><div class="field"><label for="pe-rpe">Esforço (1 a 10)</label><select id="pe-rpe" name="rpe">${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${i+1===Number(s.rpe)?'selected':''}>${i+1}/10</option>`).join('')}</select></div></div><div class="field"><label for="pe-note">Anotações</label><textarea id="pe-note" name="note" maxlength="1000">${esc(s.note||'')}</textarea></div><p class="tiny muted">Os exercícios e séries registrados na sessão são mantidos.</p><button class="btn" type="submit">Salvar alterações</button><button type="button" class="btn ghost" data-action="cancelEdit">Cancelar</button></form></section>`;}
 function backupInfo(){try{return localStorage.getItem(BACKUP_KEY);}catch{return null;}}
-function markBackup(summary){try{localStorage.setItem(BACKUP_KEY,isoLocalDate());localStorage.setItem(BACKUP_SUMMARY_KEY,JSON.stringify({...summary,date:isoLocalDate()}));}catch{}}
+function markBackup(summary){if(storageConflict)return;try{localStorage.setItem(BACKUP_KEY,isoLocalDate());localStorage.setItem(BACKUP_SUMMARY_KEY,JSON.stringify({...summary,date:isoLocalDate()}));}catch{}}
 function backupSummary(){try{const s=JSON.parse(localStorage.getItem(BACKUP_SUMMARY_KEY));return s&&s.date===backupInfo()&&Number.isInteger(s.treinos)&&s.treinos>=0&&Number.isInteger(s.fotos)&&s.fotos>=0?s:null;}catch{return null;}}
 function backupSummaryText(s){return `${s.treinos} ${s.treinos===1?'treino':'treinos'} · ${s.fotos} ${s.fotos===1?'foto':'fotos'}`;}
 function backupDue(){if(!state.history.length&&!state.plan&&!Object.keys(userMedia).length&&!Object.keys(state.techniques||{}).length)return false;const last=backupInfo();if(!last)return true;return (new Date(isoLocalDate()+'T12:00:00')-new Date(last+'T12:00:00'))/864e5>=7;}
 function backupNote(){if(storageReadOnly)return '<div class="span-12"><div class="note alert"><strong>Proteção ativada:</strong> os registros locais anteriores não puderam ser validados. Nenhum dado será sobrescrito. Abra Ajustes e restaure seu backup JSON.</div></div>';if(!backupDue())return '';const last=backupInfo();return `<div class="span-12"><div class="note warn backup-note"><div><strong>${last?`Último backup em ${fmtDate(last)}.`:'Você ainda não fez backup.'}</strong> Seus treinos ficam só neste celular: se limpar os dados do navegador ou trocar de aparelho, perde tudo.</div><button class="btn small-btn" data-action="shareBackup">Fazer backup agora</button></div></div>`;}
 async function backupJson(){if(storageReadOnly)throw new Error('Dados locais inválidos: não substitua seu backup anterior.');const snapshot=JSON.parse(JSON.stringify({...state,workout:null}));if(!validateImport(snapshot))throw new Error('Dados incompatíveis com restauração.');const media=await exportMedia();if(!validMedia(media))throw new Error('Fotos incompatíveis: backup não gerado.');const json=JSON.stringify({...snapshot,media});if(new Blob([json]).size>80_000_000)throw new Error('Backup excede 80 MB e não poderia ser restaurado.');return {json,summary:{treinos:snapshot.history.length,fotos:Object.values(media).flat().filter(Boolean).length}};}
 function backupFailed(){notify('Backup completo não gerado. Confira o armazenamento e tente novamente; mantenha a cópia anterior.');}
-async function shareBackup(){const name=`bjj-evolucao-backup-${isoLocalDate()}.json`;let result;try{result=await backupJson();}catch{backupFailed();return;}const {json,summary}=result;
- try{const file=new File([json],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Backup BJJ Evolução',text:'Backup do app BJJ Evolução. Para restaurar: Ajustes → Restaurar backup.'});markBackup(summary);notify(`Compartilhamento concluído · ${backupSummaryText(summary)}. Confira o destino.`);render();return;}}catch(err){if(err&&err.name==='AbortError'){notify('Envio cancelado. O backup não foi feito.');return;}}
- try{download(name,json,'application/json');markBackup(summary);notify(`Backup gerado · ${backupSummaryText(summary)}. Confira Downloads.`);render();}catch{backupFailed();}}
+function backupName(){return `bjj-evolucao-${storageConflict?'emergencia':'backup'}-${isoLocalDate()}.json`;}
+async function shareBackup(){const name=backupName();let result;try{result=await backupJson();}catch{backupFailed();return;}const {json,summary}=result;
+ try{const file=new File([json],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Backup BJJ Evolução',text:'Backup do app BJJ Evolução. Para restaurar: Ajustes → Restaurar backup.'});markBackup(summary);notify(`${storageConflict?'Cópia de emergência compartilhada':'Compartilhamento concluído'} · ${backupSummaryText(summary)}. Confira o destino.`);render();return;}}catch(err){if(err&&err.name==='AbortError'){notify('Envio cancelado. O backup não foi feito.');return;}}
+ try{download(name,json,'application/json');markBackup(summary);notify(`${storageConflict?'Backup de emergência':'Backup'} gerado · ${backupSummaryText(summary)}. Confira Downloads.`);render();}catch{backupFailed();}}
 
 function restoredState(data){const copy={...data};delete copy.media;const restored={...freshState(),...copy,profile:{...DEFAULT_PROFILE,...copy.profile},reminders:normalizeReminders(copy.reminders),belt:normalizeBelt(copy.belt),techniques:copy.techniques||{},gameplan:copy.gameplan||{},injuries:copy.injuries||[],plan:copy.plan||null,planHistory:copy.planHistory||[],workout:null,history:withIds(copy.history)};reconcilePlanLog(restored);return restored;}
 function clearRestoreFlag(id){if(pendingRestore()===id)localStorage.removeItem(RESTORE_KEY);}
@@ -260,7 +270,7 @@ async function recoverRestore(){
    else {
      const raw=localStorage.getItem(STORAGE_KEY);
      if(raw!==j.targetRaw&&raw!==j.previousRaw){restoreConflict=true;throw Error('Registros mudaram em outra aba');}
-     if(raw===j.targetRaw){const n=await settleRestore(id,true);clearRestoreFlag(id);restoreLock=false;storageReadOnly=false;memoryOnly=false;state=load();notify(`Backup restaurado, com ${n} itens de fotos.`);}
+     if(raw===j.targetRaw){const n=await settleRestore(id,true);clearRestoreFlag(id);restoreLock=false;storageReadOnly=false;memoryOnly=false;lastSaveError='';state=load();notify(`Backup restaurado, com ${n} itens de fotos.`);}
      else {await settleRestore(id,false);clearRestoreFlag(id);restoreLock=false;notify('Restauração interrompida antes de gravar. Registros e fotos anteriores preservados.');}
    }
  }catch{notify(restoreConflict?'Os registros atuais mudaram. Nenhuma foto foi substituída. Escolha como prosseguir.':'Restauração pendente. Feche outras abas e tente retomar; não apague dados.');}
@@ -278,11 +288,11 @@ async function restoreBackup(data){
  if(data.media===undefined){storageReadOnly=false;state=next;if(!save()){state=previousState;storageReadOnly=previousReadOnly;memoryOnly=previousMemoryOnly;notify('Restauração não gravada. Registros e fotos anteriores preservados.');render();return;}go('inicio');notify('Backup antigo restaurado. Fotos locais preservadas.');return;}
  const id=newId();let previousRaw,targetRaw,staged=false,committed=false;
  try{
-   previousRaw=localStorage.getItem(STORAGE_KEY);targetRaw=JSON.stringify(next);localStorage.setItem(RESTORE_KEY,id);
+   previousRaw=localStorage.getItem(STORAGE_KEY);if(storageConflict||previousRaw!==lastRaw)throw Error('Outra aba alterou os dados');targetRaw=JSON.stringify(next);localStorage.setItem(RESTORE_KEY,id);
    restoreLock=true;restoreBusy=true;render();notify('Preparando restauração completa…');
    await stageRestore(id,data.media,isoLocalDate(),previousRaw,targetRaw);staged=true;
    if(localStorage.getItem(STORAGE_KEY)!==previousRaw)throw Error('Registros mudaram durante a restauração');
-   localStorage.setItem(STORAGE_KEY,targetRaw);committed=true;state=next;storageReadOnly=false;memoryOnly=false;
+   localStorage.setItem(STORAGE_KEY,targetRaw);lastRaw=targetRaw;committed=true;state=next;storageReadOnly=false;memoryOnly=false;lastSaveError='';
  }catch{
    if(!committed){try{if(staged)await settleRestore(id,false);clearRestoreFlag(id);restoreLock=false;state=previousState;storageReadOnly=previousReadOnly;memoryOnly=previousMemoryOnly;notify('Restauração não gravada. Registros e fotos anteriores preservados.');}catch{restoreLock=true;notify('Restauração pendente; retome sem apagar dados.');}}
    restoreBusy=false;render();return;
@@ -446,7 +456,7 @@ function chartsSection(){const data=buckets(state.history,chartPeriod);
  return `<div class="span-12"><div class="seg" role="group" aria-label="Período dos gráficos">${Object.entries(PERIODS).map(([k,l])=>`<button class="seg-btn ${chartPeriod===k?'on':''}" aria-pressed="${chartPeriod===k}" data-action="chartPeriod" data-period="${k}">${l}</button>`).join('')}</div><p class="tiny muted" style="margin:-8px 0 12px">Toque numa barra para ver os treinos daquele período.</p></div>
  ${Object.entries(CH).map(([id,c])=>{const sel=chartSel[id]??-1;return `<div class="span-${id==='tecnica'?12:6}"><section class="card"><h2 class="section-title">${c.title}</h2>${legend(c.series)}${stackedBars({id,data,series:c.series,selected:sel,unit:c.unit})}${sel>=0&&data[sel]?bucketDetail(data[sel]):''}<details class="table-view"><summary>Ver em tabela</summary>${dataTable(data,c.series,c.unit)}</details></section></div>`;}).join('')}`;}
 
-function render(){if(restoreLock){content.innerHTML=section('Restauração em andamento',`<p class="small muted">O app preserva a operação pendente para que uma interrupção não deixe fotos e histórico desencontrados. Não limpe os dados nem importe outro arquivo.</p><button class="btn" data-action="retryRestore" ${restoreBusy?'disabled':''}>${restoreBusy?'Conferindo…':'Retomar restauração'}</button>${restoreConflict&&!restoreBusy?'<p class="note warn">Os dados atuais não correspondem à versão anterior nem à versão do backup. Você pode manter os registros e fotos atuais.</p><button class="btn secondary" data-action="cancelConflictedRestore">Manter dados atuais</button>':''}`);return;}document.querySelectorAll('[data-tab]').forEach(n=>{n.classList.toggle('selected',n.dataset.tab===(['habilidades','rotina','faixa','editar','fotos','lesoes'].includes(tab)?'evolucao':tab));n.setAttribute('aria-current',n.dataset.tab===(['habilidades','rotina','faixa','editar','fotos','lesoes'].includes(tab)?'evolucao':tab)?'page':'false');});content.innerHTML=tab==='inicio'?renderHome():tab==='plano'?renderPlan():tab==='exercicios'?renderExercises():tab==='diario'?renderDiary():tab==='evolucao'?renderProgress():tab==='habilidades'?renderSkills():tab==='rotina'?renderRoutine():tab==='faixa'?renderBelt():tab==='editar'?renderEditPhysical():tab==='fotos'?renderPhotos():tab==='lesoes'?renderInjuries():renderSettings(); if(tab==='diario')syncTimerUI();}
+function render(){if(restoreLock){content.innerHTML=section('Restauração em andamento',`<p class="small muted">O app preserva a operação pendente para que uma interrupção não deixe fotos e histórico desencontrados. Não limpe os dados nem importe outro arquivo.</p><button class="btn" data-action="retryRestore" ${restoreBusy?'disabled':''}>${restoreBusy?'Conferindo…':'Retomar restauração'}</button>${restoreConflict&&!restoreBusy?'<p class="note warn">Os dados atuais não correspondem à versão anterior nem à versão do backup. Você pode manter os registros e fotos atuais.</p><button class="btn secondary" data-action="cancelConflictedRestore">Manter dados atuais</button>':''}`);return;}document.querySelectorAll('[data-tab]').forEach(n=>{n.classList.toggle('selected',n.dataset.tab===(['habilidades','rotina','faixa','editar','fotos','lesoes'].includes(tab)?'evolucao':tab));n.setAttribute('aria-current',n.dataset.tab===(['habilidades','rotina','faixa','editar','fotos','lesoes'].includes(tab)?'evolucao':tab)?'page':'false');});content.innerHTML=tab==='inicio'?renderHome():tab==='plano'?renderPlan():tab==='exercicios'?renderExercises():tab==='diario'?renderDiary():tab==='evolucao'?renderProgress():tab==='habilidades'?renderSkills():tab==='rotina'?renderRoutine():tab==='faixa'?renderBelt():tab==='editar'?renderEditPhysical():tab==='fotos'?renderPhotos():tab==='lesoes'?renderInjuries():renderSettings(); if(memoryOnly||storageReadOnly||storageConflict)content.innerHTML=`<div class="note alert" role="alert" style="margin-bottom:12px"><strong>${storageConflict?'Conflito entre abas':storageReadOnly?'Proteção dos dados anteriores':'Gravação indisponível'}</strong><p>${storageConflict?'Outra aba salvou dados nesta origem. Esta cópia possui alterações ainda não gravadas. Exporte um backup de emergência antes de fechar; não sobrescreva o arquivo anterior.':storageReadOnly?'Os registros anteriores não foram validados. Restaure um backup em Ajustes; não limpe dados.':'As alterações recentes estão apenas na memória. Exporte um backup antes de fechar.'}</p>${storageReadOnly?'':'<button class="btn secondary small-btn" data-action="export">Exportar cópia agora</button>'}</div>`+content.innerHTML; if(tab==='diario')syncTimerUI();}
 
 // Temporizador resiste a atrasos de execução por meio de timestamps reais.
 let timer={running:false,started:false,phase:'round',round:1,total:5,roundMs:300000,restMs:60000,remainingMs:300000,endAt:0,done:false};
@@ -484,7 +494,7 @@ content.addEventListener('submit',e=>{
  if(e.target.id==='routine-form'){
   const f=new FormData(e.target),days=f.getAll('day').map(Number),time=String(f.get('time')||'18:00'),duration=Number(f.get('duration')),waterInterval=Number(f.get('waterInterval'));
   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||days.some(n=>!Number.isInteger(n)||n<0||n>6)||!days.length){notify('Selecione ao menos um dia e um horário válido.');return;}
-  state.reminders={...state.reminders,enabled:f.has('enabled'),water:f.has('water'),days,time,duration:Math.max(10,Math.min(180,duration||35)),waterInterval:[120,180,240].includes(waterInterval)?waterInterval:180,lastWorkout:'',lastWater:''};save();notify('Rotina salva. Para alertas com app fechado, use o Google Agenda.');render();return;
+  state.reminders={...state.reminders,enabled:f.has('enabled'),water:f.has('water'),days,time,duration:Math.max(10,Math.min(180,duration||35)),waterInterval:[120,180,240].includes(waterInterval)?waterInterval:180,lastWorkout:'',lastWater:''};save();notifySaved('Rotina salva. Para alertas com app fechado, use o Google Agenda.');render();return;
  }
  if(e.target.id==='plan-confirm-form'){const pl=state.plan,k=e.target.dataset.key,occ=pl&&occurrences(pl,k.slice(0,10),k.slice(0,10)).find(o=>o.key===k);if(!occ){notify('Treino não encontrado no plano.');confirmKey=null;render();return;}
   const f=new FormData(e.target),duration=Number(f.get('duration')),rpe=Number(f.get('rpe')),detail=e.submitter?.value==='detail';
@@ -492,19 +502,19 @@ content.addEventListener('submit',e=>{
   const sl=occ.slot,id=newId(),parts=sl.kind==='bjj'?diaryDraft.partners.map(x=>({...x})):[];
   const rec=sl.kind==='bjj'?{id,type:'bjj',date:occ.date,title:sl.label||'Treino do plano',duration,rounds:parts.length,rpe,note:'',kind:'kimono',sweeps:0,passes:0,takedowns:0,given:[],taken:[],worked:[],trouble:[],partners:parts,plan:k}:{id,type:'fisico',date:occ.date,title:sl.label||'Treino físico do plano',duration,rpe,note:'',plan:k};
   state.history.push(rec);pl.log={...(pl.log||{}),[k]:{s:'feito',id}};confirmKey=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};save();
-  if(detail){editReturn='inicio';editingId=id;diaryDraft={given:[],taken:[],worked:[],partners:parts};tab='diario';render();window.scrollTo(0,0);notify('Salvo. Complete os detalhes.');return;}
-  render();notify('Treino confirmado. Oss!');return;}
+  if(detail){editReturn='inicio';editingId=id;diaryDraft={given:[],taken:[],worked:[],partners:parts};tab='diario';render();window.scrollTo(0,0);notifySaved('Salvo. Complete os detalhes.');return;}
+  render();notifySaved('Treino confirmado. Oss!');return;}
  if(e.target.id==='inj-form'){const f=new FormData(e.target),area=String(f.get('area')),side=String(f.get('side')),pain=Number(f.get('pain')),date=String(f.get('date')),note=String(f.get('note')||'').trim().slice(0,300);
   if(!(area in AREAS)||!(side in SIDES)||!Number.isInteger(pain)||pain<0||pain>10||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>isoLocalDate()){notify('Confira os dados da lesão.');return;}
   if(injs().length>=60){notify('Limite de registros atingido. Apague lesões antigas.');return;}
-  injs().push({id:newId(),area,side,pain,start:date,painLog:[{date:isoLocalDate(),pain}],...(note?{note}:{})});save();render();notify(pain>=7?'Registrado. Dor forte: procure avaliação profissional.':'Lesão registrada. O treino por tempo vai respeitar.');return;}
- if(e.target.classList?.contains('inj-pain')){const i=injs().find(x=>x.id===e.target.dataset.id),pain=Number(new FormData(e.target).get('pain'));if(!i||!Number.isInteger(pain)||pain<0||pain>10)return;i.painLog=(i.painLog||[{date:i.start,pain:i.pain}]).filter(x=>x.date!==isoLocalDate());i.painLog.push({date:isoLocalDate(),pain});i.painLog=i.painLog.slice(-120);save();render();notify(pain===0?'Sem dor hoje. Se continuar assim, marque como curada.':'Dor atualizada.');return;}
+  injs().push({id:newId(),area,side,pain,start:date,painLog:[{date:isoLocalDate(),pain}],...(note?{note}:{})});save();render();notifySaved(pain>=7?'Registrado. Dor forte: procure avaliação profissional.':'Lesão registrada. O treino por tempo vai respeitar.');return;}
+ if(e.target.classList?.contains('inj-pain')){const i=injs().find(x=>x.id===e.target.dataset.id),pain=Number(new FormData(e.target).get('pain'));if(!i||!Number.isInteger(pain)||pain<0||pain>10)return;i.painLog=(i.painLog||[{date:i.start,pain:i.pain}]).filter(x=>x.date!==isoLocalDate());i.painLog.push({date:isoLocalDate(),pain});i.painLog=i.painLog.slice(-120);save();render();notifySaved(pain===0?'Sem dor hoje. Se continuar assim, marque como curada.':'Dor atualizada.');return;}
  if(e.target.id==='quick-form'){const f=new FormData(e.target),m=Number(f.get('minutes')),r=Number(f.get('rest'));if(![15,20,30,45,60].includes(m)||!REST_OPTIONS.includes(r))return;quickDraft={minutes:m,rest:r,ids:buildQuick(state.profile,m,r,quickVariant++,injs()),tried:{}};render();return;}
  if(e.target.id==='phys-edit-form'){
   const f=new FormData(e.target),date=String(f.get('date')),duration=Number(f.get('duration')),rpe=Number(f.get('rpe'));
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>isoLocalDate()||!Number.isInteger(duration)||duration<1||duration>300||!Number.isInteger(rpe)||rpe<1||rpe>10){notify('Confira data, duração e esforço.');return;}
   const i=state.history.findIndex(x=>x.id===editingId);if(i<0){editingId=null;go('evolucao');return;}
-  state.history[i]={...state.history[i],date,duration,rpe,note:String(f.get('note')||'').trim().slice(0,1000)};editingId=null;save();notify('Registro atualizado.');go(editReturn==='editar'?'evolucao':editReturn);return;
+  state.history[i]={...state.history[i],date,duration,rpe,note:String(f.get('note')||'').trim().slice(0,1000)};editingId=null;save();notifySaved('Registro atualizado.');go(editReturn==='editar'?'evolucao':editReturn);return;
  }
  if(e.target.id==='promo-form'){
   const f=new FormData(e.target),date=String(f.get('date')),belt=String(f.get('belt')),degrees=Number(f.get('degrees')),note=String(f.get('note')||'').trim().slice(0,200);
@@ -512,7 +522,7 @@ content.addEventListener('submit',e=>{
   if(!BELTS[belt]){notify('Faixa inválida.');return;}
   if(!Number.isInteger(degrees)||degrees<0||degrees>BELTS[belt].maxDegrees){notify(`A faixa ${BELTS[belt].label.toLowerCase()} vai de 0 a ${BELTS[belt].maxDegrees} graus.`);return;}
   if(state.belt.promotions.length>=60){notify('Limite de registros atingido.');return;}
-  state.belt.promotions.push({id:crypto.randomUUID?.()||String(Date.now()),date,belt,degrees,...(note?{note}:{})});syncProfileBelt();save();render();notify('Graduação registrada. Oss!');return;
+  state.belt.promotions.push({id:crypto.randomUUID?.()||String(Date.now()),date,belt,degrees,...(note?{note}:{})});syncProfileBelt();save();render();notifySaved('Graduação registrada. Oss!');return;
  }
  if(e.target.id==='goal-form'){
   const text=String(new FormData(e.target).get('text')||'').trim().slice(0,120);if(!text)return;
@@ -520,21 +530,21 @@ content.addEventListener('submit',e=>{
   state.belt.goals.push({id:crypto.randomUUID?.()||String(Date.now()),text,done:false});save();render();return;
  }
  if(e.target.id==='monthly-form'){
-  const n=Number(new FormData(e.target).get('goal'));if(!Number.isInteger(n)||n<0||n>31)return;state.belt.monthlyGoal=n;save();render();notify(n?`Meta: ${n} treinos por mês.`:'Meta mensal desativada.');return;
+  const n=Number(new FormData(e.target).get('goal'));if(!Number.isInteger(n)||n<0||n>31)return;state.belt.monthlyGoal=n;save();render();notifySaved(n?`Meta: ${n} treinos por mês.`:'Meta mensal desativada.');return;
  }
  if(e.target.id==='tech-note-form'){
   const id=e.target.dataset.id;if(!TECH_BY_ID[id])return;const note=String(new FormData(e.target).get('note')||'').trim().slice(0,500);const cur=state.techniques[id]||{status:0};
-  state.techniques[id]={...cur,status:techniqueStatus(state.techniques,id),updated:isoLocalDate(),...(note?{note}:{note:undefined})};if(!note)delete state.techniques[id].note;save();notify('Anotação salva.');return;
+  state.techniques[id]={...cur,status:techniqueStatus(state.techniques,id),updated:isoLocalDate(),...(note?{note}:{note:undefined})};if(!note)delete state.techniques[id].note;save();notifySaved('Anotação salva.');return;
  }
  if(e.target.id==='profile-form'){
-  const f=new FormData(e.target);state.profile={name:String(f.get('name')||'').trim().slice(0,48),belt:String(f.get('belt')),style:String(f.get('style')),goal:String(f.get('goal')),level:String(f.get('level')),equipment:String(f.get('equipment')),days:Math.min(3,Math.max(2,Number(f.get('days'))||2)),readiness:Math.min(5,Math.max(1,Number(f.get('readiness'))||3)),caution:f.has('caution')};syncProfileBelt();save();notify('Perfil atualizado.');go('plano');
+  const f=new FormData(e.target);state.profile={name:String(f.get('name')||'').trim().slice(0,48),belt:String(f.get('belt')),style:String(f.get('style')),goal:String(f.get('goal')),level:String(f.get('level')),equipment:String(f.get('equipment')),days:Math.min(3,Math.max(2,Number(f.get('days'))||2)),readiness:Math.min(5,Math.max(1,Number(f.get('readiness'))||3)),caution:f.has('caution')};syncProfileBelt();save();notifySaved('Perfil atualizado.');go('plano');
  }
  if(e.target.id==='bjj-form'){
   const f=new FormData(e.target),duration=Number(f.get('duration')),rounds=Number(f.get('rounds')),rpe=Number(f.get('rpe')),date=String(f.get('date'));const cnt=k=>{const n=Number(f.get(k)||0);return Number.isInteger(n)&&n>=0&&n<=50?n:-1;},sweeps=cnt('sweeps'),passes=cnt('passes'),takedowns=cnt('takedowns');if(sweeps<0||passes<0||takedowns<0){notify('Raspagens, passagens e quedas: use números de 0 a 50.');return;}if(!Number.isInteger(rounds)||!Number.isInteger(duration)){notify('Use números inteiros em duração e rolas.');return;}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||duration<1||duration>300||rounds<0||rounds>30||rpe<1||rpe>10){notify('Confira os dados do treino.');return;}
   const before=gamification(state.history,state.skills,state.profile.days).xp;const entry={id:editingId||newId(),type:'bjj',date,duration,rounds,rpe,title:String(f.get('focus')).slice(0,80),note:String(f.get('note')||'').trim().slice(0,1000),kind:SESSION_KINDS[f.get('kind')]?String(f.get('kind')):'kimono',sweeps,passes,takedowns,given:[...diaryDraft.given],taken:[...diaryDraft.taken],worked:[...diaryDraft.worked],partners:diaryDraft.partners.map(p=>({...p})),trouble:f.getAll('trouble').map(String).filter(k=>k in TROUBLE_SPOTS)};diaryDraft={given:[],taken:[],worked:[],partners:[]};
-  if(editingId){const i=state.history.findIndex(x=>x.id===editingId);if(i<0){notify('Registro não encontrado.');editingId=null;render();return;}state.history[i]=entry;editingId=null;save();notify('Treino atualizado.');go(editReturn);return;}
-  state.history.push(entry);save();render();notify('BJJ registrado! +'+Math.max(0,gamification(state.history,state.skills,state.profile.days).xp-before)+' XP.');
+  if(editingId){const i=state.history.findIndex(x=>x.id===editingId);if(i<0){notify('Registro não encontrado.');editingId=null;render();return;}state.history[i]=entry;editingId=null;save();notifySaved('Treino atualizado.');go(editReturn);return;}
+  state.history.push(entry);save();render();notifySaved('BJJ registrado! +'+Math.max(0,gamification(state.history,state.skills,state.profile.days).xp-before)+' XP.');
  }
 });
 
@@ -559,12 +569,12 @@ content.addEventListener('click',e=>{
  if(action==='planSlotRemove'){syncPlanDraft();planDraft.slots.splice(Number(btn.dataset.index),1);render();return;}
  if(action==='planSave'){syncPlanDraft();const d=planDraft;if(!d||!d.slots.length)return;if(d.length==='dia')d.slots.forEach(sl=>sl.days=[new Date(d.start+'T12:00:00').getDay()]);
   const keep=d.editing&&state.plan?.log?state.plan.log:{};const {editing,newDays,newKind,newStart,newEnd,...clean}=d;
-  if(!d.editing&&state.plan)archivePlan();state.plan={...clean,name:(clean.name||'').trim()||'Meu plano',end:planEnd(clean.start,clean.length),log:keep};planDraft=null;save();render();notify('Plano salvo. Agora coloque na agenda do celular.');return;}
+  if(!d.editing&&state.plan)archivePlan();state.plan={...clean,name:(clean.name||'').trim()||'Meu plano',end:planEnd(clean.start,clean.length),log:keep};planDraft=null;save();render();notifySaved('Plano salvo. Agora coloque na agenda do celular.');return;}
  if(action==='planFinish'){const n=state.plan?adherence(state.plan,state.history).pending:0;if(!confirm(`Encerrar este plano? Ele vai para os planos anteriores.${n?` Há ${n} treinos sem confirmação.`:''}`))return;archivePlan();save();render();return;}
  if(action==='planIcs'){const pl=state.plan;if(!pl)return;download(`plano-bjj-${pl.start}.ics`,planIcs(pl,APP_URL),'text/calendar');notify('Abra o arquivo baixado para colocar na agenda.');return;}
  if(action==='planDone'){const k=btn.dataset.key;missKey=null;if(confirmKey!==k){confirmKey=k;diaryDraft={...diaryDraft,partners:[]};}else confirmKey=null;render();document.getElementById('pending')?.scrollIntoView({block:'start'});return;}
  if(action==='planMissAsk'){const k=btn.dataset.key;confirmKey=null;missKey=missKey===k?null:k;render();return;}
- if(action==='planMiss'){const pl=state.plan,k=btn.dataset.key,r=btn.dataset.reason;if(!pl||!(r in REASONS))return;pl.log={...(pl.log||{}),[k]:{s:'nao',r}};missKey=null;save();render();notify('Anotado. Amanhã tem mais.');return;}
+ if(action==='planMiss'){const pl=state.plan,k=btn.dataset.key,r=btn.dataset.reason;if(!pl||!(r in REASONS))return;pl.log={...(pl.log||{}),[k]:{s:'nao',r}};missKey=null;save();render();notifySaved('Anotado. Amanhã tem mais.');return;}
  if(action==='chartPeriod'){if(btn.dataset.period in PERIODS){chartPeriod=btn.dataset.period;chartSel={};render();}return;}
  if(action==='chartPick'){const id=btn.dataset.chart,i=Number(btn.dataset.index);chartSel={[id]:chartSel[id]===i?-1:i};const y=window.scrollY;render();window.scrollTo(0,y);return;}
  if(action==='chartClose'){chartSel={};const y=window.scrollY;render();window.scrollTo(0,y);return;}
@@ -573,7 +583,7 @@ content.addEventListener('click',e=>{
  if(action==='mapPlan'){const r=togglePlan(gp(),btn.dataset.node,btn.dataset.id);if(r.error){notify(r.error);return;}state.gameplan=r.gameplan;save();const y=window.scrollY;render();window.scrollTo(0,y);return;}
  if(action==='partnerAdd'){const n=document.getElementById('pt-name'),name=(n?.value||'').trim().slice(0,40),belt=document.getElementById('pt-belt')?.value,out=document.getElementById('pt-out')?.value;if(!name){notify('Escreva o nome do parceiro.');n?.focus();return;}if(!(belt in BELT_OPTS())||!(out in PARTNER_OUT))return;if(diaryDraft.partners.length>=30){notify('Limite de 30 rolas.');return;}diaryDraft.partners.push({name,belt,out});n.value='';const c=document.getElementById('chips-partners');if(c)c.innerHTML=partnerChips();return;}
  if(action==='partnerRemove'){diaryDraft.partners.splice(Number(btn.dataset.index),1);const c=document.getElementById('chips-partners');if(c)c.innerHTML=partnerChips();return;}
- if(action==='injHeal'){const i=injs().find(x=>x.id===btn.dataset.id);if(!i)return;if(!confirm(`Marcar ${injuryLabel(i).toLowerCase()} como curada?`))return;i.healed=isoLocalDate();save();render();notify('Que bom! Volte à carga aos poucos.');return;}
+ if(action==='injHeal'){const i=injs().find(x=>x.id===btn.dataset.id);if(!i)return;if(!confirm(`Marcar ${injuryLabel(i).toLowerCase()} como curada?`))return;i.healed=isoLocalDate();save();render();notifySaved('Que bom! Volte à carga aos poucos.');return;}
  if(action==='injDelete'){if(!confirm('Apagar este registro de lesão?'))return;state.injuries=injs().filter(x=>x.id!==btn.dataset.id);save();render();return;}
  if(action==='mediaRemove'){const k=btn.dataset.key,i=Number(btn.dataset.frame);if(!confirm('Apagar esta foto?'))return;removeFrame(k,i).then(refreshMedia).then(()=>notify('Foto apagada.')).catch(()=>notify('Não foi possível apagar.'));return;}
  if(action==='quickSwap'){const q=quickDraft,i=Number(btn.dataset.index);if(!q||!q.ids[i])return;q.tried=q.tried||{};const tried=q.tried[i]=q.tried[i]||[q.ids[i]];let opts=swapOptions(state.profile,q.ids[i],q.ids,injs()).filter(e=>!tried.includes(e.id));if(!opts.length){q.tried[i]=[q.ids[i]];opts=swapOptions(state.profile,q.ids[i],q.ids,injs());}if(!opts.length){notify('Não há outro exercício parecido para o seu perfil.');return;}q.ids[i]=opts[0].id;q.tried[i].push(opts[0].id);render();return;}
@@ -588,14 +598,14 @@ content.addEventListener('click',e=>{
  if(action==='calRest'){const r=Number(btn.dataset.sec);if(REST_OPTIONS.includes(r)){calTimer.rest=r;const box=document.getElementById('timer-box');if(box)box.innerHTML=timerBox();calTick();}return;}
  if(action==='editSession'){const s=state.history.find(x=>x.id===btn.dataset.id);if(!s)return;if(!editingId)editReturn=tab;editingId=s.id;if(s.type==='bjj'){diaryDraft={given:[...(s.given||[])],taken:[...(s.taken||[])],worked:[...(s.worked||[])],partners:(s.partners||[]).map(p=>({...p}))};tab='diario';}else tab='editar';selectedExercise=null;selectedTech=null;render();window.scrollTo(0,0);return;}
  if(action==='cancelEdit'){editingId=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};go(editReturn==='editar'?'evolucao':editReturn);return;}
- if(action==='deleteSession'){const s=state.history.find(x=>x.id===btn.dataset.id);if(!s)return;if(!confirm(`Apagar o treino de ${fmtDate(s.date)} (${s.type==='bjj'?'jiu-jitsu':'físico'}, ${Number(s.duration)||0} min)? Não dá para desfazer.`))return;state.history=state.history.filter(x=>x.id!==s.id);if(editingId===s.id){editingId=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};}save();render();notify('Treino apagado.');return;}
+ if(action==='deleteSession'){const s=state.history.find(x=>x.id===btn.dataset.id);if(!s)return;if(!confirm(`Apagar o treino de ${fmtDate(s.date)} (${s.type==='bjj'?'jiu-jitsu':'físico'}, ${Number(s.duration)||0} min)? Não dá para desfazer.`))return;state.history=state.history.filter(x=>x.id!==s.id);if(editingId===s.id){editingId=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};}save();render();notifySaved('Treino apagado.');return;}
  if(action==='shareBackup'){shareBackup();return;}
  if(action==='libMode'){libMode=['exercicios','mapa'].includes(btn.dataset.mode)?btn.dataset.mode:'tecnicas';selectedExercise=null;selectedTech=null;render();return;}
  if(action==='openLib'){libMode='tecnicas';go('exercicios');return;}
  if(action==='techView'){if(!TECH_BY_ID[btn.dataset.id])return;if(!selectedTech)techReturn=tab;selectedTech=btn.dataset.id;selectedExercise=null;libMode='tecnicas';tab='exercicios';render();window.scrollTo(0,0);return;}
  if(action==='techBack'){const r=techReturn;selectedTech=null;techReturn='exercicios';if(r==='exercicios'){render();window.scrollTo(0,0);}else go(r);return;}
  if(action==='techReviewed'){const id=btn.dataset.id;if(!techniqueReviewQueue(state.techniques,state.history,isoLocalDate()).some(q=>q.technique.id===id))return;const prev=state.techniques[id];state.techniques[id]={...(prev||{}),status:techniqueStatus(state.techniques,id),reviewed:isoLocalDate()};if(!save()){if(prev)state.techniques[id]=prev;else delete state.techniques[id];render();return;}render();notify('Estudo registrado, sem alterar seu domínio ou diário.');return;}
- if(action==='techSetStatus'){const id=btn.dataset.id,st=Number(btn.dataset.status);if(!TECH_BY_ID[id]||![0,1,2,3].includes(st))return;state.techniques[id]={...(state.techniques[id]||{}),status:st,updated:isoLocalDate()};save();render();notify(`${TECH_BY_ID[id].name}: ${TECH_STATUS[st]}.`);return;}
+ if(action==='techSetStatus'){const id=btn.dataset.id,st=Number(btn.dataset.status);if(!TECH_BY_ID[id]||![0,1,2,3].includes(st))return;state.techniques[id]={...(state.techniques[id]||{}),status:st,updated:isoLocalDate()};save();render();notifySaved(`${TECH_BY_ID[id].name}: ${TECH_STATUS[st]}.`);return;}
  if(action==='techFocus'){const id=btn.dataset.id;if(!TECH_BY_ID[id])return;const cur=state.techniques[id]||{status:0};if(!cur.focus&&techniqueSummary(state.techniques).focus.length>=5){notify('Máximo de 5 técnicas em foco. Tire uma antes.');return;}state.techniques[id]={...cur,status:techniqueStatus(state.techniques,id),focus:!cur.focus};if(!state.techniques[id].focus)delete state.techniques[id].focus;save();render();return;}
  if(action==='pickAdd'){const k=btn.dataset.picker;if(!diaryDraft[k])return;const sel=document.getElementById('pick-'+k);const v=sel?.value;if(!v)return;if(diaryDraft[k].length>=30){notify('Limite de 30 itens por lista.');return;}if(k==='worked'&&diaryDraft[k].includes(v)){notify('Técnica já adicionada.');return;}diaryDraft[k].push(v);refreshChips(k);return;}
  if(action==='pickRemove'){const k=btn.dataset.picker,i=Number(btn.dataset.index);if(!diaryDraft[k])return;diaryDraft[k].splice(i,1);refreshChips(k);return;}
@@ -619,7 +629,7 @@ content.addEventListener('click',e=>{
   if(!ex||!stageAllowed(ex,state.profile)){notify('Esta etapa não está disponível neste perfil.');return;}
   if(!document.getElementById('skill-check1')?.checked||!document.getElementById('skill-check2')?.checked){notify('Confirme os dois critérios antes de avançar.');return;}
   if(!confirm('Registrar domínio desta etapa? Esta marcação é manual e não equivale a avaliação profissional.'))return;
-  state.skills=state.skills||{};state.skills[track.id]=ix+1;save();render();notify('Etapa registrada! +40 XP.');return;
+  state.skills=state.skills||{};state.skills[track.id]=ix+1;save();render();notifySaved('Etapa registrada! +40 XP.');return;
  }
  if(action==='skillBackStep'){
   const track=TRACKS.find(t=>t.id===btn.dataset.id);if(!track)return;const ix=skillIndex(state.skills,track);
@@ -641,11 +651,11 @@ content.addEventListener('click',e=>{
   if(!items.some(item=>item.done>0)){notify('Marque pelo menos uma série realizada.');return;}
   const record={id:crypto.randomUUID?.()||String(Date.now()),type:'fisico',date:isoLocalDate(),title:day.title,duration:dur,rpe,note,items,elapsedSeconds:Math.floor(activeMs()/1000)};
   if(!validateSession(record)||rpe<1||rpe>10){notify('Informe duração válida de 1 a 300 minutos.');return;}
-  const before=gamification(state.history,state.skills,state.profile.days).xp;state.history.push(record);state.workout=null;save();go('evolucao');notify('Sessão salva! +'+Math.max(0,gamification(state.history,state.skills,state.profile.days).xp-before)+' XP.');return;
+  const before=gamification(state.history,state.skills,state.profile.days).xp;state.history.push(record);state.workout=null;save();go('evolucao');notifySaved('Sessão salva! +'+Math.max(0,gamification(state.history,state.skills,state.profile.days).xp-before)+' XP.');return;
  }
- if(action==='export'){backupJson().then(({json,summary})=>{download(`bjj-evolucao-backup-${isoLocalDate()}.json`,json,'application/json');markBackup(summary);notify(`Backup gerado · ${backupSummaryText(summary)}. Confira Downloads.`);render();}).catch(backupFailed);return;}
+ if(action==='export'){backupJson().then(({json,summary})=>{download(backupName(),json,'application/json');markBackup(summary);notify(`Backup gerado · ${backupSummaryText(summary)}. Confira Downloads.`);render();}).catch(backupFailed);return;}
  if(action==='csv'){const head=['Data','Tipo','Título','Minutos','Rolas','Esforço 1-10','Notas','Tipo de aula','Finalizações aplicadas','Finalizações sofridas','Raspagens','Passagens','Quedas','Técnicas da aula','Parceiros'];const names=a=>(a||[]).map(techName).join(', ');const rows=state.history.map(s=>[s.date,s.type,s.title,s.duration,s.rounds||0,s.rpe,s.note||'',SESSION_KINDS[s.kind]||'',names(s.given),names(s.taken),s.sweeps??'',s.passes??'',s.takedowns??'',names(s.worked),(s.partners||[]).map(p=>`${p.name} (${BELT_OPTS()[p.belt]||'?'}: ${PARTNER_OUT[p.out]||''})`).join('; ')]);download(`calistenia-bjj-historico-${isoLocalDate()}.csv`,[head,...rows].map(a=>a.map(csvCell).join(';')).join('\r\n'),'text/csv;charset=utf-8');notify('Histórico CSV gerado.');return;}
- if(action==='clear'){if(confirm('Apagar TODOS os registros e o perfil deste navegador? Essa ação não pode ser desfeita sem backup.')){state=freshState();save();notify('Dados apagados neste navegador.');go('inicio');}return;}
+ if(action==='clear'){if(confirm('Apagar TODOS os registros e o perfil deste navegador? Essa ação não pode ser desfeita sem backup.')){state=freshState();save();notifySaved('Dados apagados neste navegador.');go('inicio');}return;}
  if(action==='install'){if(installPrompt){installPrompt.prompt();installPrompt.userChoice.finally(()=>installPrompt=null);}else{notify('No Android: abra pelo Chrome, menu ⋮ e escolha “Adicionar à tela inicial” ou “Instalar app”.');}return;}
  if(action==='timerStart'){if(!timer.started)timerSetup();timer.started=true;timer.running=true;timer.endAt=Date.now()+timer.remainingMs;try{audioCtx?.resume?.();}catch{}syncTimerUI();return;}
  if(action==='timerPause'){if(timer.running){timerTick();timer.remainingMs=Math.max(0,timer.endAt-Date.now());timer.running=false;syncTimerUI();}return;}

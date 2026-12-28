@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {chromium} from 'playwright';
+const browser=await chromium.launch({headless:true});
+try{
+ const c=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
+ const seed={schema:1,profile:{name:'Teste duas abas',belt:'azul',style:'guarda',goal:'forca',level:'iniciante',equipment:'corpo',days:2,readiness:3,caution:false},history:[{id:'original',type:'bjj',date:'2026-11-17',duration:45,rounds:2,rpe:5}],workout:null};
+ await c.addInitScript(s=>{if(!localStorage.getItem('calistenia_bjj_v1'))localStorage.setItem('calistenia_bjj_v1',JSON.stringify(s));},seed);
+ const p1=await c.newPage(),p2=await c.newPage();
+ await p1.goto('http://127.0.0.1:8765/');await p2.goto('http://127.0.0.1:8765/');
+ for(const p of [p1,p2])await p.locator('[data-tab="diario"]').click();
+ await p1.locator('#bjj-note').fill('Registro A');
+ await p1.locator('#bjj-form button[type="submit"]').click();
+ const actual=await p1.evaluate(()=>localStorage.getItem('calistenia_bjj_v1'));
+ assert.equal(JSON.parse(actual).history.length,2);
+ await p2.locator('#bjj-note').fill('Registro B');
+ await p2.locator('#bjj-form button[type="submit"]').click();
+ assert.equal(await p2.evaluate(()=>localStorage.getItem('calistenia_bjj_v1')),actual);
+ assert.match(await p2.locator('[role="alert"]').innerText(),/Conflito entre abas/);
+ assert.match(await p2.locator('#toast').innerText(),/Outra aba alterou/);
+ const d=p2.waitForEvent('download');await p2.locator('[role="alert"] [data-action="export"]').click();const file=await d;
+ assert.match(file.suggestedFilename(),/emergencia/);
+ const emergency=JSON.parse(await readFile(await file.path(),'utf8'));
+ assert.ok(emergency.history.some(s=>s.note==='Registro B'));
+ assert.ok(!emergency.history.some(s=>s.note==='Registro A'));
+ assert.equal(await p1.evaluate(()=>localStorage.getItem('calistenia_bjj_v1')),actual);
+ assert.equal(await p1.evaluate(()=>localStorage.getItem('bjj_evolucao_ultimo_backup')),null);
+ console.log('Edição em segunda aba não sobrescreve a primeira; cópia de emergência preservada: OK');
+ await c.close();
+}finally{await browser.close();}
