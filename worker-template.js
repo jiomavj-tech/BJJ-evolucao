@@ -138,7 +138,8 @@ self.addEventListener('fetch',event=>{
  if(url.origin!==self.location.origin||!url.pathname.startsWith(new URL(self.registration.scope).pathname))return;
  if(event.request.mode==='navigate'){
   const root=new URL(self.registration.scope).pathname;
-  const path=url.pathname===root||url.pathname===root+'index.html'?'index.html':url.pathname===root+'privacidade.html'?'privacidade.html':url.pathname===root+'flashcards.html'?'flashcards.html':null;
+  // Somente páginas HTML listadas no manifesto verificado, além do alias da raiz.
+  const path=url.pathname===root?'index.html':FILES.find(p=>p.endsWith('.html')&&new URL(key(p)).pathname===url.pathname);
   if(path)event.respondWith(serve(path,true));
   return;
  }

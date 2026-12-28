@@ -7,7 +7,7 @@ App publicado: https://jiomavj-tech.github.io/BJJ-evolucao/
 ## Revisão v2.8 — 28/12/2026
 
 - Biblioteca ganha página educativa de regras e placar manual de treino. 12 perguntas originais, consulta de pontuação básica e aviso da transição de regras com vigência anunciada em 01/01/2027. Fontes oficiais CBJJ/IBJJF, verificação da diferença entre rótulo do site e PDF v7.0. Não incorpora material editorial oficial nem simula julgamento/arbitragem ou elegibilidade.
-- Placar A/B informa apenas marcações manuais de pontos, vantagens e punições; desfazer/zerar, sem resultados oficiais calculados. Nenhuma gravação de diário, XP ou dados pessoais, funciona offline após instalação. Testes dos dois motores com acesso pela Biblioteca, 12 perguntas, reflow 200% e axe.
+- Placar A/B informa apenas marcações manuais de pontos, vantagens e punições; desfazer/zerar, sem resultados oficiais calculados. Nenhuma gravação de diário, XP ou dados pessoais, funciona offline após instalação; navegação offline limitada estritamente às páginas HTML do manifesto verificado. Testes dos dois motores com acesso pela Biblioteca, 12 perguntas, reflow 200% e axe.
 - CI com limite de duração de 20 minutos por job para não deixar instalação de dependências travada indefinidamente.
 
 ## Revisão v2.7 — 28/12/2026

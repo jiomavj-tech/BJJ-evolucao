@@ -2,14 +2,14 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v28-repair-cdedb53f330a5e8b7fb04a79';
+const BUILD='v28-repair-f1217463b0e41e4714cc9626';
 const MANIFEST={
   "index.html": "b35e9429f27a537c8ffafef093bb2cc9a7d9ca09fe92b356398e397066768da0",
   "privacidade.html": "35dde299eab9ca5e06c4ae1341cc723f05cc62940ac78424ed85e729ec8cd8f2",
   "flashcards.html": "e0e89673b056a2dbc9ef2151ff2ff5807985df092f84129477a0301a7c6fe764",
   "flashcards.mjs": "784d162ed7382ff516bbb2f3f4e192bd08aa101e2cb06120b7e3422dae32ad44",
   "flashcards-page.mjs": "b52b345bc9bdab7dc962dbae6242aac3e67d4bbcaccd4fda30d2c946b2a2194f",
-  "regras.html": "658374ae0c2b15f6f74d3cfc20cdf35a044968876aca46dd6789b319ab6dfbf4",
+  "regras.html": "426b82b696f1d6395f709f9f366339d1df6bbb1fe4005d048726ff4b8bfd5e2c",
   "rules-study.mjs": "b93c7ffe608f1a0dd6ebafa8a322842ad40c072bf183298531464d53431ee405",
   "rules-page.mjs": "7d287a2fade2ac379c98d7159eef430001dc16614f73a1ce652eec1a4675c3af",
   "timers.mjs": "25c3f5dab80ea5e7376e28713d976b3553f6454f980eb6a6635f05ed7c566780",
@@ -174,7 +174,8 @@ self.addEventListener('fetch',event=>{
  if(url.origin!==self.location.origin||!url.pathname.startsWith(new URL(self.registration.scope).pathname))return;
  if(event.request.mode==='navigate'){
   const root=new URL(self.registration.scope).pathname;
-  const path=url.pathname===root||url.pathname===root+'index.html'?'index.html':url.pathname===root+'privacidade.html'?'privacidade.html':url.pathname===root+'flashcards.html'?'flashcards.html':null;
+  // Somente páginas HTML listadas no manifesto verificado, além do alias da raiz.
+  const path=url.pathname===root?'index.html':FILES.find(p=>p.endsWith('.html')&&new URL(key(p)).pathname===url.pathname);
   if(path)event.respondWith(serve(path,true));
   return;
  }

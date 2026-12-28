@@ -22,7 +22,7 @@ try{
  p.once('dialog',d=>d.accept());await p.locator('#score-reset').click();assert.equal(await p.locator('#score-A-points').innerText(),'0');
  for(const [i,q] of QUESTIONS.entries()){await p.locator('[data-answer="'+(i===2?(q.correct+1)%3:q.correct)+'"]').click();assert.match(await p.locator('#quiz-feedback').innerText(),i===2?/Resposta de referência/:/Correto/);await p.locator('#quiz-next').click();}
  assert.match(await p.locator('#quiz-question').innerText(),/11 de 12/);assert.match(await p.locator('#quiz-feedback').innerText(),/não é certificação/);
- const axe=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.deepEqual(axe.violations.map(v=>v.id),[]);
+ const axe=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();if(axe.violations.length)console.log('AXE regras:',JSON.stringify(axe.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))));assert.deepEqual(axe.violations.map(v=>v.id),[]);
  await p.evaluate(()=>{document.documentElement.style.fontSize='200%';});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'reflow 200%');
  await p.reload();await p.locator('#quiz-question').waitFor();assert.match(await p.locator('#quiz-question').innerText(),/raspagem/);assert.equal(await p.locator('#score-A-points').innerText(),'0');
  assert.equal(await p.evaluate(()=>localStorage.getItem('calistenia_bjj_v1')),before);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
