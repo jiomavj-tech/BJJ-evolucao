@@ -1,5 +1,6 @@
 /** Faixa, graus e estatísticas técnicas do diário de jiu-jitsu. Funções puras. */
 import { TECH_BY_ID, TROUBLE_SPOTS, SESSION_KINDS } from './techniques.mjs';
+import {countsCoverage} from './count-coverage.mjs';
 
 export const BELTS = {
   branca: { label: 'Branca', color: '#f1f1ec', bar: '#111', maxDegrees: 4, next: 'azul' },
@@ -100,14 +101,14 @@ export function submissionCoverage(sessions=[]){
 export function bjjStats(history, days = 30, now = new Date()) {
   const s = inWindow(history, days, now);
   const given = s.flatMap(x => x.given || []), taken = s.flatMap(x => x.taken || []);
-  const sum = k => s.reduce((n, x) => n + (Number(x[k]) || 0), 0);
+  const measurements=countsCoverage(s);
   return {
-    sessions: s.length,
-    rounds: sum('rounds'),
+    sessions: s.length, measurements,
+    rounds: measurements.rounds.total??0,
     ...submissionCoverage(s),
     given: given.length, taken: taken.length,
     topGiven: tally(given).slice(0, 5), topTaken: tally(taken).slice(0, 5),
-    sweeps: sum('sweeps'), passes: sum('passes'), takedowns: sum('takedowns'),
+    sweeps: measurements.sweeps.total??0, passes: measurements.passes.total??0, takedowns: measurements.takedowns.total??0,
     trouble: tally(s.flatMap(x => x.trouble || [])).slice(0, 5),
     worked: tally(s.flatMap(x => x.worked || [])).slice(0, 8),
     kinds: tally(s.map(x => x.kind).filter(Boolean))

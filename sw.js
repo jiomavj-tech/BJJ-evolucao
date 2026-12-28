@@ -2,7 +2,7 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v29-repair-b09d6d1d927eb488c85e2cfd';
+const BUILD='v30-repair-633f46684f568d36460e2853';
 const MANIFEST={
   "index.html": "b35e9429f27a537c8ffafef093bb2cc9a7d9ca09fe92b356398e397066768da0",
   "privacidade.html": "35dde299eab9ca5e06c4ae1341cc723f05cc62940ac78424ed85e729ec8cd8f2",
@@ -16,14 +16,15 @@ const MANIFEST={
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
   "styles.css": "d330d265a11ae58e875ecb296a8a92531ad77783f6e686ceff17492a3cd5eb83",
-  "app.mjs": "a5e5add38ebf0f4c7fa40c0cb8359553f76be298b5116079e5e4e5374a433933",
-  "reports.mjs": "f932598ef69a9a4ec4aaaeb0233040fc2374da36e886429a9b8ab7123b18f140",
+  "app.mjs": "31e665cb2423d51a87a66d689b3b2c4d493e597d961fd71edea46e533c06237e",
+  "reports.mjs": "8e7566f714b20a33186b48dd4fc1b33730f9b6e0bd7291e72a57c8da1b15749b",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
-  "evolution.mjs": "f0a24dfc9d612dfc999f39eca5437e0b895983130e53a9508c961a88b5adfd13",
+  "evolution.mjs": "c06bdddf427353cac9b73c4e905791436a32b4b7d9b675163d5c2c61aa4445d1",
   "gamification.mjs": "be142f763d5b99f38207a4811e6d4716699afa88ebf9520ce4bb07ff0d196d6c",
   "visuals.mjs": "5f981290f32db897a65bf0cd8e8ec8877922b21cb697e9682417d7c3f0377a5a",
   "techniques.mjs": "e403f0e910c576e068414f4f2b44cce2486af0b9d4ae432fff2d4c7c7ce8b24c",
-  "bjj.mjs": "17eb3b529c53c311af4664ae6313fd2b07286712b4b7121da25f2e63ba01f0b3",
+  "bjj.mjs": "c89cc4a964666efca22ea9e3b7d09a223b12cfecb9f5bc1e476fce5ed158558a",
+  "count-coverage.mjs": "7e555d8f913deeb7958eef930ce989845f7ba76875e15ee878e5f40fca27f8de",
   "positions.mjs": "4cdff66e4ecbe939394c190901c2d25f20038c73e8493680505fb0ce526115de",
   "quick.mjs": "71349bc0b4c5e6ecd9bae4bc2d67601ba51ac3f9e19f71719550dc91b13f4638",
   "drawings.mjs": "e7a3ce3070bae4729ae7f01199f44c415bea3cc2b4782c7013713b4d7b8a6e73",
@@ -34,7 +35,7 @@ const MANIFEST={
   "plan-audit.mjs": "e5ce38de6a57bffad346fd39030f9daf61c3eeacec1dfe508a1030f465956d8e",
   "history-search.mjs": "ce48a039860f6e35f56c55416087e38172cc1e6bc9010ad035931a1e537f4693",
   "ics-utils.mjs": "8c57ce18a1de729ef4b8d9697738347a8412691ad67f201d586fbc671b6a06d0",
-  "charts.mjs": "6ac6d659a7ccfad329660cb299ed899c6bf96220840f2e3d1993a9aa9fbb53e6",
+  "charts.mjs": "6b5094df7c2a7bad1ce5ff4b3df59108de2dd2ae0caf14bd15e219ae964a7627",
   "manifest.webmanifest": "dc03dd1426cad019f67ad3478fbb1abc44cadde22cd391a4470addce8fdeb1b7",
   "assets/icon-180.png": "01aea1a3c7353283c5a351e79e88ff20234c70626a06ee491440b1c687d7a6d5",
   "assets/icon-192.png": "785ea8df7226d75155096fad81f3a31963717d5a5a2733190bc73c7f4a85a73d",

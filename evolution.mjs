@@ -46,10 +46,10 @@ export function weeklyLoad(history,now=new Date()){
  const items=(Array.isArray(history)?history:[]).filter(s=>{const t=new Date(`${s.date}T12:00:00`);return !Number.isNaN(t.valueOf())&&t>=start&&t<end;});
  const bjj=items.filter(s=>s.type==='bjj');const phys=items.filter(s=>s.type==='fisico');
  const minutes=bjj.reduce((n,s)=>n+(Number(s.duration)||0),0);
- const hard=bjj.filter(s=>Number(s.rpe)>=8).length;
+ const rpeKnown=bjj.filter(s=>Number.isInteger(s.rpe)&&s.rpe>=1&&s.rpe<=10),hard=rpeKnown.filter(s=>s.rpe>=8).length;
  // Limiares apenas operacionais; não são medida de sobrecarga clínica ou fadiga real.
  const high=minutes>=240||hard>=3||bjj.length>=5;
- return {bjj:bjj.length,physical:phys.length,minutes,hard,status:high?'alta':bjj.length>=2||minutes>=120?'moderada':'leve',high};
+ return {bjj:bjj.length,physical:phys.length,minutes,hard,rpeKnown:rpeKnown.length,status:high?'alta':bjj.length>=2||minutes>=120?'moderada':'leve',high};
 }
 export function recordedSets(history,exerciseId,now=new Date()){const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;return (Array.isArray(history)?history:[]).filter(s=>s.type==='fisico'&&s.date<=today).reduce((n,s)=>n+(s.items||[]).filter(i=>i.id===exerciseId).reduce((a,i)=>a+(Number(i.done)||0),0),0);}
 
