@@ -25,6 +25,7 @@ jobs:
           node tests/browser-icons.mjs
           node tests/browser-data-update.mjs
           node tests/browser-plan.mjs
+          node tests/browser-calendar-timezone.mjs
           node tests/browser-plan-audit.mjs
           node tests/browser-plan-transaction.mjs
           node tests/browser-plan-answer-transaction.mjs
@@ -79,6 +80,7 @@ jobs:
           MIGRATION_BASE=237e4c32f3aa7205254007e5121356e804a0ebc6 MIGRATION_CACHE=bjj-evolucao-static-v39-repair-15dcf35ae680a2117c256ad5 node tests/browser-migration.mjs
           MIGRATION_BASE=f9cfa7bc7f14cce25d02e089931bbd47e0405ea3 MIGRATION_CACHE=bjj-evolucao-static-v40-repair-51b3336ebd31475929b8ca48 node tests/browser-migration.mjs
           MIGRATION_BASE=3f2f604d6b452a888b1245738ba9c65ffb619bf0 MIGRATION_CACHE=bjj-evolucao-static-v41-repair-4de2fa06320a26826ab5d2e8 node tests/browser-migration.mjs
+          MIGRATION_BASE=92fc87b06021ae8a477ed41977b576d94c73f70f MIGRATION_CACHE=bjj-evolucao-static-v42-repair-5a49938b969072751cff9e8b node tests/browser-migration.mjs
           node tests/browser-workout-clock.mjs
           node tests/browser-timers.mjs
           node tests/browser-public-share.mjs

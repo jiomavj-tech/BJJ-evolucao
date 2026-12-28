@@ -21,6 +21,7 @@ jobs:
           node tests/browser-webkit.mjs
           BROWSER=webkit node tests/browser-icons.mjs
           BROWSER=webkit node tests/browser-plan-audit.mjs
+          BROWSER=webkit node tests/browser-calendar-timezone.mjs
           BROWSER=webkit node tests/browser-plan-transaction.mjs
           BROWSER=webkit node tests/browser-plan-answer-transaction.mjs
           BROWSER=webkit node tests/browser-optional-measures.mjs
