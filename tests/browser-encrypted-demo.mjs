@@ -9,6 +9,10 @@ try{
  await p.locator('#export').click();await p.waitForFunction(()=>document.querySelector('#status').innerText.includes('12 a 128'));assert.equal(downloads.length,0);assert.ok(await p.locator('#summary').isHidden());
  await p.locator('#pass').fill(pass);await p.locator('#confirm').fill('frase diferente longa');await p.locator('#export').click();await p.waitForFunction(()=>document.querySelector('#status').innerText.includes('não correspondem'));assert.equal(downloads.length,0);
  await p.locator('#pass').fill(pass);await p.locator('#confirm').fill(pass);
+ await p.evaluate(()=>{document.getElementById('export').click();document.getElementById('cancel').click();});
+ await p.waitForFunction(()=>!document.querySelector('#export').disabled&&document.querySelector('#status').innerText.includes('cancelada'));
+ assert.equal(downloads.length,0);assert.ok(await p.locator('#summary').isHidden());assert.equal(await p.locator('#pass').inputValue(),'');
+ await p.locator('#pass').fill(pass);await p.locator('#confirm').fill(pass);
  const event=p.waitForEvent('download');await p.locator('#export').click();const d=await event;const bytes=await readFile(await d.path());assert.match(d.suggestedFilename(),/\.bjjc$/);
  await p.waitForFunction(()=>document.querySelector('#status').innerText.includes('cifrado fictício gerado'));const before=JSON.parse(await p.locator('#summary').innerText());assert.equal(before.history,1);assert.equal(before.frames,2);assert.equal(before.mediaManifest['ex:flexao'][0],null);
  assert.ok(!bytes.includes(Buffer.from('Pessoa fictícia')));assert.ok(!bytes.includes(Buffer.from(pass)));assert.equal(await p.locator('#pass').inputValue(),'');assert.equal(await p.locator('#confirm').inputValue(),'');
@@ -18,11 +22,15 @@ try{
  const salt=Buffer.from(bytes);salt[16]^=1;await load(salt,pass);assert.match(await p.locator('#status').innerText(),/arquivo alterado/);
  const factor=Buffer.from(bytes);factor.writeUInt32BE(0xffffffff,12);await load(factor,pass);assert.match(await p.locator('#status').innerText(),/Parâmetros/);
  await load(bytes.subarray(0,bytes.length-1),pass);assert.match(await p.locator('#status').innerText(),/Parâmetros/);
+ await p.locator('#file').setInputFiles({name:'fixture.bjjc',mimeType:'application/octet-stream',buffer:bytes});await p.locator('#unlock').fill(pass);
+ await p.evaluate(()=>{document.getElementById('import').click();document.getElementById('cancel').click();});
+ await p.waitForFunction(()=>!document.querySelector('#import').disabled&&document.querySelector('#status').innerText.includes('cancelada'));
+ assert.ok(await p.locator('#summary').isHidden());assert.equal(await p.locator('#unlock').inputValue(),'');
  await load(bytes,pass);assert.match(await p.locator('#status').innerText(),/autenticado e validado/);const after=JSON.parse(await p.locator('#summary').innerText());assert.deepEqual(after,before);
  assert.equal(await p.locator('#unlock').inputValue(),'');assert.equal(await p.locator('#file').inputValue(),'');
  assert.equal(await p.evaluate(k=>localStorage.getItem(k),STATE),raw);assert.equal(await p.evaluate(k=>localStorage.getItem(k),BACK),'2026-11-17');
  assert.deepEqual(await p.evaluate(()=>Object.keys(localStorage).sort()),[BACK,STATE].sort());
  const a=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.equal(a.violations.length,0);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
- console.log('ENCRYPTED-DEMO: '+JSON.stringify({bytes:bytes.length,history:after.history,frames:after.frames,sha256:after.sha256,metadataSha256:after.metadataSha256,mediaManifest:after.mediaManifest,offline:true,wrongPasswordRejected:true,tamperingRejected:true,limitsRejected:true,noEmptyPasswordExport:true,appAndBackupUntouched:true,axe:0}));
+ console.log('ENCRYPTED-DEMO: '+JSON.stringify({bytes:bytes.length,history:after.history,frames:after.frames,sha256:after.sha256,metadataSha256:after.metadataSha256,mediaManifest:after.mediaManifest,offline:true,wrongPasswordRejected:true,tamperingRejected:true,limitsRejected:true,noEmptyPasswordExport:true,appAndBackupUntouched:true,axe:0,cancelExport:true,cancelImport:true,retry:true}));
  await c.close();
 }finally{await browser.close();}
