@@ -21,6 +21,7 @@ jobs:
           python3 -m http.server 8765 >/tmp/bjj-http.log 2>&1 &
           trap 'kill $!' EXIT
           node tests/browser-check.mjs
+          node tests/browser-icons.mjs
           node tests/browser-data-update.mjs
           node tests/browser-plan.mjs
           node tests/browser-plan-audit.mjs
@@ -53,6 +54,7 @@ jobs:
           MIGRATION_BASE=f6b3bdb41cf86d5b395111ceba1b44b3db35e5ac MIGRATION_CACHE=bjj-evolucao-static-v23-repair-df7437eff7e2e6f28bcf452e node tests/browser-migration.mjs
           MIGRATION_BASE=e30c20ba1f47c2146a44bd9bf22df4b251d3c9e9 MIGRATION_CACHE=bjj-evolucao-static-v24-repair-df42b7c9ccd80b3eb2bfc4e4 node tests/browser-migration.mjs
           MIGRATION_BASE=107580375b8ae16e3c90cf2ed28e69aa1f04b1f2 MIGRATION_CACHE=bjj-evolucao-static-v25-repair-b870dd9f21dd8cade333547f node tests/browser-migration.mjs
+          MIGRATION_BASE=4f04908879e7beae70cea700be33ecf26e87a83e MIGRATION_CACHE=bjj-evolucao-static-v26-repair-2d0226c2a987981f71c907ee node tests/browser-migration.mjs
           node tests/browser-workout-clock.mjs
           node tests/browser-timers.mjs
           node tests/browser-public-share.mjs
