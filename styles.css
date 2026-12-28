@@ -113,3 +113,5 @@ fieldset.plain{border:0;padding:0;margin:0;min-width:0}fieldset.plain legend{fon
 [data-external-gallery][hidden]{display:none!important}
 
 .public-share{margin-top:14px}.public-share .btn svg{flex:none;vertical-align:middle}#public-share-link[hidden]{display:none!important}#public-share-link{margin-top:12px}
+
+#timer-warning[hidden],#cal-warning[hidden],#cal-resume[hidden]{display:none!important}

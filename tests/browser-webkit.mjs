@@ -26,7 +26,7 @@ try{
  const raw=await p.evaluate(()=>localStorage.getItem('calistenia_bjj_v1'));
  await c.setOffline(true);await p.goto(url+'?confirmar=1');await p.waitForFunction(()=>document.querySelector('#content')?.innerText.includes('Sua faixa'));
  assert.equal(await p.evaluate(()=>localStorage.getItem('calistenia_bjj_v1')),raw);assert.deepEqual(await p.evaluate(async()=>await (await import('/media.mjs')).exportMedia()),media);
- await p.locator('[data-tab="exercicios"]').click();await p.getByRole('link',{name:/Cartões de vocabulário/}).click();await p.getByRole('heading',{name:'Cartões de vocabulário'}).waitFor();assert.match(await p.locator('#position').innerText(),/115/);
+ await p.locator('[data-tab="exercicios"]').click();await p.getByRole('link',{name:/Cartões de vocabulário/}).click();await p.getByRole('heading',{name:'Cartões de vocabulário'}).waitFor();await p.waitForFunction(()=>/de 115/.test(document.querySelector('#position')?.textContent||''));assert.match(await p.locator('#position').innerText(),/115/);
  await p.getByRole('link',{name:'Voltar ao aplicativo'}).click();await p.waitForFunction(()=>document.querySelector('#content')?.innerText.includes('Sua faixa'));
  await p.locator('#settings-shortcut').click();await p.getByRole('link',{name:'Privacidade e ajuda'}).click();await p.getByRole('heading',{name:'Privacidade e ajuda'}).waitFor();
  await p.getByRole('link',{name:'Voltar ao aplicativo'}).click();await p.waitForFunction(()=>document.querySelector('#content')?.innerText.includes('Sua faixa'));assert.deepEqual(errors,[]);
