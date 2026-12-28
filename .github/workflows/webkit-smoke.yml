@@ -31,4 +31,5 @@ jobs:
           BROWSER=webkit node tests/browser-photo-copy.mjs
           BROWSER=webkit node tests/browser-csp.mjs
           BROWSER=webkit node tests/browser-backup-inspection.mjs
+          BROWSER=webkit node tests/browser-offline-packet.mjs
           BROWSER=webkit TOUCH_BASE=6f1e72e30172f4725b1d55f99609d28faadb0dc1 node tests/browser-touch-targets.mjs

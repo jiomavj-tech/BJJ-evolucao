@@ -278,3 +278,7 @@ As cinco páginas da PWA usam Content Security Policy em meta HTML: scripts apen
 ### v3.6 — verificar cópia sem restaurar
 
 Em Ajustes, “Verificar arquivo de backup” lê o JSON selecionado, aplica a mesma validação de estrutura da restauração e confere cada imagem pela mesma rotina de preparação de fotos. Mostra apenas tamanho e contagens, distinguindo campo de fotos ausente (legado) de zero explícito. Quando a decodificação não está disponível, deixa essa limitação clara. Não substitui registros, não inicia restauração, não abre IndexedDB, não envia o arquivo e não atualiza a data de backup. A validação não demonstra que todos os registros desejados estão presentes, nem garante espaço para restauração.
+
+### v3.7 — conferir pacote offline sem reparar
+
+Ajustes → Conferir pacote offline solicita ao worker somente uma medição de presença, MIME e SHA-256 da geração atual. A consulta usa `CacheStorage.match` com nome explícito, sem criar, reparar ou remover caches e sem acessar histórico/fotos. Retorna arquivos verificados/esperados, ou estado desconhecido quando o worker/controlador/API não permite confirmar. O resultado não garante retenção nem constitui backup. Navegações normais continuam usando o mecanismo de recuperação offline existente.
