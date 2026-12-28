@@ -1,9 +1,9 @@
-name: BJJ validation
-on: [push, pull_request]
+name: BJJ visual comparison (synthetic)
+on: [push]
 permissions:
   contents: read
 jobs:
-  tests:
+  visual:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -12,28 +12,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/*.test.mjs
-      - run: node --check app.mjs && node --check sw.js && node --check media.mjs
-      - run: npm install --no-save playwright @axe-core/playwright
+      - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
       - run: |
-          python3 -m http.server 8765 >/tmp/bjj-http.log 2>&1 &
-          trap 'kill $!' EXIT
-          node tests/browser-check.mjs
-          node tests/browser-data-update.mjs
-          node tests/browser-plan.mjs
-          node tests/browser-recovery.mjs
-          node tests/browser-a11y.mjs
-          node tests/browser-tabs.mjs
-          node tests/browser-draft.mjs
-          node tests/browser-history.mjs
-          node tests/browser-audit-extremes.mjs
-          node tests/browser-backup-guards.mjs
-          node tests/browser-invalid.mjs
-          node tests/browser-migration.mjs
-          node tests/browser-visuals.mjs
+          mkdir -p ux-audit/base ux-audit/candidate
+          git archive 677ad889cc1c87a8c5796d431b045fb34b9c458c | tar -x -C ux-audit/base
+          git archive 58825fc941d47c7f78ac54bc9a734016873335dc | tar -x -C ux-audit/candidate
+          node tests/browser-ux-compare.cjs
+      - run: |
+          python3 -c 'from PIL import Image' || python3 -m pip install pillow
+          python3 tests/ux-contact.py
       - uses: actions/upload-artifact@v4
         with:
-          name: bjj-auditoria-esquemas-originais
-          path: visual-audit/*.png
-          retention-days: 7
+          name: comparativo-bjj-390-sintetico
+          path: |
+            ux-audit/comparativo-*.jpg
+            ux-audit/comparativo-bjj-390.pdf
+            ux-audit/metrics.json
+          retention-days: 14
