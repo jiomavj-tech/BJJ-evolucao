@@ -51,7 +51,7 @@ const clockWarning=r=>r==='oculto'?'Pausado quando a página ficou oculta. Retom
 function alarm(){beep();setTimeout(beep,260);setTimeout(beep,520);try{navigator.vibrate?.([260,120,260,120,260]);}catch{}}
 async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock&&document.visibilityState==='visible'){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener?.('release',()=>{wakeLock=null;});}else if(!on&&wakeLock){await wakeLock.release();wakeLock=null;}}catch{wakeLock=null;}}
 const BACKUP_KEY='bjj_evolucao_ultimo_backup',BACKUP_SUMMARY_KEY='bjj_evolucao_ultimo_backup_resumo';
-const APP_BUILD='2.8 · revisão 28/12/2026';
+const APP_BUILD='2.9 · revisão 28/12/2026';
 function newId(){return crypto.randomUUID?.()||String(Date.now())+Math.random().toString(16).slice(2);}
 function withIds(h){return (h||[]).map(s=>s&&s.id?s:{...s,id:newId()});}
 function currentPlan(){const plan=makePlan(state.profile);const load=weeklyLoad(state.history);if(load.high&&!plan.recovery){plan.days=plan.days.slice(0,2);plan.why+=' Foram registrados vários treinos de BJJ nesta semana: considere reduzir volume e inserir recuperação.';}return plan;}
@@ -600,13 +600,23 @@ function commitPlanTransition(next,archive=false){
  notify('Não foi possível gravar o plano. Plano anterior e resumos preservados nesta aba; '+(lastSaveError||'tente novamente.'));
  return false;
 }
+/** Record and plan answer are one localStorage commit; failure restores both references. */
+function commitPlanAnswer(next,records){
+ const oldPlan=state.plan,oldRecords=state.history;
+ state.plan=next;state.history=records;
+ if(save())return true;
+ state.plan=oldPlan;state.history=oldRecords;
+ notify(storageConflict?'Outra aba alterou os dados. Nesta cópia, a pendência e o diário foram preservados. Recarregue antes de confirmar novamente.':'Não foi possível gravar. Pendência e diário preservados nesta aba; confira o espaço e tente novamente.');
+ return false;
+}
 function pendingCard(){const pl=state.plan;if(!pl)return '';const now=new Date(),pend=pendingList(pl,state.history,now,null),today=isoLocalDate();
  const next=planActive(pl,now)?statuses(pl,state.history,now,today,today).filter(o=>o.status==='futuro'||o.status==='agora'):[];
- if(!pend.length&&!next.length)return '';
- const row=o=>{const sl=o.slot;if(o.review)return `<div class="pend small"><strong>${esc(fmtDay(o.date))+' · '+slotTxt(sl)}</strong><p>Vínculo ou horário precisa de revisão.</p><button class="btn secondary small-btn" data-action="openPlanAudit">Revisar plano</button></div>`;const isC=confirmKey===o.key,isM=missKey===o.key;return `<div class="pend"><div class="row between" style="gap:8px"><div class="small"><strong>${SLOT_KINDS[sl.kind]}</strong>${sl.label?' · '+esc(sl.label):''}<br><span class="muted">${o.date===today?'hoje':fmtDay(o.date)} · ${sl.start}–${sl.end}</span></div><div class="row" style="gap:6px;flex:none"><button class="btn small-btn ${isC?'':'secondary'}" data-action="planDone" data-key="${esc(o.key)}">✓ Fiz</button><button class="btn ghost small-btn" data-action="planMissAsk" data-key="${esc(o.key)}">✗ Não</button></div></div>
+ const candidates=new Set(auditPlan(pl,state.history,now).rows.filter(o=>o.status==='pendente'&&o.candidateIds?.length).map(o=>o.key));
+ if(!pend.length&&!next.length&&!candidates.size)return '';
+ const row=o=>{const sl=o.slot;if(o.review)return `<div class="pend small"><strong>${esc(fmtDay(o.date))+' · '+slotTxt(sl)}</strong><p>Vínculo ou horário precisa de revisão.</p><button class="btn secondary small-btn" data-action="openPlanAudit">Revisar plano</button></div>`;const isC=confirmKey===o.key,isM=missKey===o.key;return `<div class="pend"><div class="row between wrap" style="gap:8px"><div class="small"><strong>${SLOT_KINDS[sl.kind]}</strong>${sl.label?' · '+esc(sl.label):''}<br><span class="muted">${o.date===today?'hoje':fmtDay(o.date)} · ${sl.start}–${sl.end}</span></div><div class="row wrap" style="gap:6px;flex:0 1 auto"><button class="btn small-btn ${isC?'':'secondary'}" data-action="planDone" data-key="${esc(o.key)}">${candidates.has(o.key)?'Registrar outro':'✓ Fiz'}</button><button class="btn ghost small-btn" data-action="planMissAsk" data-key="${esc(o.key)}">✗ Não</button></div></div>
  ${isM?`<div class="pill-row" style="margin-top:10px"><span class="tiny muted" style="width:100%">Por que não deu?</span>${Object.entries(REASONS).map(([k,l])=>`<button class="chip" data-action="planMiss" data-key="${esc(o.key)}" data-reason="${k}">${l}</button>`).join('')}</div>`:''}
  ${isC?`<form id="plan-confirm-form" data-key="${esc(o.key)}" class="stack" style="margin-top:12px"><div class="form-grid"><div class="field"><label for="pc-dur">Quanto tempo (min)</label><input id="pc-dur" name="duration" type="number" min="1" max="300" value="${Math.min(300,slotMinutes(sl))}" required></div><div class="field"><label for="pc-rpe">Esforço</label><select id="pc-rpe" name="rpe">${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${i===5?'selected':''}>${i+1}/10</option>`).join('')}</select></div></div>${sl.kind==='bjj'?partnerFields():''}<div class="row" style="gap:8px"><button class="btn" type="submit" name="go" value="save">Salvar</button>${sl.kind==='bjj'?'<button class="btn ghost" type="submit" name="go" value="detail">Salvar e detalhar</button>':''}</div></form>`:''}</div>`;};
- return `<div class="span-12"><section class="card pending-card" id="pending"><div class="eyebrow">Plano · ${esc(pl.name||'Meu plano')}</div>${pend.length?`<h2 class="section-title" style="margin-top:6px">Confirme ${pend.length===1?'seu treino':`seus ${pend.length} treinos`}</h2>${pend.slice(-pendingLimit).reverse().map(row).join('')}${pend.length>pendingLimit&&!confirmKey&&!missKey?`<button class="btn secondary small-btn" style="margin-top:8px" data-action="pendingMore">Mostrar mais ${Math.min(6,pend.length-pendingLimit)} (${pend.length-pendingLimit} anteriores)</button>`:''}`:''}
+ return `<div class="span-12"><section class="card pending-card" id="pending"><div class="eyebrow">Plano · ${esc(pl.name||'Meu plano')}</div>${candidates.size?`<div class="note" style="margin:8px 0"><p class="small">Há registro do diário do mesmo dia e modalidade sem vínculo explícito. Se for o mesmo treino, apenas vincule; “Registrar outro” cria uma sessão adicional.</p><button class="btn secondary small-btn" data-action="openPlanCandidates">Vincular registro existente</button></div>`:''}${pend.length?`<h2 class="section-title" style="margin-top:6px">Confirme ${pend.length===1?'seu treino':`seus ${pend.length} treinos`}</h2>${pend.slice(-pendingLimit).reverse().map(row).join('')}${pend.length>pendingLimit&&!confirmKey&&!missKey?`<button class="btn secondary small-btn" style="margin-top:8px" data-action="pendingMore">Mostrar mais ${Math.min(6,pend.length-pendingLimit)} (${pend.length-pendingLimit} anteriores)</button>`:''}`:''}
  ${next.length?`<div class="small" style="margin-top:${pend.length?12:6}px">Hoje ainda: ${next.map(o=>`<strong>${SLOT_KINDS[o.slot.kind]}</strong> às ${o.slot.start}${o.status==='agora'?' (agora)':''}`).join(' · ')}</div>`:''}</section></div>`;}
 
 // ── Gráficos da Evolução ─────────────────────────────────────
@@ -674,9 +684,12 @@ content.addEventListener('submit',e=>{
  if(e.target.id==='plan-confirm-form'){const pl=state.plan,k=e.target.dataset.key,occ=pl&&occurrences(pl,k.slice(0,10),k.slice(0,10)).find(o=>o.key===k);if(!occ||!pendingList(pl,state.history,new Date(),null).some(o=>o.key===k&&!o.review)){notify('Treino não disponível para confirmação.');confirmKey=null;render();return;}
   const f=new FormData(e.target),duration=Number(f.get('duration')),rpe=Number(f.get('rpe')),detail=e.submitter?.value==='detail';
   if(!Number.isInteger(duration)||duration<1||duration>300||!Number.isInteger(rpe)||rpe<1||rpe>10){notify('Confira a duração (1 a 300 min).');return;}
+  const current=auditPlan(pl,state.history).rows.find(o=>o.key===k);
+  if(current?.candidateIds?.length&&!confirm('Já há registro deste dia e modalidade sem vínculo. Criar um treino adicional distinto? Se for o mesmo treino, cancele e vincule o registro no Meu plano.'))return;
   const sl=occ.slot,id=newId(),parts=sl.kind==='bjj'?diaryDraft.partners.map(x=>({...x})):[];
   const rec=sl.kind==='bjj'?{id,type:'bjj',date:occ.date,title:sl.label||'Treino do plano',duration,rounds:parts.length,rpe,note:'',kind:'kimono',sweeps:0,passes:0,takedowns:0,given:[],taken:[],submissionsRecorded:false,worked:[],trouble:[],partners:parts,plan:k}:{id,type:'fisico',date:occ.date,title:sl.label||'Treino físico do plano',duration,rpe,note:'',plan:k};
-  state.history.push(rec);pl.log={...(pl.log||{}),[k]:{s:'feito',id}};confirmKey=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};save();
+  if(!commitPlanAnswer({...pl,log:{...(pl.log||{}),[k]:{s:'feito',id}}},[...state.history,rec]))return;
+  confirmKey=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};
   if(detail){editReturn='inicio';editingId=id;diaryDraft={given:[],taken:[],worked:[],partners:parts};tab='diario';render();window.scrollTo(0,0);notifySaved('Salvo. Complete os detalhes.');return;}
   render();notifySaved('Treino confirmado. Oss!');return;}
  if(e.target.id==='inj-form'){const f=new FormData(e.target),area=String(f.get('area')),side=String(f.get('side')),pain=Number(f.get('pain')),date=String(f.get('date')),note=String(f.get('note')||'').trim().slice(0,300);
@@ -771,7 +784,7 @@ content.addEventListener('click',e=>{
   confirmKey=null;missKey=null;render();notifySaved('Plano encerrado; resumo e diário preservados.');return;
  }
  if(action==='planIcs'){const pl=state.plan;if(!pl)return;download(`plano-bjj-${pl.start}.ics`,planIcs(pl,APP_URL),'text/calendar');notify('Abra o arquivo baixado para colocar na agenda.');return;}
- if(action==='openPlanAudit'){go('plano');document.getElementById('plan-audit')?.scrollIntoView({block:'start'});return;}
+ if(action==='openPlanAudit'||action==='openPlanCandidates'){go('plano');if(planDraft){notify('Conclua ou cancele a edição antes de revisar os vínculos.');return;}document.getElementById('plan-audit')?.scrollIntoView({block:'start'});return;}
  if(action==='planAuditMore'){auditLimit+=12;const y=window.scrollY;render();window.scrollTo(0,y);return;}
  if(action==='linkPlanExisting'||action==='unlinkPlanInvalid'){
   const pl=state.plan,k=btn.dataset.key,id=btn.closest('.audit-row')?.querySelector('select')?.value;
@@ -783,7 +796,7 @@ content.addEventListener('click',e=>{
  }
  if(action==='planDone'){const k=btn.dataset.key;if(!pendingList(state.plan,state.history,new Date(),null).some(o=>o.key===k&&!o.review))return;missKey=null;if(confirmKey!==k){confirmKey=k;diaryDraft={...diaryDraft,partners:[]};}else confirmKey=null;render();document.getElementById('pending')?.scrollIntoView({block:'start'});return;}
  if(action==='planMissAsk'){const k=btn.dataset.key;confirmKey=null;missKey=missKey===k?null:k;render();return;}
- if(action==='planMiss'){const pl=state.plan,k=btn.dataset.key,r=btn.dataset.reason;if(!pl||!Object.hasOwn(REASONS,r)||!pendingList(pl,state.history,new Date(),null).some(o=>o.key===k&&!o.review))return;pl.log={...(pl.log||{}),[k]:{s:'nao',r}};missKey=null;save();render();notifySaved('Anotado. Amanhã tem mais.');return;}
+ if(action==='planMiss'){const pl=state.plan,k=btn.dataset.key,r=btn.dataset.reason;if(!pl||!Object.hasOwn(REASONS,r)||!pendingList(pl,state.history,new Date(),null).some(o=>o.key===k&&!o.review))return;if(!commitPlanAnswer({...pl,log:{...(pl.log||{}),[k]:{s:'nao',r}}},state.history))return;missKey=null;render();notifySaved('Anotado. Amanhã tem mais.');return;}
  if(action==='chartPeriod'){if(btn.dataset.period in PERIODS){chartPeriod=btn.dataset.period;chartSel={};chartDetailPage=0;render();}return;}
  if(action==='chartPick'){const id=btn.dataset.chart,i=Number(btn.dataset.index);chartSel={[id]:chartSel[id]===i?-1:i};chartDetailPage=0;const y=window.scrollY;render();window.scrollTo(0,y);return;}
  if(action==='chartDetailPage'){chartDetailPage=Math.max(0,chartDetailPage+Number(btn.dataset.step));const y=window.scrollY;render();window.scrollTo(0,y);return;}
