@@ -2,7 +2,7 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v22-repair-002166c22e6c85064cd8d1d8';
+const BUILD='v23-repair-df7437eff7e2e6f28bcf452e';
 const MANIFEST={
   "index.html": "b81f77e17d71a929c58671b0486575da9cbc0b5376d721f8102d98929810b1a4",
   "privacidade.html": "9d9093a5af5e690ab194429ea2225db8ee60782adf74d390b0dd8629955d9b21",
@@ -13,7 +13,7 @@ const MANIFEST={
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
   "styles.css": "e969a8b17fcad02d505b53c9e8871609a072f65da806ccbec642b39ca8b9dba9",
-  "app.mjs": "99e2765c4338f9cb80dd79915c99bb842628451eb177aa936d5e78eef3e15ecc",
+  "app.mjs": "3a4a9f69da309840f486ce09414cd9736da88e61c7eefc5f9d676c3a8381ab9f",
   "reports.mjs": "f932598ef69a9a4ec4aaaeb0233040fc2374da36e886429a9b8ab7123b18f140",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
   "evolution.mjs": "f0a24dfc9d612dfc999f39eca5437e0b895983130e53a9508c961a88b5adfd13",
@@ -40,12 +40,12 @@ const key=p=>new URL(p,self.registration.scope).href;
 const MARKER=key('__bjj_complete_generation__');
 const MARKER_TEXT=JSON.stringify({build:BUILD,manifest:MANIFEST});
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
-async function authentic(response,path){
+async function authentic(response,path,manifest=MANIFEST){
  if(!response?.ok)return false;
  const mime=(response.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
  const expected=path.endsWith('.mjs')?['text/javascript','application/javascript']:path.endsWith('.html')?['text/html']:path.endsWith('.css')?['text/css']:path.endsWith('.png')?['image/png']:path.endsWith('.webmanifest')?['application/manifest+json','application/json']:[];
  if(!expected.includes(mime))return false;
- try{return hex(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer()))===MANIFEST[path];}catch{return false;}
+ try{return hex(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer()))===manifest[path];}catch{return false;}
 }
 async function inspect(name,verifyContent=false){
  try{
@@ -81,6 +81,37 @@ async function pruneIncompleteOwned(keep){
   }
  }catch{/* Sem limpeza se houver dúvida ou erro de armazenamento. */}
 }
+// Retenção: somente gerações antigas próprias, integralmente verificadas e
+// marcadas neste escopo. Uma predecessora válida permanece. Sem remover caches
+// legados sem marcador, gerações ambíguas, fotos/IDB/LocalStorage ou outros apps.
+const HISTORICAL=/^bjj-evolucao-static-(v\d+-repair-[a-f0-9]{24})-gen-(\d{15})-[a-f0-9]{32}$/;
+async function inspectHistorical(name){
+ try{
+  const m=HISTORICAL.exec(name);if(!m||name.startsWith(PREFIX)||!await caches.has(name))return null;
+  const cache=await caches.open(name),marker=await cache.match(MARKER);if(!marker)return null;
+  const metadata=await marker.json();if(metadata?.build!==m[1]||!metadata.manifest||typeof metadata.manifest!=='object'||Array.isArray(metadata.manifest))return null;
+  const entries=Object.entries(metadata.manifest),scope=new URL(self.registration.scope);
+  if(entries.length<2||entries.length>100||!Object.hasOwn(metadata.manifest,'index.html')||!Object.hasOwn(metadata.manifest,'app.mjs'))return null;
+  if(entries.some(([path,hash])=>!/^([a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(html|mjs|css|png|webmanifest)$/.test(path)||!(/^[a-f0-9]{64}$/.test(hash))||!key(path).startsWith(scope.href)))return null;
+  const actual=new Set((await cache.keys()).map(r=>r.url));
+  if(entries.some(([p])=>!actual.has(key(p))))return null;
+  if(!(await Promise.all(entries.map(async([p])=>authentic(await cache.match(key(p)),p,metadata.manifest)))).every(Boolean))return null;
+  return await caches.has(name)?{name,stamp:m[2]}:null;
+ }catch{return null;}
+}
+async function pruneHistorical(current){
+ try{
+  if(!current||!await inspect(current.name,true))return;
+  const names=(await caches.keys()).filter(k=>HISTORICAL.test(k)&&!k.startsWith(PREFIX));
+  const valid=[];for(const name of names){const old=await inspectHistorical(name);if(old)valid.push(old);}
+  valid.sort((a,b)=>b.stamp.localeCompare(a.stamp)||b.name.localeCompare(a.name));
+  const keep=valid.shift();if(!keep)return;
+  for(const old of valid){
+   if(!await inspect(current.name,true)||!await inspectHistorical(keep.name))return;
+   if(await inspectHistorical(old.name))await caches.delete(old.name);
+  }
+ }catch{/* Sem remoção quando falta prova de integridade. */}
+}
 let pendingRepair=null;
 function repair(){
  if(pendingRepair)return pendingRepair;
@@ -111,8 +142,8 @@ function repair(){
 }
 async function getReady(verifyAll=false){return (await findReady(verifyAll))||repair();}
 self.addEventListener('install',event=>event.waitUntil(getReady(true)));
-self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
-// Ativação não elimina versões/gerações anteriores; só o reparo comprovado pode retirar geração marcada própria com falta confirmada.
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim().then(async()=>{try{await pruneHistorical(await findReady(true));}catch{}})));
+// Ativação conserva uma predecessora verificada; a poda não toca caches sem prova.
 const unavailable=()=>new Response('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BJJ Evolução: arquivos indisponíveis</title><main style="font:1rem system-ui;max-width:35rem;margin:3rem auto;padding:1rem"><h1>Arquivos do aplicativo indisponíveis</h1><p>Os arquivos de funcionamento offline precisam ser recuperados. Esta tela não apagou seu histórico nem suas fotos. Conecte-se à internet, feche todas as abas do BJJ e reabra. Não limpe dados do navegador.</p><a href="./">Tentar novamente</a></main></html>',{status:503,headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store'}});
 async function serve(path,navigate){
  try{
