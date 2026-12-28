@@ -135,3 +135,9 @@ fieldset.plain{border:0;padding:0;margin:0;min-width:0}fieldset.plain legend{fon
 #bjj-form .field label{max-width:100%;overflow-wrap:anywhere}
 #bjj-form .field input,#bjj-form .field select,#bjj-form .field textarea{min-width:0;max-width:100%;width:100%}
 @media(max-width:720px){#bjj-form .form-grid.three{grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}}
+
+/* Local storage diagnostics: aggregate metadata only, readable at enlarged text. */
+.storage-diagnostic{min-width:0;max-width:100%;overflow-wrap:anywhere;margin-top:6px}
+.storage-diagnostic dl{margin:10px 0}
+.storage-diagnostic dt{font-weight:700;color:var(--muted);overflow-wrap:anywhere}
+.storage-diagnostic dd{margin:2px 0 9px;overflow-wrap:anywhere}
