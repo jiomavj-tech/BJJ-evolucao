@@ -18,7 +18,7 @@ const measure=page=>page.evaluate(()=>{
 const keyboard=async page=>{
  await page.evaluate(()=>{document.body.tabIndex=-1;document.body.focus();window.scrollTo(0,0);});
  const results=[],seen=new Set();
- for(let i=0;i<35;i++){await page.keyboard.press('Tab');const info=await page.evaluate(()=>{
+ for(let i=0;i<35;i++){await page.keyboard.press('Tab');await page.waitForTimeout(50);const info=await page.evaluate(()=>{
    const e=document.activeElement,r=e.getBoundingClientRect(),s=getComputedStyle(e),x=r.left+r.width/2,y=r.top+r.height/2,inside=x>=0&&x<innerWidth&&y>=0&&y<innerHeight,hit=inside?document.elementFromPoint(x,y):null;
    return {tag:e.tagName,id:e.id||'',label:(e.getAttribute('aria-label')||e.innerText||e.getAttribute('name')||'').trim().slice(0,75),inside,covered:inside&&!!hit&&!e.contains(hit)&&!hit.contains(e),outline:s.outlineStyle,outlineWidth:s.outlineWidth,rect:[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]};
  });const k=JSON.stringify([info.tag,info.id,info.label,info.rect]);if(seen.has(k))break;seen.add(k);results.push(info);}
@@ -55,5 +55,9 @@ try{
   await c.close();
  }
  await writeFile(dir+'/report.json',JSON.stringify(report,null,2));
+ const all=report.filter(x=>x.screen);assert.ok(all.every(x=>x.axe.length===0),'axe regression');
+ const narrowScaled=all.filter(x=>x.width<=390&&x.zoom===2);assert.ok(narrowScaled.every(x=>x.overflow<=2),'horizontal document overflow: '+JSON.stringify(narrowScaled.filter(x=>x.overflow>2).map(x=>[x.width,x.screen,x.overflow])));
+ const focused=all.filter(x=>x.keyboard);assert.ok(focused.every(x=>x.keyboard.covered.length===0),'keyboard focus center obscured: '+JSON.stringify(focused.filter(x=>x.keyboard.covered.length).map(x=>[x.width,x.zoom,x.screen,x.keyboard.covered])));
+ assert.equal(report.find(x=>x.scrollCalls).scrollCalls.at(-1).behavior,'instant');
  console.log('MOBILE-A11Y: '+JSON.stringify(report));
 }finally{await browser.close();}
