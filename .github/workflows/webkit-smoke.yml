@@ -1,0 +1,20 @@
+name: BJJ WebKit readiness
+on:
+  push:
+    branches: [rodada2-bjj-webkit-proof]
+permissions:
+  contents: read
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright @axe-core/playwright
+      - run: npx playwright install --with-deps webkit
+      - run: |
+          python3 -m http.server 8765 >/tmp/bjj-http.log 2>&1 &
+          trap 'kill $!' EXIT
+          node tests/browser-webkit.mjs
