@@ -286,3 +286,7 @@ Ajustes → Conferir pacote offline solicita ao worker somente uma medição de 
 ### v3.8 — roteiros de estudo originais
 
 Biblioteca → Técnicas → Roteiros de estudo: sete sugestões de leitura (posições, fugas, guardas, passagens, meia-guarda, reconhecimento seguro de finalizações e vocabulário em pé), 35 vínculos a fichas existentes e 14 perguntas para conversar com o professor. Não prescrevem treino, não certificam domínio ou graduação, não pontuam XP e não gravam dados. A abertura do roteiro e o retorno à ficha são locais nesta sessão; todo material funciona offline.
+
+### v3.9 — voltar à origem da ficha
+
+Ao abrir técnica/exercício, a saída de volta preserva a área anterior (incluindo o modo Mapa de jogo), filtros, detalhes abertos, rolagem e foco do controle quando ele ainda existe. Se uma edição explícita torna a ficha invisível no filtro, a página recebe foco sem inventar outro alvo. A memória de navegação é somente da sessão e não altera o histórico do navegador, o diário ou qualquer backup.

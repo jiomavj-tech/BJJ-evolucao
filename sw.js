@@ -2,7 +2,7 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v38-repair-45dedcaf5e662844a8c6bd01';
+const BUILD='v39-repair-15dcf35ae680a2117c256ad5';
 const MANIFEST={
   "index.html": "576c2af33a7f97e2dcb17f339d0b5711137acebd6bedea14aa219396e936bacb",
   "privacidade.html": "fccc3e6f1a4d7ebf5d0e2814d05332a61e93e7319952cd3d8163c09258a47a52",
@@ -19,7 +19,7 @@ const MANIFEST={
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
   "styles.css": "53b648fb91bf0bf2ac7d4a48e8ea0a0403c295934796ef89b44a2802a7b4df63",
-  "app.mjs": "a8f7dc7123d0f267c3477ce9a487a277604c4e74657ab77942df3e3652b1480a",
+  "app.mjs": "e76e0210fc79e3269a4f2231b5c999288507a5d39e1af6a307fdafe3a8d10636",
   "reports.mjs": "8e7566f714b20a33186b48dd4fc1b33730f9b6e0bd7291e72a57c8da1b15749b",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
   "evolution.mjs": "c06bdddf427353cac9b73c4e905791436a32b4b7d9b675163d5c2c61aa4445d1",
@@ -27,6 +27,7 @@ const MANIFEST={
   "visuals.mjs": "5f981290f32db897a65bf0cd8e8ec8877922b21cb697e9682417d7c3f0377a5a",
   "techniques.mjs": "e403f0e910c576e068414f4f2b44cce2486af0b9d4ae432fff2d4c7c7ce8b24c",
   "study-paths.mjs": "714baaff0d1359e900caee868e0d94fb1a15795b7608b177e852993a7500c001",
+  "navigation-memory.mjs": "9a0350b7a662663d35b853d4a64e9d85c66e261af7ec826ed99f4e39295a7688",
   "bjj.mjs": "c89cc4a964666efca22ea9e3b7d09a223b12cfecb9f5bc1e476fce5ed158558a",
   "count-coverage.mjs": "7e555d8f913deeb7958eef930ce989845f7ba76875e15ee878e5f40fca27f8de",
   "positions.mjs": "4cdff66e4ecbe939394c190901c2d25f20038c73e8493680505fb0ce526115de",

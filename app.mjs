@@ -18,6 +18,7 @@ import {copySelectedPhoto} from './photo-copy.mjs';
 import {readBackupFile,inspectBackupFile} from './backup-inspection.mjs';
 import {offlinePacketStatus} from './offline-packet.mjs';
 import {STUDY_PATHS,studyPathTechniques} from './study-paths.mjs';
+import {rememberDetailOrigin,restoreDetailOpener} from './navigation-memory.mjs';
 import { COLORS, PERIODS, buckets, stackedBars, legend, dataTable, METRICS } from './charts.mjs';
 import { loadAllMedia, saveFrame, removeFrame, exportMedia, importMedia, validMedia, stageRestore, stagedRestore, settleRestore, inspectLocalMediaFootprint } from './media.mjs';
 import { buildQuick, totalMinutes, estimateSeconds, swapOptions, restFor, eligible, REST_OPTIONS } from './quick.mjs';
@@ -40,7 +41,8 @@ let state=load(),tab='inicio',search='',filter='todos',selectedExercise=null,exe
 // Registros antigos ganham id fixo na primeira abertura, para poder editar e apagar um a um.
 try{const raw=localStorage.getItem(STORAGE_KEY);if(raw&&!restoreLock&&!memoryOnly&&JSON.parse(raw).history?.some(x=>!x.id)){const migrated=JSON.stringify(state);localStorage.setItem(STORAGE_KEY,migrated);lastRaw=migrated;}}catch{}
 let libMode='tecnicas',techQuery='',techCat='todas',techStatusFilter='todos',selectedTech=null,techReturn='exercicios';
-let studyPathsOpen=false,openedStudyPaths=new Set(),studyReturn=null;
+let studyPathsOpen=false,openedStudyPaths=new Set();
+let techniqueOrigin=null,exerciseOrigin=null;
 let diaryDraft={given:[],taken:[],worked:[],partners:[]},activeDraftId=null;
 let diaryQuery='',diaryKind='todos',diaryLimit=12;
 let historyQuery='',historyType='todos',historyFrom='',historyTo='',historyLimit=24,progressMoreOpen=false;
@@ -61,7 +63,7 @@ const clockWarning=r=>r==='oculto'?'Pausado quando a página ficou oculta. Retom
 function alarm(){beep();setTimeout(beep,260);setTimeout(beep,520);try{navigator.vibrate?.([260,120,260,120,260]);}catch{}}
 async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock&&document.visibilityState==='visible'){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener?.('release',()=>{wakeLock=null;});}else if(!on&&wakeLock){await wakeLock.release();wakeLock=null;}}catch{wakeLock=null;}}
 const BACKUP_KEY='bjj_evolucao_ultimo_backup',BACKUP_SUMMARY_KEY='bjj_evolucao_ultimo_backup_resumo';
-const APP_BUILD='3.8 · revisão 28/12/2026';
+const APP_BUILD='3.9 · revisão 28/12/2026';
 function newId(){return crypto.randomUUID?.()||String(Date.now())+Math.random().toString(16).slice(2);}
 function withIds(h){return (h||[]).map(s=>s&&s.id?s:{...s,id:newId()});}
 function currentPlan(){const plan=makePlan(state.profile);const load=weeklyLoad(state.history);if(load.high&&!plan.recovery){plan.days=plan.days.slice(0,2);plan.why+=' Foram registrados vários treinos de BJJ nesta semana: considere reduzir volume e inserir recuperação.';}return plan;}
@@ -76,7 +78,21 @@ function save(){
 }
 function notifySaved(msg){notify(lastSaveError||msg);}
 function notify(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',3900);}
-function go(next){studyReturn=null;if(tab==='diario'&&activeDraftId){activeDraftId=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};}if(next!=='diario'&&next!=='editar'&&editingId){editingId=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};}tab=next;selectedExercise=null;selectedTech=null;render();content.focus?.({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
+
+function detailOrigin(btn){return rememberDetailOrigin(content,btn,{tab,mode:libMode,scroll:window.scrollY});}
+function returnFromDetail(origin,fallback){
+ if(!origin){go(fallback);return;}
+ libMode=origin.mode;go(origin.tab);
+ const target=restoreDetailOpener(content,origin);
+ window.scrollTo({top:origin.scroll,behavior:'instant'});
+ if(!target)return;
+ target.focus({preventScroll:true});
+ const r=target.getBoundingClientRect(),top=(document.querySelector('.topbar')?.getBoundingClientRect().bottom||0)+8,bottom=(document.querySelector('.bottom-nav')?.getBoundingClientRect().top||innerHeight)-8;
+ const middle=r.top+r.height/2;
+ if(middle<top||middle>bottom)target.scrollIntoView({block:'center',behavior:'instant'});
+}
+
+function go(next){techniqueOrigin=null;exerciseOrigin=null;if(tab==='diario'&&activeDraftId){activeDraftId=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};}if(next!=='diario'&&next!=='editar'&&editingId){editingId=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};}tab=next;selectedExercise=null;selectedTech=null;render();content.focus?.({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
 function header(eyebrow,title,subtitle=''){return `<header class="top-section"><div class="eyebrow">${esc(eyebrow)}</div><h1 class="headline">${title}</h1>${subtitle?`<p class="lead">${subtitle}</p>`:''}</header>`;}
 function section(title,body,classes=''){return `<section class="card ${classes}"><h2 class="section-title">${title}</h2>${body}</section>`;}
 function chip(value){return `<span class="chip">${esc(value)}</span>`;}
@@ -915,8 +931,8 @@ content.addEventListener('click',e=>{
  if(action==='shareBackup'){shareBackup();return;}
  if(action==='libMode'){libMode=['exercicios','mapa'].includes(btn.dataset.mode)?btn.dataset.mode:'tecnicas';selectedExercise=null;selectedTech=null;render();return;}
  if(action==='openLib'){libMode='tecnicas';go('exercicios');return;}
- if(action==='techView'){if(!TECH_BY_ID[btn.dataset.id])return;if(!selectedTech){techReturn=tab;if(btn.dataset.studyPath){studyPathsOpen=true;openedStudyPaths=new Set([...document.querySelectorAll('#tech-paths details.study-path[open]')].map(e=>e.dataset.studyPathId));studyReturn={path:btn.dataset.studyPath,id:btn.dataset.id};}else studyReturn=null;}selectedTech=btn.dataset.id;selectedExercise=null;libMode='tecnicas';tab='exercicios';render();window.scrollTo(0,0);return;}
- if(action==='techBack'){const r=techReturn,origin=studyReturn;studyReturn=null;selectedTech=null;techReturn='exercicios';if(r==='exercicios'){render();const source=origin&&[...document.querySelectorAll('#tech-paths button[data-study-path]')].find(e=>e.dataset.studyPath===origin.path&&e.dataset.id===origin.id);if(source){source.focus({preventScroll:true});source.scrollIntoView({block:'center',behavior:'instant'});}else window.scrollTo(0,0);}else go(r);return;}
+ if(action==='techView'){if(!Object.hasOwn(TECH_BY_ID,btn.dataset.id))return;if(!selectedTech){techReturn=tab;techniqueOrigin=detailOrigin(btn);if(btn.dataset.studyPath){studyPathsOpen=true;openedStudyPaths=new Set([...document.querySelectorAll('#tech-paths details.study-path[open]')].map(e=>e.dataset.studyPathId));}}selectedTech=btn.dataset.id;selectedExercise=null;tab='exercicios';render();window.scrollTo(0,0);return;}
+ if(action==='techBack'){const r=techReturn,origin=techniqueOrigin;selectedTech=null;techReturn='exercicios';returnFromDetail(origin,r);return;}
  if(action==='techReviewed'){const id=btn.dataset.id;if(!techniqueReviewQueue(state.techniques,state.history,isoLocalDate()).some(q=>q.technique.id===id))return;const prev=state.techniques[id];state.techniques[id]={...(prev||{}),status:techniqueStatus(state.techniques,id),reviewed:isoLocalDate()};if(!save()){if(prev)state.techniques[id]=prev;else delete state.techniques[id];render();return;}render();document.querySelector('#tech-study > summary')?.focus();notify('Estudo registrado, sem alterar seu domínio ou diário.');return;}
  if(action==='techSetStatus'){const id=btn.dataset.id,st=Number(btn.dataset.status);if(!TECH_BY_ID[id]||![0,1,2,3].includes(st))return;state.techniques[id]={...(state.techniques[id]||{}),status:st,updated:isoLocalDate()};save();render();notifySaved(`${TECH_BY_ID[id].name}: ${TECH_STATUS[st]}.`);return;}
  if(action==='techFocus'){const id=btn.dataset.id;if(!TECH_BY_ID[id])return;const cur=state.techniques[id]||{status:0};if(!cur.focus&&techniqueSummary(state.techniques).focus.length>=5){notify('Máximo de 5 técnicas em foco. Tire uma antes.');return;}state.techniques[id]={...cur,status:techniqueStatus(state.techniques,id),focus:!cur.focus};if(!state.techniques[id].focus)delete state.techniques[id].focus;save();render();return;}
@@ -952,8 +968,8 @@ content.addEventListener('click',e=>{
   if(ix>0&&confirm('Voltar uma etapa desta trilha? Os treinos já registrados continuarão salvos.')){state.skills[track.id]=ix-1;save();render();}return;
  }
 
- if(action==='exercise'){exerciseReturn=tab;selectedExercise=btn.dataset.id;tab='exercicios';render();window.scrollTo(0,0);return;}
- if(action==='backExercise'){selectedExercise=null;go(exerciseReturn);return;}
+ if(action==='exercise'){if(!Object.hasOwn(BY_ID,btn.dataset.id))return;if(!selectedExercise){exerciseReturn=tab;exerciseOrigin=detailOrigin(btn);}selectedExercise=btn.dataset.id;tab='exercicios';render();window.scrollTo(0,0);return;}
+ if(action==='backExercise'){const origin=exerciseOrigin;selectedExercise=null;returnFromDetail(origin,exerciseReturn);return;}
  if(action==='startWorkout'){const idx=Number(btn.dataset.index),day=currentPlan().days[idx];if(!day)return;state.workout={index:idx,day:{title:day.title,ids:day.items.map(e=>e.id)},startedAt:Date.now(),resumeAt:Date.now(),elapsedMs:0,paused:false,restUntil:0,completed:{}};ensureWorkoutRuntime(true);save();render();window.scrollTo(0,0);return;}
  if(action==='leaveWorkout'){keepAwake(false);go('inicio');return;}
  if(action==='cancelWorkout'){if(confirm('Descartar este treino sem salvá-lo?')){state.workout=null;keepAwake(false);save();render();}return;}
