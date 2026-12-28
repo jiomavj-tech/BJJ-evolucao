@@ -14,7 +14,7 @@ const checkpoint=(await read(p)).clock.elapsedMs;await p.clock.setSystemTime(new
 await p.locator('#seconds').fill('0');await p.locator('#resolve').click();assert.equal((await read(p)).clock.elapsedMs,checkpoint);
 const ax=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.equal(ax.violations.length,0);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
 await p.locator('#series').fill('1');await p.locator('#finish').click();assert.equal((await read(p)).result,null);
-const q=await c.newPage();await q.goto(url);await q.locator('#resume').click();await q.clock.install({time:new Date('2026-12-28T02:00:00Z')});await q.locator('#pause').click();
+const q=await c.newPage();await q.clock.install({time:new Date(await p.evaluate(()=>Date.now()))});await q.goto(url);await q.locator('#resume').click();await q.clock.fastForward(2000);await q.locator('#pause').click();
 await p.locator('#conflict').waitFor();const committed=await read(q);assert.equal(committed.result,null);assert.ok(await p.locator('#finish').isHidden());
 await q.locator('#series').fill('1');await q.locator('#confirm').check();await q.locator('#finish').click();assert.ok((await read(q)).result);assert.equal(await q.evaluate(k=>localStorage.getItem(k),REAL),original);assert.equal(await q.evaluate(k=>localStorage.getItem(k),BACK),backup);
 console.log('TIMER-DEMO: '+JSON.stringify({pauseKnown:known,reloadKnown:checkpoint,discrepancy:true,offline:true,manualZero:true,staleTabBlocked:true,explicitFinish:true,appStateAndBackupUntouched:true,axe:0}));await c.close();
