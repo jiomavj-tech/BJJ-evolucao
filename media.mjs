@@ -74,12 +74,18 @@ async function fromDataUrl(u) { return (await fetch(u)).blob(); }
 /** Para o backup: { chave: [dataURL|null, dataURL|null] }. */
 export async function exportMedia() {
   const out = {};
-  const all = await tx('readonly', st => st.getAll());
-  const keys = await tx('readonly', st => st.getAllKeys());
-  for (let i = 0; i < (keys || []).length; i++) {
-    if (!validKey(keys[i])) continue;
-    out[keys[i]] = await Promise.all((all[i].frames || []).map(b => b ? toDataUrl(b) : null));
+  const d = await db();
+  const records = await new Promise((resolve, reject) => {
+    const t = d.transaction(STORE, 'readonly'), st = t.objectStore(STORE);
+    const values = st.getAll(), keys = st.getAllKeys();
+    t.oncomplete = () => resolve(keys.result.map((k, i) => [k, values.result[i]]));
+    t.onerror = t.onabort = () => reject(t.error || new Error('Falha na leitura das fotos'));
+  });
+  for (const [key, value] of records) {
+    if (!validKey(key) || !Array.isArray(value?.frames)) throw new Error('Registro de foto inválido');
+    out[key] = await Promise.all(value.frames.map(b => b ? toDataUrl(b) : null));
   }
+  if (!validMedia(out)) throw new Error('Backup de fotos inválido');
   return out;
 }
 
