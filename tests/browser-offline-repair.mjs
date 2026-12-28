@@ -92,7 +92,7 @@ try{
  await cold.evaluate(async({name,url})=>{const cache=await caches.open(name);await cache.put(url+'index.html',new Response('CORRUPT CACHE AGAIN'));},{name:good,url});
  const orphan=prefix(BUILD)+'orphan-unmarked';await cold.evaluate(async k=>{const cache=await caches.open(k);await cache.put('/orphan-fixture',new Response('unmarked'));},orphan);
  await cold.goto(url);await openDiary(cold);
- const oldGenerations=await generations(cold,BUILD);assert.equal(oldGenerations.length,3);assert.ok(oldGenerations.includes(orphan),'staging sem marcador não é apagado nem servido');assert.ok(oldGenerations.includes(good),'corrupção com todas chaves permanece para evitar limpeza ambígua');
+ const oldGenerations=await generations(cold,BUILD);assert.equal(oldGenerations.length,3);const provedOld=oldGenerations.find(k=>k!==orphan&&k!==good);assert.ok(provedOld);assert.ok(oldGenerations.includes(orphan),'staging sem marcador não é apagado nem servido');assert.ok(oldGenerations.includes(good),'corrupção com todas chaves permanece para evitar limpeza ambígua');
  // Genuine next build cannot install with missing asset. Existing valid old generation is untouched/offline available.
  const oldIndex=await readFile(pwa+'/index.html','utf8'),nextIndex=oldIndex.replace('</head>','<meta name="repair-proof-release" content="next"></head>');
  await writeFile(pwa+'/index.html',nextIndex);const next=await generateWorker(pwa),NEXT=next.build;assert.notEqual(NEXT,BUILD);assert.equal(next.manifest['index.html'],digest(nextIndex));
@@ -113,6 +113,18 @@ try{
  await c.setOffline(true);await final.goto(url+'?confirmar=1');assert.equal(await final.locator('meta[name="repair-proof-release"]').count(),1);
  assert.equal(await final.evaluate(k=>localStorage.getItem(k),STATE),raw);assert.deepEqual(await media(final),photos);
  assert.equal(await final.evaluate(async()=>await (await (await caches.open('other-pwa-sentinel')).match('/other-sentinel')).text()),'preserved');
- console.log('OFFLINE-REPAIR: '+JSON.stringify({manifestFiles:Object.keys(manifest).length,priorPurge:true,warmBackup:true,coldFallback:true,reproducibleBuild:true,quotaBeforeMarker:true,interruptedBeforeMarker:true,selectivePrune:true,invalidNetworkRejected:true,concurrentRepairGenerations:repaired.length,missingAndCorruptRepaired:true,failedNewInstallRetainsOld:true,newVersionWaiting:true,newVersionOffline:true,otherCachePreserved:true,metadataHash:digest(raw),photoHash}));
+ // Ativar terceiro conjunto: manter uma predecessora verificada; retirar apenas geração anterior integral comprovada.
+ const oldUnmarked='bjj-evolucao-static-v16';await final.evaluate(async k=>{const cache=await caches.open(k);await cache.put('/unmarked-legacy',new Response('preservar'));},oldUnmarked);
+ await c.setOffline(false);await writeFile(pwa+'/index.html',oldIndex.replace('</head>','<meta name="repair-proof-release" content="third"></head>'));
+ const third=await generateWorker(pwa),THIRD=third.build;assert.notEqual(THIRD,NEXT);await writeFile(pwa+'/sw.js',third.source);
+ await final.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});
+ await wait(()=>final.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting),'terceira geração em espera');
+ await final.close();await new Promise(r=>setTimeout(r,1500));const newest=await c.newPage();await newest.goto(url);await wait(()=>newest.evaluate(async()=>!!navigator.serviceWorker.controller&&!(await navigator.serviceWorker.getRegistration()).waiting),'terceira ativa');await newest.reload();
+ assert.equal(await newest.locator('meta[name="repair-proof-release"]').getAttribute('content'),'third');
+ await wait(async()=>!(await newest.evaluate(k=>caches.has(k),provedOld)),'poda apenas da antiga comprovada');
+ const keys=await newest.evaluate(()=>caches.keys());assert.ok(keys.includes(orphan)&&keys.includes(good)&&keys.includes(oldUnmarked)&&keys.includes('other-pwa-sentinel'));
+ assert.equal((await generations(newest,NEXT)).length,1);assert.equal((await generations(newest,THIRD)).length,1);
+ await c.setOffline(true);await newest.goto(url+'?confirmar=1');assert.equal(await newest.locator('meta[name="repair-proof-release"]').getAttribute('content'),'third');assert.equal(await newest.evaluate(k=>localStorage.getItem(k),STATE),raw);assert.deepEqual(await media(newest),photos);
+ console.log('OFFLINE-REPAIR: '+JSON.stringify({manifestFiles:Object.keys(manifest).length,priorPurge:true,warmBackup:true,coldFallback:true,reproducibleBuild:true,quotaBeforeMarker:true,interruptedBeforeMarker:true,selectivePrune:true,invalidNetworkRejected:true,concurrentRepairGenerations:repaired.length,missingAndCorruptRepaired:true,failedNewInstallRetainsOld:true,newVersionWaiting:true,newVersionOffline:true,otherCachePreserved:true,historicalRetention:true,olderCorruptAndUnmarkedPreserved:true,metadataHash:digest(raw),photoHash}));
  await c.close();
 }finally{await browser.close();await rm(root,{recursive:true,force:true});}
