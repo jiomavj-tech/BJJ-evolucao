@@ -1,8 +1,17 @@
-# BJJ Evolução — v1.0 (PWA)
+# BJJ Evolução — v1.2 (PWA)
 
 Aplicativo gratuito para acompanhar a evolução no jiu-jitsu: técnicas, faixa, diário de treino e preparação física (calistenia e musculação). Funciona no celular Android pelo GitHub Pages, sem login: os dados ficam no aparelho. Código sob licença MIT.
 
 App publicado: https://jiomavj-tech.github.io/BJJ-evolucao/
+
+## Revisão v1.2 — 28/12/2026 (candidata até publicação)
+
+- Diário BJJ: busca sem acentos (data, tema, técnica, parceiro e anotações), tipo de aula e paginação. Preserva o formulário enquanto filtra.
+- Plano: confira pendências de todo o plano, inclusive as anteriores a 14 dias; alerta antes de arquivar sem confirmar.
+- Backups completos: falha de leitura de uma foto não gera backup parcial; contagem de treinos e quadros de fotos, limite compatível com restauração e identificação da versão. O JSON é privado, não criptografado. Conclua o treino ativo antes de exportar.
+- Restauração de fotos: conversão prévia e troca em uma transação IndexedDB; concorrência de quadros tratada. Backups antigos sem fotos preservam fotos locais. Se histórico foi restaurado mas mídia falhou, o app avisa explicitamente; não há garantia de atomicidade entre localStorage e IndexedDB.
+- PWA: cache exclusivo BJJ com conjunto coerente de arquivos; atualizações aguardam fechar todas as abas após salvar; não apagam cache de outros apps.
+- Testes unitários e navegador Chromium real: 360/390/1280 px, carga offline, fotos sintéticas, importação/exportação, busca e plano. Não representam teste em Android físico.
 
 ## O que há na v1.0
 
@@ -65,7 +74,7 @@ Referências e licenças dos projetos consultados: [REFERENCIAS.md](REFERENCIAS.
 
 ## Instruções para atualizar a versão instalada
 
-1. **Crie um backup JSON em Ajustes** antes de enviar arquivos novos.
+1. **Crie um backup JSON em Ajustes** antes de enviar arquivos novos. Conclua qualquer treino em andamento, confirme se o arquivo existe em Downloads e guarde uma cópia privada. Se houver fotos no app, confira que o arquivo contém o campo `media` com as fotos esperadas; backups anteriores não exibiam a contagem. Não restaure nem limpe dados no app principal para verificar.
 2. Envie os arquivos do ZIP de atualização para a **raiz** do repositório `jiomavj-tech/BJJ-evolucao`, preservando a pasta `assets` e sem enviar o ZIP fechado.
 3. Confirme o commit e verifique o resultado do GitHub Pages.
 4. Abra `https://jiomavj-tech.github.io/BJJ-evolucao/` com internet e feche/abra a PWA pelo ícone na tela inicial. Se a versão antiga continuar no cache, abra novamente com internet.

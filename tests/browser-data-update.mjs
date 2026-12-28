@@ -30,6 +30,8 @@ try {
  assert.match(backup.media['ex:flexao'][0],/^data:image\/jpeg;base64,/);
  assert.match(backup.media['ex:flexao'][1],/^data:image\/jpeg;base64,/);
  assert.ok(await page.evaluate(()=>localStorage.getItem('bjj_evolucao_ultimo_backup')));
+ const summary=await page.evaluate(()=>JSON.parse(localStorage.getItem('bjj_evolucao_ultimo_backup_resumo')));
+ assert.deepEqual([summary.treinos,summary.fotos],[1,2]);
  // Um backup antigo sem campo media não remove as fotos atuais.
  const {media,...oldBackup}=backup;
  await page.locator('#file-import').setInputFiles({name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(oldBackup))});
