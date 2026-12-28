@@ -36,13 +36,14 @@ let reportMonth=isoLocalDate().slice(0,7);
 let editingId=null,editReturn='evolucao';
 let userMedia={},mediaReady=false,mapPos='guarda_fechada';
 let planDraft=null,confirmKey=null,missKey=null,pendingLimit=6,chartPeriod='12s',chartSel={},chartDetailPage=0;
+const PUBLIC_APP_URL='https://jiomavj-tech.github.io/BJJ-evolucao/';
 const APP_URL=globalThis.location?location.origin+location.pathname.replace(/index\.html$/,''):'https://jiomavj-tech.github.io/BJJ-evolucao/';
 let quickDraft=null,quickVariant=0,timerMode='bjj',wakeLock=null;
 let calTimer={rest:60,until:0,sets:0,alerted:true};
 function alarm(){beep();setTimeout(beep,260);setTimeout(beep,520);try{navigator.vibrate?.([260,120,260,120,260]);}catch{}}
 async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock&&document.visibilityState==='visible'){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener?.('release',()=>{wakeLock=null;});}else if(!on&&wakeLock){await wakeLock.release();wakeLock=null;}}catch{wakeLock=null;}}
 const BACKUP_KEY='bjj_evolucao_ultimo_backup',BACKUP_SUMMARY_KEY='bjj_evolucao_ultimo_backup_resumo';
-const APP_BUILD='1.8 · revisão 28/12/2026';
+const APP_BUILD='1.9 · revisão 28/12/2026';
 function newId(){return crypto.randomUUID?.()||String(Date.now())+Math.random().toString(16).slice(2);}
 function withIds(h){return (h||[]).map(s=>s&&s.id?s:{...s,id:newId()});}
 function currentPlan(){const plan=makePlan(state.profile);const load=weeklyLoad(state.history);if(load.high&&!plan.recovery){plan.days=plan.days.slice(0,2);plan.why+=' Foram registrados vários treinos de BJJ nesta semana: considere reduzir volume e inserir recuperação.';}return plan;}
@@ -81,6 +82,12 @@ function recent(days){const now=new Date(),since=new Date(now);since.setDate(sin
 function currentTip(){if(state.profile.readiness<=1)return 'Energia muito baixa: priorize repouso; evite treinos intensos.';if(state.profile.readiness===2)return 'Energia reduzida: mobilidade opcional e recuperação; evite treinos pesados.';return 'Treine com controle: deixe dias de recuperação entre sessões intensas.';}
 function latestHistory(limit=6,actions=false,records=state.history){return [...records].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,limit).map(s=>`<div class="history-item"><div class="history-symbol">${s.type==='bjj'?'🥋':'◆'}</div><div class="meta"><h4>${s.type==='bjj'?'Jiu-jitsu':'Preparação física'} · ${esc(s.title||'Treino')}${s.kind&&SESSION_KINDS[s.kind]?' · '+esc(SESSION_KINDS[s.kind]):''}</h4><p>${fmtDate(s.date)}${s.date>isoLocalDate()?' · Data futura (fora dos indicadores)':''} · ${Number(s.duration)||0} min ${s.type==='bjj'?`· ${Number(s.rounds)||0} rolas${s.given?.length||s.taken?.length?` · ✓${s.given?.length||0} ✗${s.taken?.length||0} finalizações`:''}`:''} · esforço ${esc(s.rpe||'—')}/10</p>${s.note?`<div class="small muted">${esc(s.note).slice(0,240)}</div>`:''}${actions?`<div class="row" style="gap:14px;margin-top:6px"><button class="linklike" data-action="editSession" data-id="${esc(s.id)}">Editar</button><button class="linklike danger-link" data-action="deleteSession" data-id="${esc(s.id)}">Apagar</button></div>`:''}</div></div>`).join('')||'<div class="empty">Nenhum treino registrado ainda.</div>';}
 
+function publicShareCard(){return `<section class="card public-share" aria-label="Compartilhar o aplicativo"><div class="row wrap"><button class="btn secondary small-btn" data-action="sharePublicApp"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 10.5 15.5 6.5m-7 7 7 4"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/></svg> Compartilhar aplicativo</button><span class="tiny muted">Envia apenas o link público, não seus treinos.</span></div><div class="field" id="public-share-link" hidden><label for="public-share-url">Copie o link público</label><input id="public-share-url" type="url" readonly value="${PUBLIC_APP_URL}"></div></section>`;}
+async function sharePublicApp(){
+ if(typeof navigator.share==='function'){try{await navigator.share({title:'BJJ Evolução',url:PUBLIC_APP_URL});notify('Link entregue ao compartilhamento do aparelho.');return;}catch(e){if(e?.name==='AbortError'){notify('Compartilhamento cancelado.');return;}}}
+ try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(PUBLIC_APP_URL);notify('Link público copiado.');return;}catch{}
+ const box=document.getElementById('public-share-link'),input=document.getElementById('public-share-url');if(box&&input){box.hidden=false;input.focus();input.select();notify('Copie o link público selecionado.');}
+}
 function renderHome(){
  const week=recent(7),bjj=week.filter(s=>s.type==='bjj'),phys=week.filter(s=>s.type==='fisico');
  const pname=state.profile.name.trim().split(' ')[0]||'atleta';
@@ -92,7 +99,7 @@ function renderHome(){
   ${backupNote()}${injuryHome()}
   <div class="span-6">${beltCard()}</div><div class="span-6">${focusCard()}</div>
   <div class="span-12"><section class="card"><div class="eyebrow">Últimos 7 dias</div><div class="week-row"><div><div class="kpi">${bjj.length}</div><div class="kpi-label">Treinos de BJJ</div></div><div><div class="kpi">${phys.length}</div><div class="kpi-label">Sessões físicas</div></div><div><div class="kpi">${week.reduce((sum,s)=>sum+Number(s.duration||0),0)}</div><div class="kpi-label">Minutos</div></div></div>${load.high?`<div class="note warn" style="margin-top:12px">Carga alta: ${load.bjj} treinos de BJJ, ${load.minutes} minutos, ${load.hard} intensos (esforço 8 a 10). Faça no máximo duas sessões físicas nesta semana.</div>`:''}<div class="divider"></div>${latestHistory(3)}<button class="btn ghost small-btn" data-action="navigate" data-to="evolucao" style="margin-top:12px">Ver evolução completa →</button></section></div>
- </div><p class="small muted" style="margin-top:18px">Atenção: fadiga incomum, dor intensa, falta de ar ou tontura exigem interromper o exercício e avaliar a situação. O aplicativo não substitui avaliação profissional.</p>`;
+ </div><p class="small muted" style="margin-top:18px">Atenção: fadiga incomum, dor intensa, falta de ar ou tontura exigem interromper o exercício e avaliar a situação. O aplicativo não substitui avaliação profissional.</p>${publicShareCard()}`;
 }
 
 function renderPlan(){
@@ -517,7 +524,7 @@ content.addEventListener('change',e=>{
  if(e.target.id==='report-month'){if(validMonth(e.target.value)){reportMonth=e.target.value;document.getElementById('report-preview').innerHTML=monthlyPreview();}else{notify('Escolha um mês válido.');e.target.value=reportMonth;}return;}
  if(['history-type','history-from','history-to'].includes(e.target.id)){if(e.target.id==='history-type')historyType=e.target.value;else if(e.target.id==='history-from')historyFrom=e.target.value;else historyTo=e.target.value;historyLimit=24;refreshFullHistory();return;}
  if(e.target.id==='diary-kind'){diaryKind=e.target.value;diaryLimit=12;refreshDiaryHistory();return;}
- if(e.target.dataset?.mediaKey&&e.target.files?.[0]){if(!canEditPhoto())return;const k=e.target.dataset.mediaKey,i=Number(e.target.dataset.frame),f=e.target.files[0];if(!/^image\//.test(f.type)){notify('Escolha uma imagem.');return;}notify('Salvando foto…');saveFrame(k,i,f,isoLocalDate()).then(refreshMedia).then(()=>notify('Foto salva neste celular. Lembre de fazer backup.')).catch(()=>notify('Não foi possível salvar a foto. Tente outra imagem.'));return;}
+ if(e.target.dataset?.mediaKey&&e.target.files?.[0]){if(!canEditPhoto())return;const k=e.target.dataset.mediaKey,i=Number(e.target.dataset.frame),f=e.target.files[0];if(!/^image\//.test(f.type)){notify('Escolha uma imagem.');return;}notify('Salvando foto…');saveFrame(k,i,f,isoLocalDate()).then(refreshMedia).then(()=>notify('Foto salva neste celular. Lembre de fazer backup.')).catch(()=>notify('Foto não salva. Verifique espaço; se estiver em aba privada, tente fora dela. Não limpe dados.'));return;}
  if(e.target.id==='tech-cat'||e.target.id==='tech-status'){if(e.target.id==='tech-cat')techCat=e.target.value;else techStatusFilter=e.target.value;const l=document.getElementById('tech-list');if(l)l.innerHTML=renderTechList();}
  if(e.target.id==='filter-ex'){filter=e.target.value;document.getElementById('catalog-list').innerHTML=renderCatalogList();}
  if(e.target.id==='readiness'){state.profile.readiness=Number(e.target.value);save();render();}
@@ -590,6 +597,7 @@ function csvCell(x){return '"'+String(x??'').replace(/^[\s]*[=+@-]/,'\'$&').repl
 content.addEventListener('click',e=>{
  const btn=e.target.closest('[data-action]');if(!btn)return;const action=btn.dataset.action;
  if(action==='retryRestore'){recoverRestore();return;}if(action==='cancelConflictedRestore'){cancelConflictedRestore();return;}if(restoreLock)return;
+ if(action==='sharePublicApp'){sharePublicApp();return;}
  if(action==='loadExternalImages'){const gallery=btn.parentElement.querySelector('[data-external-gallery]');if(!gallery)return;for(const img of gallery.querySelectorAll('img[data-external-src]')){const url=img.dataset.externalSrc;if(url.startsWith('https://exercise-dataset.com/images/flat/'))img.src=url;}gallery.hidden=false;btn.textContent='Ilustrações solicitadas';btn.disabled=true;return;}
  if(action==='diaryMore'){diaryLimit+=12;refreshDiaryHistory();return;}
  if(action==='pendingMore'){pendingLimit+=6;render();return;}

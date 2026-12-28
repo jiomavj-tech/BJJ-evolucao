@@ -38,6 +38,8 @@ jobs:
           node tests/browser-offline-repair.mjs
           node tests/browser-metrics-experiment.mjs
           node tests/browser-month-comparison.mjs
+          MIGRATION_BASE=0006f74945173af1206d6098cb09c5bc3a14b578 MIGRATION_CACHE=bjj-evolucao-static-v18-repair-19163b2c796ada98ac94f0b3 node tests/browser-migration.mjs
+          node tests/browser-public-share.mjs
           node tests/browser-privacy.mjs
           node tests/browser-flashcards.mjs
           node tests/browser-visuals.mjs
