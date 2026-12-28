@@ -2,21 +2,24 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v31-repair-ea20c87c2a8c9da10e61ba37';
+const BUILD='v32-repair-2c6115036fe586374a69b7fe';
 const MANIFEST={
   "index.html": "b35e9429f27a537c8ffafef093bb2cc9a7d9ca09fe92b356398e397066768da0",
-  "privacidade.html": "bff459184dd4e08bdc95a5f3ae404fd647265535ddbb47e61b8c6e6648ffd239",
+  "privacidade.html": "883016e00099c3d123c819211d7041957911c1f3e37b25fb4fb721be076d2333",
   "flashcards.html": "e0e89673b056a2dbc9ef2151ff2ff5807985df092f84129477a0301a7c6fe764",
   "flashcards.mjs": "784d162ed7382ff516bbb2f3f4e192bd08aa101e2cb06120b7e3422dae32ad44",
   "flashcards-page.mjs": "b52b345bc9bdab7dc962dbae6242aac3e67d4bbcaccd4fda30d2c946b2a2194f",
   "regras.html": "426b82b696f1d6395f709f9f366339d1df6bbb1fe4005d048726ff4b8bfd5e2c",
   "rules-study.mjs": "b93c7ffe608f1a0dd6ebafa8a322842ad40c072bf183298531464d53431ee405",
   "rules-page.mjs": "7d287a2fade2ac379c98d7159eef430001dc16614f73a1ce652eec1a4675c3af",
+  "demonstracao.html": "40f6cc3d6a9c18b91fcd98cb2252f9f69ae95d3ae63ec13d4834d98a6c1da528",
+  "demo-data.mjs": "9f3b09dd4398c2dc15cd3174a1ecfdd4a8ebd4873b6eee4b638eeabfddc617b5",
+  "demo-page.mjs": "2419fa5cf4cdb2ac30a0c118bfa518bf7abc9ceb4229d266ef4258e7d9cce5d5",
   "timers.mjs": "25c3f5dab80ea5e7376e28713d976b3553f6454f980eb6a6635f05ed7c566780",
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
   "styles.css": "28843fd6a9d671a79ae9a7c76e0d454666f6efae6a72e682c34232068ab9e255",
-  "app.mjs": "a8e2ffd7971789985541627ba00319a91d0b448e5bd71297f11ff5b5e7c96297",
+  "app.mjs": "a476f2650a9b0cea5014d4c1f42e476eaeff185fe073f50b32ee75d98c4483e7",
   "reports.mjs": "8e7566f714b20a33186b48dd4fc1b33730f9b6e0bd7291e72a57c8da1b15749b",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
   "evolution.mjs": "c06bdddf427353cac9b73c4e905791436a32b4b7d9b675163d5c2c61aa4445d1",

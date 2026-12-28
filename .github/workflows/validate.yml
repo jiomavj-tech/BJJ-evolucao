@@ -63,12 +63,14 @@ jobs:
           MIGRATION_BASE=378b649b2a9acc9e3e2fc49588acfc850f80e1a6 MIGRATION_CACHE=bjj-evolucao-static-v28-repair-f1217463b0e41e4714cc9626 node tests/browser-migration.mjs
           MIGRATION_BASE=58654078c78c1ae2d2e7f23633da16ec9bef9ffd MIGRATION_CACHE=bjj-evolucao-static-v29-repair-b09d6d1d927eb488c85e2cfd node tests/browser-migration.mjs
           MIGRATION_BASE=b43b92234b33487d0fbf87628188a39423f997cc MIGRATION_CACHE=bjj-evolucao-static-v30-repair-21fd758af87c954f4dddbcc1 node tests/browser-migration.mjs
+          MIGRATION_BASE=f6ce013b8474c2ac10da5d1fd3d5e2d8ef0c41d0 MIGRATION_CACHE=bjj-evolucao-static-v31-repair-ea20c87c2a8c9da10e61ba37 node tests/browser-migration.mjs
           node tests/browser-workout-clock.mjs
           node tests/browser-timers.mjs
           node tests/browser-public-share.mjs
           node tests/browser-privacy.mjs
           node tests/browser-flashcards.mjs
           node tests/browser-rules-study.mjs
+          node tests/browser-demo.mjs
           node tests/browser-visuals.mjs
       - uses: actions/upload-artifact@v4
         with:
@@ -81,3 +83,9 @@ jobs:
           name: acessibilidade-movel-bjj
           path: a11y-mobile-audit/
           retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bjj-demo-ficticia
+          path: demo-preview/
+          retention-days: 7
