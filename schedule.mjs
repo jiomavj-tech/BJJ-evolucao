@@ -46,6 +46,7 @@ export function statuses(plan, history, now = new Date(), from = plan?.start, to
   for (const s of history || []) if (!linked.has(s.id)) (free[`${s.date}|${s.type}`] ||= []).push(s.id);
   return occs.map(o => {
     const l = log[o.key];
+    if(o.date>iso(now))return {...o,status:'futuro'};
     if (l?.s === 'feito') return { ...o, status: 'feito', sessionId: l.id };
     if (l?.s === 'nao') return { ...o, status: 'nao', reason: l.r };
     const pool = free[`${o.date}|${o.slot.kind}`];
