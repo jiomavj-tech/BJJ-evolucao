@@ -154,7 +154,7 @@ export function validateImport(data) {
      (s.items!==undefined && !validItems(s.items)) ||
      (s.rounds!==undefined && (!Number.isInteger(s.rounds)||s.rounds<0||s.rounds>30)) ||
      (s.rpe!==undefined && (!Number.isInteger(s.rpe)||s.rpe<1||s.rpe>10)) ||
-     (s.type==='bjj' && !validBjjSession(s))
+     !validBjjSession(s)
  )) return false;
  const ids=data.history.map(s=>s.id).filter(Boolean);if(new Set(ids).size!==ids.length)return false;
  return true;

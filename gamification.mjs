@@ -24,11 +24,12 @@ const weekKey=d=>{const x=monday(d);return [x.getFullYear(),String(x.getMonth()+
 const validDay=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&!Number.isNaN(new Date(s+'T12:00:00').valueOf());
 export function gamification(history=[],skills={},goal=2,now=new Date()){
  const sessions=Array.isArray(history)?history.filter(s=>s&&validDay(s.date)&&['bjj','fisico'].includes(s.type)):[];
+ const todayNoon=new Date(now.getFullYear(),now.getMonth(),now.getDate(),12);
  const grouped=new Map(),dates=new Set(),bjjDates=new Set(),weekly=new Map();let xp=0,sets=0,bjj=0,eligibleSessions=0;
  for(const s of sessions){
   const key=s.date+'|'+s.type;const count=grouped.get(key)||0;grouped.set(key,count+1);
   if(count>=2)continue; // evita inflação por múltiplos registros iguais em um dia
-  const date=new Date(s.date+'T12:00:00');if(date>now)continue;
+  const date=new Date(s.date+'T12:00:00');if(date>todayNoon)continue;
   eligibleSessions++;dates.add(s.date);const wk=weekKey(date);weekly.set(wk,(weekly.get(wk)||new Set()).add(s.date));
   if(s.type==='bjj'){bjj++;bjjDates.add(s.date);xp+=20;}
   else{
