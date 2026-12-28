@@ -33,6 +33,8 @@ jobs:
           node tests/browser-invalid.mjs
           node tests/browser-migration.mjs
           MIGRATION_BASE=3f44cfc21b7acfdbd13ea8ea6cbe7b793b2fe09f MIGRATION_CACHE=bjj-evolucao-static-v12 node tests/browser-migration.mjs
+          MIGRATION_BASE=165900eb5f0b0d90a69ea207345c164412a0dac9 MIGRATION_CACHE=bjj-evolucao-static-v13 node tests/browser-migration.mjs
+          node tests/browser-privacy.mjs
           node tests/browser-visuals.mjs
       - uses: actions/upload-artifact@v4
         with:
