@@ -129,3 +129,9 @@ fieldset.plain{border:0;padding:0;margin:0;min-width:0}fieldset.plain legend{fon
 .history-detail summary{min-height:44px;display:list-item;align-content:center;cursor:pointer;color:var(--muted);overflow-wrap:anywhere}
 .history-detail .stack{gap:6px;padding:4px 0 8px;min-width:0}
 .history-exercises{padding-left:20px;margin:0;overflow-wrap:anywhere}
+
+/* Optional-count fields: reflow naturally at enlarged text, no clipping or hidden horizontal scroll. */
+#bjj-form,#bjj-form .form-grid,#bjj-form .field{min-width:0;max-width:100%}
+#bjj-form .field label{max-width:100%;overflow-wrap:anywhere}
+#bjj-form .field input,#bjj-form .field select,#bjj-form .field textarea{min-width:0;max-width:100%;width:100%}
+@media(max-width:720px){#bjj-form .form-grid.three{grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}}

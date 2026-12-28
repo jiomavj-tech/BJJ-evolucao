@@ -44,6 +44,7 @@ jobs:
           MIGRATION_BASE=aea1fb12ef8f0ec75e83f2c5b9406f4908a0bfee MIGRATION_CACHE=bjj-evolucao-static-v17-repair-0d98f4154449561435aa8bf3 node tests/browser-migration.mjs
           node tests/browser-offline-repair.mjs
           node tests/browser-metrics-experiment.mjs
+          node tests/browser-optional-measures.mjs
           node tests/browser-month-comparison.mjs
           MIGRATION_BASE=0006f74945173af1206d6098cb09c5bc3a14b578 MIGRATION_CACHE=bjj-evolucao-static-v18-repair-19163b2c796ada98ac94f0b3 node tests/browser-migration.mjs
           MIGRATION_BASE=67882bfe8024f252f3299deda9860e622025d1b2 MIGRATION_CACHE=bjj-evolucao-static-v19-repair-e1f5a7520d4a6445df0a9bff node tests/browser-migration.mjs
@@ -59,6 +60,7 @@ jobs:
           MIGRATION_BASE=4f04908879e7beae70cea700be33ecf26e87a83e MIGRATION_CACHE=bjj-evolucao-static-v26-repair-2d0226c2a987981f71c907ee node tests/browser-migration.mjs
           MIGRATION_BASE=4a2d3a71c89dd349f315d8ece23c47c795718eb2 MIGRATION_CACHE=bjj-evolucao-static-v27-repair-085bfaf5c578dcdfb4d6ea3d node tests/browser-migration.mjs
           MIGRATION_BASE=378b649b2a9acc9e3e2fc49588acfc850f80e1a6 MIGRATION_CACHE=bjj-evolucao-static-v28-repair-f1217463b0e41e4714cc9626 node tests/browser-migration.mjs
+          MIGRATION_BASE=58654078c78c1ae2d2e7f23633da16ec9bef9ffd MIGRATION_CACHE=bjj-evolucao-static-v29-repair-b09d6d1d927eb488c85e2cfd node tests/browser-migration.mjs
           node tests/browser-workout-clock.mjs
           node tests/browser-timers.mjs
           node tests/browser-public-share.mjs

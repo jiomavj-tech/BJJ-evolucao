@@ -1,3 +1,4 @@
+import {countCoverage,formatCoverageCount} from './count-coverage.mjs';
 /** Gráficos da Evolução: agrupamento por semana ou mês e barras empilhadas em SVG.
  * Paleta categórica validada (modo escuro, fundo #14211d): azul, laranja, verde-água, amarelo. */
 
@@ -31,13 +32,14 @@ export const METRICS = {
   fisico: { label: 'Treino físico', value: k => k.sessions.filter(s => s.type === 'fisico').length },
   minBjj: { label: 'Jiu-jitsu', value: k => sum(k.sessions.filter(s => s.type === 'bjj'), s => s.duration) },
   minFis: { label: 'Treino físico', value: k => sum(k.sessions.filter(s => s.type === 'fisico'), s => s.duration) },
-  given: { label: 'Finalizações', value: k => sum(k.sessions, s => s.given?.length) },
-  sweeps: { label: 'Raspagens', value: k => sum(k.sessions, s => s.sweeps) },
-  passes: { label: 'Passagens', value: k => sum(k.sessions, s => s.passes) },
-  takedowns: { label: 'Quedas', value: k => sum(k.sessions, s => s.takedowns) },
-  taken: { label: 'Finalizações sofridas', value: k => sum(k.sessions, s => s.taken?.length) }
+  given: { label: 'Finalizações anotadas', value: k => sum(k.sessions.filter(s=>s.type==='bjj'), s => s.given?.length) },
+  sweeps: { label: 'Raspagens', coverage: k=>countCoverage(k.sessions,'sweeps'), value: k=>countCoverage(k.sessions,'sweeps').total??0 },
+  passes: { label: 'Passagens', coverage: k=>countCoverage(k.sessions,'passes'), value: k=>countCoverage(k.sessions,'passes').total??0 },
+  takedowns: { label: 'Quedas', coverage: k=>countCoverage(k.sessions,'takedowns'), value: k=>countCoverage(k.sessions,'takedowns').total??0 },
+  taken: { label: 'Finalizações sofridas anotadas', value: k => sum(k.sessions.filter(s=>s.type==='bjj'), s => s.taken?.length) }
 };
 
+export const metricDisplay=(metric,k,unit='')=>METRICS[metric].coverage?formatCoverageCount(METRICS[metric].coverage(k)):METRICS[metric].value(k)+unit;
 function niceMax(v) { if (v <= 4) return 4; const p = 10 ** Math.floor(Math.log10(v)); const m = v / p; return (m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
 
 /** Barras empilhadas. series: [{metric, color}]. Toque/clique na barra → data-action="chartPick". */
@@ -58,7 +60,7 @@ export function stackedBars({ id, data, series, selected = -1, unit = '' }) {
         ? `<path d="M${x} ${yb} V${yy + r} Q${x} ${yy} ${x + r} ${yy} H${x + bw - r} Q${x + bw} ${yy} ${x + bw} ${yy + r} V${yb} Z" fill="${p.color}"/>`
         : `<rect x="${x}" y="${yy}" width="${bw}" height="${h}" fill="${p.color}"/>`;
     });
-    const tip = `${k.long}: ` + series.map(s => `${METRICS[s.metric].label} ${METRICS[s.metric].value(k)}${unit}`).join(', ');
+    const tip = `${k.long}: ` + series.map(s => `${METRICS[s.metric].label} ${metricDisplay(s.metric,k,unit)}`).join(', ');
     if (i === selected) g += `<rect x="${L + slot * i + 1}" y="${T - 4}" width="${slot - 2}" height="${H - T - B + 8}" rx="6" class="sel"/>`;
     g += `<text x="${L + slot * i + slot / 2}" y="${H - 8}" class="axis ${i === selected ? 'on' : ''}" text-anchor="middle">${n > 8 && i % 2 && i !== n - 1 ? '' : k.label}</text>`;
     g += `<rect x="${L + slot * i}" y="0" width="${slot}" height="${H}" fill="transparent" class="hit" data-action="chartPick" data-chart="${id}" data-index="${i}" role="button" tabindex="0" aria-label="${tip}"><title>${tip}</title></rect>`;
@@ -72,5 +74,5 @@ export function legend(series) {
 
 /** Tabela com os mesmos números do gráfico (acessibilidade e conferência). */
 export function dataTable(data, series, unit = '') {
-  return `<table class="mini-table"><thead><tr><th>Período</th>${series.map(s => `<th>${METRICS[s.metric].label}</th>`).join('')}</tr></thead><tbody>${data.map(k => `<tr><td>${k.label}</td>${series.map(s => `<td>${METRICS[s.metric].value(k)}${unit}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<table class="mini-table"><thead><tr><th>Período</th>${series.map(s => `<th>${METRICS[s.metric].label}</th>`).join('')}</tr></thead><tbody>${data.map(k => `<tr><td>${k.label}</td>${series.map(s => `<td>${metricDisplay(s.metric,k,unit)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
