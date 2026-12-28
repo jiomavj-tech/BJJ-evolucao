@@ -1,8 +1,14 @@
-# BJJ Evolução — v1.5 (PWA)
+# BJJ Evolução — v1.6 (PWA)
 
 Aplicativo gratuito para acompanhar a evolução no jiu-jitsu: técnicas, faixa, diário de treino e preparação física (calistenia e musculação). Funciona no celular Android pelo GitHub Pages, sem login: os dados ficam no aparelho. Código sob licença MIT.
 
 App publicado: https://jiomavj-tech.github.io/BJJ-evolucao/
+
+## Revisão v1.6 — 28/12/2026
+
+- Diário: usuário distingue finalizações registradas integralmente (inclusive zero), parciais e registros antigos sem cobertura informada. Médias por rola usam somente amostras completas e rolas informadas; totais de fatos anotados não são descartados. Campo opcional mantém esquema 1 e edição de registro antigo sem seleção preserva ausência.
+- Registros futuros importados permanecem no histórico, identificados, sem contar nos indicadores de ações realizadas até hoje. Faixa sem data não inventa tempo ou contagem desde graduação; perfil declarado permanece separado.
+- A versão anterior pode não preservar a nova marcação se voltar a editar, por isso mantenha backup antes de regressão. Dados anteriores não são recategorizados automaticamente; teste de migração e importação é sintético.
 
 ## Revisão v1.5 — 28/12/2026
 
