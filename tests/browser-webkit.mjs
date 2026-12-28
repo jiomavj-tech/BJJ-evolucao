@@ -26,10 +26,12 @@ try{
  const raw=await p.evaluate(()=>localStorage.getItem('calistenia_bjj_v1'));
  await c.setOffline(true);await p.goto(url+'?confirmar=1');await p.waitForFunction(()=>document.querySelector('#content')?.innerText.includes('Sua faixa'));
  assert.equal(await p.evaluate(()=>localStorage.getItem('calistenia_bjj_v1')),raw);assert.deepEqual(await p.evaluate(async()=>await (await import('/media.mjs')).exportMedia()),media);
+ await p.locator('[data-tab="diario"]').click();await p.locator('#bjj-note').fill('Rascunho sintético WebKit');await p.locator('[data-action="saveLocalDraft"]').click();await p.waitForFunction(()=>document.querySelector('#toast')?.innerText.includes('Rascunho guardado'));
+ await p.locator('[data-tab="inicio"]').click();await p.reload();await p.waitForFunction(()=>document.querySelector('#content')?.innerText.includes('Sua faixa'));await p.locator('[data-tab="diario"]').click();await p.locator('[data-action="resumeLocalDraft"]').click();await p.waitForFunction(()=>document.getElementById('bjj-note')?.value==='Rascunho sintético WebKit');assert.equal(await p.evaluate(()=>localStorage.getItem('calistenia_bjj_v1')),raw);await p.locator('[data-action="discardLocalDraft"]').click();await p.waitForFunction(()=>!localStorage.getItem('bjj_evolucao_rascunho_diario_v1'));
  await p.locator('[data-tab="exercicios"]').click();await p.getByRole('link',{name:/Cartões de vocabulário/}).click();await p.getByRole('heading',{name:'Cartões de vocabulário'}).waitFor();await p.waitForFunction(()=>/de 115/.test(document.querySelector('#position')?.textContent||''));assert.match(await p.locator('#position').innerText(),/115/);
  await p.getByRole('link',{name:'Voltar ao aplicativo'}).click();await p.waitForFunction(()=>document.querySelector('#content')?.innerText.includes('Sua faixa'));
  await p.locator('#settings-shortcut').click();await p.getByRole('link',{name:'Privacidade e ajuda'}).click();await p.getByRole('heading',{name:'Privacidade e ajuda'}).waitFor();
  await p.getByRole('link',{name:'Voltar ao aplicativo'}).click();await p.waitForFunction(()=>document.querySelector('#content')?.innerText.includes('Sua faixa'));assert.deepEqual(errors,[]);
- console.log('WEBKIT: viewport iPhone 13 simulada, dados locais, foto IndexedDB, backup download, cold-start, cartões e ajuda offline, zero axe automatizado. Não dispositivo iOS físico.');
+ console.log('WEBKIT: viewport iPhone 13 simulada, dados locais, foto IndexedDB, backup download, cold-start, rascunho, cartões e ajuda offline, zero axe automatizado. Não dispositivo iOS físico.');
  await c.close();c=null;
 }finally{if(c)await c.close();await browser.close();await rm(dir,{recursive:true,force:true});}
