@@ -335,10 +335,9 @@ function calTick(){const face=document.getElementById('cal-face');const left=Mat
  const st=document.getElementById('cal-stage');if(st)st.textContent=left?'DESCANSO':'PRONTO';const cap=document.getElementById('cal-caption');if(cap)cap.textContent=`Séries feitas: ${calTimer.sets}${left?' · descansando':''}`;}
 setInterval(calTick,250);
 setTimeout(refreshMedia,0);
-try{if(globalThis.location){const u=new URL(location.href);if(u.searchParams.has('confirmar')){u.searchParams.delete('confirmar');history.replaceState(null,'',u.pathname+u.search+u.hash);setTimeout(()=>{go('inicio');document.getElementById('pending')?.scrollIntoView({block:'start'});},50);}}}catch{}
+try{if(globalThis.location){const u=new URL(location.href);if(u.searchParams.has('confirmar')){u.searchParams.delete('confirmar');history.replaceState(null,'',u.pathname+u.search+u.hash);setTimeout(()=>{if(tab==='inicio'&&!restoreLock)document.getElementById('pending')?.scrollIntoView({block:'start'});},50);}}}catch{}
 content.addEventListener('keydown',e=>{if(e.target.id==='pt-name'&&e.key==='Enter'){e.preventDefault();content.querySelector('[data-action="partnerAdd"]')?.click();}});
-// Guarda no celular as fotos do RepDB ainda não vistas, para funcionarem offline depois.
-setTimeout(()=>{try{if(!navigator.onLine||!('serviceWorker' in navigator)||!navigator.serviceWorker.controller)return;EXERCISES.map(remoteImages).filter(m=>m&&!m.offline&&m.photos).flatMap(m=>m.photos).forEach(u=>fetch(u,{mode:'no-cors'}).catch(()=>{}));}catch{}},4000);
+// Referências externas são carregadas apenas pelo botão explícito do usuário.
 
 // ── Fotos do próprio usuário (só no celular) ─────────────────────────
 function renderAfterMedia(){
