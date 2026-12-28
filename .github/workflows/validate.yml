@@ -29,3 +29,4 @@ jobs:
           node tests/browser-history.mjs
           node tests/browser-invalid.mjs
           node tests/browser-migration.mjs
+          node tests/negative-controls.mjs
