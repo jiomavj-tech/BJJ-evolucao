@@ -42,7 +42,7 @@ let calTimer={rest:60,until:0,sets:0,alerted:true};
 function alarm(){beep();setTimeout(beep,260);setTimeout(beep,520);try{navigator.vibrate?.([260,120,260,120,260]);}catch{}}
 async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock&&document.visibilityState==='visible'){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener?.('release',()=>{wakeLock=null;});}else if(!on&&wakeLock){await wakeLock.release();wakeLock=null;}}catch{wakeLock=null;}}
 const BACKUP_KEY='bjj_evolucao_ultimo_backup',BACKUP_SUMMARY_KEY='bjj_evolucao_ultimo_backup_resumo';
-const APP_BUILD='1.2 · revisão 28/12/2026';
+const APP_BUILD='1.3 · revisão 28/12/2026';
 function newId(){return crypto.randomUUID?.()||String(Date.now())+Math.random().toString(16).slice(2);}
 function withIds(h){return (h||[]).map(s=>s&&s.id?s:{...s,id:newId()});}
 function currentPlan(){const plan=makePlan(state.profile);const load=weeklyLoad(state.history);if(load.high&&!plan.recovery){plan.days=plan.days.slice(0,2);plan.why+=' Foram registrados vários treinos de BJJ nesta semana: considere reduzir volume e inserir recuperação.';}return plan;}
@@ -431,7 +431,7 @@ function partnerChips(){return diaryDraft.partners.map((p,i)=>`<button type="but
 function partnerFields(){const known=knownPartners(state.history);return `<div class="field"><label for="pt-name">Parceiros de rola (um por rola)</label><div class="partner-row"><input id="pt-name" class="inline-input" list="pt-list" maxlength="40" placeholder="Nome do parceiro" autocomplete="off"><select id="pt-belt" aria-label="Faixa do parceiro">${options(BELT_OPTS(),'branca')}</select><select id="pt-out" aria-label="Resultado da rola">${options(PARTNER_OUT,'emp')}</select><button type="button" class="btn secondary small-btn" data-action="partnerAdd">+ Rola</button></div><datalist id="pt-list">${known.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist><div class="pill-row" id="chips-partners" style="margin-top:8px">${partnerChips()}</div></div>`;}
 function partnerSection(){const st=partnerStats(state.history,90);if(!st.total)return `<div class="span-12">${section('Rolas por faixa · 90 dias','<p class="small muted">Adicione os parceiros de cada rola no Diário (nome, faixa e resultado) para ver como você vai contra cada faixa.</p>')}</div>`;
  const rows=Object.entries(st.byBelt).sort((a,b)=>Object.keys(BELT_OPTS()).indexOf(a[0])-Object.keys(BELT_OPTS()).indexOf(b[0]));
- return `<div class="span-7">${section('Rolas por faixa · 90 dias',`<table class="mini-table"><thead><tr><th>Faixa</th><th>Rolas</th><th>Finalizei</th><th>Fui finalizado</th></tr></thead><tbody>${rows.map(([b,v])=>`<tr><td>${b in BELTS?beltBar(b,0):''}<span class="small">${esc(BELT_OPTS()[b])}</span></td><td>${v.rolls}</td><td>${v.fin}</td><td>${v.tap}</td></tr>`).join('')}</tbody></table>`)}</div>
+ return `<div class="span-7">${section('Rolas por faixa · 90 dias',`<div class="table-scroll" role="region" tabindex="0" aria-label="Tabela de rolas por faixa, rolagem horizontal quando necessária"><table class="mini-table"><thead><tr><th>Faixa</th><th>Rolas</th><th>Finalizei</th><th>Fui finalizado</th></tr></thead><tbody>${rows.map(([b,v])=>`<tr><td>${b in BELTS?beltBar(b,0):''}<span class="small">${esc(BELT_OPTS()[b])}</span></td><td>${v.rolls}</td><td>${v.fin}</td><td>${v.tap}</td></tr>`).join('')}</tbody></table></div>`)}</div>
  <div class="span-5">${section('Parceiros mais frequentes',st.partners.map(p=>`<div class="row between rank"><span>${esc(p.name)} <span class="tiny muted">${esc(BELT_OPTS()[p.belt])}</span></span><span class="small">${p.rolls} ${p.rolls===1?'rola':'rolas'} · ✓${p.fin} ✗${p.tap}</span></div>`).join(''))}</div>`;}
 
 // ── Plano de treinos com horários e cobrança ─────────────────────
@@ -616,7 +616,7 @@ content.addEventListener('click',e=>{
  if(action==='chartDetailPage'){chartDetailPage=Math.max(0,chartDetailPage+Number(btn.dataset.step));const y=window.scrollY;render();window.scrollTo(0,y);return;}
  if(action==='chartClose'){chartSel={};chartDetailPage=0;const y=window.scrollY;render();window.scrollTo(0,y);return;}
  if(action==='openMap'){libMode='mapa';go('exercicios');return;}
- if(action==='mapGo'){const p=btn.dataset.pos;if(!POSITION_LABELS[p])return;mapPos=p;libMode='mapa';selectedTech=null;selectedExercise=null;tab='exercicios';render();document.getElementById('map-pos')?.scrollIntoView({behavior:'smooth',block:'start'});return;}
+ if(action==='mapGo'){const p=btn.dataset.pos;if(!POSITION_LABELS[p])return;mapPos=p;libMode='mapa';selectedTech=null;selectedExercise=null;tab='exercicios';render();document.getElementById('map-pos')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});return;}
  if(action==='mapPlan'){const r=togglePlan(gp(),btn.dataset.node,btn.dataset.id);if(r.error){notify(r.error);return;}state.gameplan=r.gameplan;save();const y=window.scrollY;render();window.scrollTo(0,y);return;}
  if(action==='partnerAdd'){const n=document.getElementById('pt-name'),name=(n?.value||'').trim().slice(0,40),belt=document.getElementById('pt-belt')?.value,out=document.getElementById('pt-out')?.value;if(!name){notify('Escreva o nome do parceiro.');n?.focus();return;}if(!(belt in BELT_OPTS())||!(out in PARTNER_OUT))return;if(diaryDraft.partners.length>=30){notify('Limite de 30 rolas.');return;}diaryDraft.partners.push({name,belt,out});n.value='';const c=document.getElementById('chips-partners');if(c)c.innerHTML=partnerChips();return;}
  if(action==='partnerRemove'){diaryDraft.partners.splice(Number(btn.dataset.index),1);const c=document.getElementById('chips-partners');if(c)c.innerHTML=partnerChips();return;}
@@ -708,3 +708,6 @@ render();
 if(restoreLock)recoverRestore();
 window.addEventListener('focus',()=>{sessionTick();reminderCheck();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){sessionTick();reminderCheck();}});
+
+// Experimento: foco por teclado não deve ficar sob cabeçalho/nav fixa; respeita reduce.
+document.addEventListener('focusin',event=>{const el=event.target;if(!(el instanceof HTMLElement)||!el.closest('#content')||!el.matches('button,a[href],input,select,textarea,summary,[tabindex="0"]')||!el.matches(':focus-visible'))return;requestAnimationFrame(()=>{if(document.activeElement!==el)return;const r=el.getBoundingClientRect(),top=(document.querySelector('.topbar')?.getBoundingClientRect().bottom||0)+8,bottom=(document.querySelector('.bottom-nav')?.getBoundingClientRect().top||innerHeight)-8;if(bottom<=top)return;const delta=r.height>bottom-top?r.top-top:r.bottom>bottom?r.bottom-bottom:r.top<top?r.top-top:0;if(delta)window.scrollBy({top:delta,behavior:'instant'});});});

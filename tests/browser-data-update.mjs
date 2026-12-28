@@ -49,7 +49,7 @@ try {
  await page.locator('[data-tab="diario"]').click();
  await page.locator('#bjj-note').fill('Rascunho que não pode sumir');
  await writeFile(indexPath,originalHtml.replace('</head>','<meta name="test-release" content="next"></head>'));
- await writeFile(swPath,originalSw.replace(/bjj-evolucao-static-v12/,'bjj-evolucao-static-test-next'));
+ await writeFile(swPath,originalSw.replace(/bjj-evolucao-static-v13/,'bjj-evolucao-static-test-next'));
  const networkNext=await page.request.get('http://127.0.0.1:8765/sw.js');assert.ok((await networkNext.text()).includes('bjj-evolucao-static-test-next'));
  const htmlNext=await page.request.get('http://127.0.0.1:8765/index.html');assert.ok((await htmlNext.text()).includes('test-release'));
  await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
@@ -66,7 +66,7 @@ try {
  page=await context.newPage();
  await page.goto('http://127.0.0.1:8765/');
  // A primeira navegação pode chegar antes da ativação; recarregue após claim.
- await until(()=>page.evaluate(async()=>!!navigator.serviceWorker.controller&&!(await navigator.serviceWorker.getRegistration())?.waiting&&!(await caches.keys()).includes('bjj-evolucao-static-v12')),'worker ativo e cache antigo removido');
+ await until(()=>page.evaluate(async()=>!!navigator.serviceWorker.controller&&!(await navigator.serviceWorker.getRegistration())?.waiting&&!(await caches.keys()).includes('bjj-evolucao-static-v13')),'worker ativo e cache antigo removido');
  await page.reload();
  console.log('Caches após ativação:', await page.evaluate(()=>caches.keys()));
  await page.waitForFunction(()=>!!document.querySelector('meta[name="test-release"]'));

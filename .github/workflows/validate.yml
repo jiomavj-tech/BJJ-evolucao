@@ -24,6 +24,7 @@ jobs:
           node tests/browser-plan.mjs
           node tests/browser-recovery.mjs
           node tests/browser-a11y.mjs
+          node tests/browser-a11y-mobile-audit.mjs
           node tests/browser-tabs.mjs
           node tests/browser-draft.mjs
           node tests/browser-history.mjs
@@ -31,9 +32,16 @@ jobs:
           node tests/browser-backup-guards.mjs
           node tests/browser-invalid.mjs
           node tests/browser-migration.mjs
+          MIGRATION_BASE=3f44cfc21b7acfdbd13ea8ea6cbe7b793b2fe09f MIGRATION_CACHE=bjj-evolucao-static-v12 node tests/browser-migration.mjs
           node tests/browser-visuals.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: bjj-auditoria-esquemas-originais
           path: visual-audit/*.png
           retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acessibilidade-movel-bjj
+          path: a11y-mobile-audit/
+          retention-days: 14
