@@ -27,6 +27,7 @@ jobs:
           BROWSER=webkit node tests/browser-storage-diagnostic.mjs
           BROWSER=webkit node tests/browser-history-search.mjs
           BROWSER=webkit node tests/browser-rules-study.mjs
+          BROWSER=webkit node tests/browser-study-paths.mjs
           BROWSER=webkit node tests/browser-demo.mjs
           BROWSER=webkit node tests/browser-photo-copy.mjs
           BROWSER=webkit node tests/browser-csp.mjs
