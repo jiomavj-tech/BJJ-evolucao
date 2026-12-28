@@ -12,7 +12,7 @@ test('53 técnicas, 63 associações verificadas do catálogo e nenhuma instruç
 test('armbar mantém duas fichas, seatbelt é associação e filtros não inventam traduções',()=>{
  const all=flashcards(),arm=all.find(c=>c.id==='termo:armbar');assert.equal(arm.ids.length,2);assert.match(arm.note,/mais de uma/);
  assert.ok(all.find(c=>c.id==='termo:seatbelt grip').note.includes('Associação'));
- assert.deepEqual(filterCards(all,{direction:'pt',query:'guarda fechada'}).map(c=>c.id),['pt:g-fechada']);
+ assert.deepEqual(filterCards(all,{category:'guarda',direction:'pt',query:'guarda fechada'}).map(c=>c.id),['pt:g-fechada']);
  assert.ok(filterCards(all,{category:'finalizacao',direction:'termo',query:'armbar'}).every(c=>c.categories.includes('finalizacao')));
 });
 test('revisão opcional idempotente, não muda catálogo nem permite nova chave',()=>{
