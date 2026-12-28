@@ -9,7 +9,7 @@ try{
  await p.goto('http://127.0.0.1:8765/');await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:30000});await p.locator('#settings-shortcut').click();
  // Only the synthetic test intentionally inserts/deletes cache data.
  const initial=await p.evaluate(async()=>{
-  const names=await caches.keys(),name=names.find(k=>/^bjj-evolucao-static-v37-repair-.*-gen-/.test(k));if(!name)throw Error('geração não encontrada');
+  const version=document.querySelector('#settings-data')?.innerText.match(/Versão (\d+\.\d+)/)?.[1];if(!version)throw Error('versão não exibida');const names=await caches.keys(),name=names.find(k=>k.startsWith('bjj-evolucao-static-v'+version.replace('.','')+'-repair-')&&k.includes('-gen-'));if(!name)throw Error('geração não encontrada');
   const cache=await caches.open(name),keys=(await cache.keys()).map(r=>r.url).sort();const marker=keys.find(x=>x.endsWith('__bjj_complete_generation__'));const victim=keys.find(x=>x.endsWith('/charts.mjs'));
   if(!marker||!victim)throw Error('fixture incompleta');window.packetFixture={name,marker,victim,saved:await cache.match(victim),savedMarker:await cache.match(marker)};
   const other=await caches.open('other-app-packet-fixture');await other.put('/other-packet-fixture',new Response('preservar'));await other.put(victim,window.packetFixture.saved.clone());await other.put(marker,window.packetFixture.savedMarker.clone());

@@ -282,3 +282,7 @@ Em Ajustes, “Verificar arquivo de backup” lê o JSON selecionado, aplica a m
 ### v3.7 — conferir pacote offline sem reparar
 
 Ajustes → Conferir pacote offline solicita ao worker somente uma medição de presença, MIME e SHA-256 da geração atual. A consulta usa `CacheStorage.match` com nome explícito, sem criar, reparar ou remover caches e sem acessar histórico/fotos. Retorna arquivos verificados/esperados, ou estado desconhecido quando o worker/controlador/API não permite confirmar. O resultado não garante retenção nem constitui backup. Navegações normais continuam usando o mecanismo de recuperação offline existente.
+
+### v3.8 — roteiros de estudo originais
+
+Biblioteca → Técnicas → Roteiros de estudo: sete sugestões de leitura (posições, fugas, guardas, passagens, meia-guarda, reconhecimento seguro de finalizações e vocabulário em pé), 35 vínculos a fichas existentes e 14 perguntas para conversar com o professor. Não prescrevem treino, não certificam domínio ou graduação, não pontuam XP e não gravam dados. A abertura do roteiro e o retorno à ficha são locais nesta sessão; todo material funciona offline.
