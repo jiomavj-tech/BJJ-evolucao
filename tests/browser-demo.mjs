@@ -21,7 +21,7 @@ try{
  await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:25000});await c.setOffline(true);
  await p.locator('a[href="./demonstracao.html"]').first().click();await p.waitForURL('**/demonstracao.html');
  await p.locator('#demo-metrics .metric').first().waitFor();
- assert.equal(await p.locator('#demo-metrics .metric').count(),4);assert.match(await p.locator('#demo-metrics').innerText(),/215/);assert.match(await p.locator('#demo-metrics').innerText(),/3 \(2\/3 preenchidos\)/);
+ assert.equal(await p.locator('#demo-metrics .metric').count(),4);assert.match(await p.locator('#demo-metrics').innerText(),/215/);assert.equal(await p.locator('#demo-metrics .metric').last().locator('strong').innerText(),'3');assert.match(await p.locator('#demo-metrics').innerText(),/2\/3 aulas preenchidas/);
  assert.match(await p.locator('#demo-adherence').innerText(),/2 de 4/);assert.equal(await p.locator('#demo-plan li').count(),5);assert.match(await p.locator('#demo-plan').innerText(),/existe registro do mesmo dia/);
  assert.equal(await p.locator('#demo-diary li').count(),5);assert.doesNotMatch(await p.locator('body').innerText(),/PRIVADO_FIXTURE|REGISTRO_PRIVADO/);assert.match(await p.locator('body').innerText(),/DADOS FICTÍCIOS/);
  assert.deepEqual(await p.evaluate(()=>window.demoCalls),{get:0,set:0,remove:0,clear:0,idb:0});assert.equal(await p.evaluate(()=>window.demoOriginalRaw()),before);

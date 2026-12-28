@@ -5,8 +5,8 @@ const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefi
 const fmt=d=>d.slice(8,10)+'/'+d.slice(5,7);
 const mode=t=>t==='bjj'?'Jiu-jitsu':'Preparação física';
 const {audit,report}=demoSummary();
-const metrics=[['Registros',report.total],['Minutos anotados',report.minutes],['Dias com treino',report.days],['Rolas informados',formatCoverageCount(report.measurements.rounds)]];
-for(const [label,value] of metrics){const box=node('div',undefined,'metric');box.append(node('strong',value),node('span',label));el('demo-metrics').appendChild(box);}
+const metrics=[['Registros',report.total],['Minutos anotados',report.minutes],['Dias com treino',report.days],['Rolas informados',report.measurements.rounds.total??'—',report.measurements.rounds.n+'/'+report.measurements.rounds.population+' aulas preenchidas']];
+for(const [label,value,detail] of metrics){const box=node('div',undefined,'metric');box.append(node('strong',value),node('span',label));if(detail)box.appendChild(node('small',detail,'metric-detail'));el('demo-metrics').appendChild(box);}
 el('demo-adherence').textContent=audit.confirmed+' de '+audit.eligible+' horários vencidos com vínculo explícito';
 const progress=el('demo-progress');progress.max=audit.eligible||1;progress.value=audit.confirmed;
 for(const row of audit.rows){
