@@ -1,29 +1,143 @@
-/* Cache estático local: sem rastreamento, sem APIs remotas. */
-const CACHE='bjj-evolucao-static-v16';
-const ASSETS=['./','./index.html','./privacidade.html','./flashcards.html','./flashcards.mjs','./flashcards-page.mjs','./styles.css','./app.mjs','./reports.mjs','./core.mjs','./evolution.mjs','./gamification.mjs','./visuals.mjs','./techniques.mjs','./bjj.mjs','./positions.mjs','./quick.mjs','./drawings.mjs','./media.mjs','./gameplan.mjs','./injuries.mjs','./schedule.mjs','./ics-utils.mjs','./charts.mjs','./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png'];
-self.addEventListener('install', event=>{
-  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(asset=>new Request(new URL(asset,self.registration.scope),{cache:'reload'})))));
-});
-self.addEventListener('activate', event=>{
-  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith('bjj-evolucao-static-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
-});
-self.addEventListener('fetch', event=>{
-  if(event.request.method!=='GET')return;
-  const url=new URL(event.request.url);
-  if(url.origin==='https://exercise-dataset.com'&&url.pathname.startsWith('/images/flat/')){
-    event.respondWith(caches.open('calistenia-bjj-licensed-images-v03').then(cache=>cache.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{
-      if(response.ok||response.type==='opaque')cache.put(event.request,response.clone()).catch(()=>{});
-      return response;
-    }))));return;
+/** Worker gerado da PWA BJJ Evolução; não editar sw.js manualmente.
+ * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
+ * Uma geração só é elegível após marcador de conjunto integral verificado.
+ */
+const BUILD='v17-repair-0d98f4154449561435aa8bf3';
+const MANIFEST={
+  "index.html": "f2d7c637b1895fb0e5c75c7808b31aa57337df24ef45fef50fa33b6abef8d473",
+  "privacidade.html": "70edc4ec084d02184802a8671a8851a144762c1d5ad1fb46f83d10f0483d1264",
+  "flashcards.html": "1ee52fc143d1f932bb6212cafc3e657854890e194a787f1551d13a06a782e518",
+  "flashcards.mjs": "784d162ed7382ff516bbb2f3f4e192bd08aa101e2cb06120b7e3422dae32ad44",
+  "flashcards-page.mjs": "b52b345bc9bdab7dc962dbae6242aac3e67d4bbcaccd4fda30d2c946b2a2194f",
+  "styles.css": "e07e8d88a0cec5d64c8a93d1f9ddfed512965f62b401a3b744ead522e4fd60d5",
+  "app.mjs": "a5b8b3de148ef91a67b286b5237829bb350bb76b263275ef81232e40e3a93bfb",
+  "reports.mjs": "c0546ee1d6f71e520dce9fc7b03df156e5946f1ca4bbaebc1efbb7a89d4999ef",
+  "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
+  "evolution.mjs": "f0a24dfc9d612dfc999f39eca5437e0b895983130e53a9508c961a88b5adfd13",
+  "gamification.mjs": "be142f763d5b99f38207a4811e6d4716699afa88ebf9520ce4bb07ff0d196d6c",
+  "visuals.mjs": "5f981290f32db897a65bf0cd8e8ec8877922b21cb697e9682417d7c3f0377a5a",
+  "techniques.mjs": "e403f0e910c576e068414f4f2b44cce2486af0b9d4ae432fff2d4c7c7ce8b24c",
+  "bjj.mjs": "17eb3b529c53c311af4664ae6313fd2b07286712b4b7121da25f2e63ba01f0b3",
+  "positions.mjs": "4cdff66e4ecbe939394c190901c2d25f20038c73e8493680505fb0ce526115de",
+  "quick.mjs": "71349bc0b4c5e6ecd9bae4bc2d67601ba51ac3f9e19f71719550dc91b13f4638",
+  "drawings.mjs": "e7a3ce3070bae4729ae7f01199f44c415bea3cc2b4782c7013713b4d7b8a6e73",
+  "media.mjs": "a0d5f0fc8e650af43d546cde5d5398c6f08465de6be366ed72caeb2ca2821fa6",
+  "gameplan.mjs": "50e65dc57211dd2969d1174262743ebcc7d5fdd5b39c42f3ee071444fd31777f",
+  "injuries.mjs": "0d3614bbf51e56dd0800a71d5334dfa81adb7839ce81db0b56e707ac509f19a9",
+  "schedule.mjs": "d78ddbc47a956a1aea57493bb77c81189db96308bdb34da154e13210557413c1",
+  "ics-utils.mjs": "8c57ce18a1de729ef4b8d9697738347a8412691ad67f201d586fbc671b6a06d0",
+  "charts.mjs": "6ac6d659a7ccfad329660cb299ed899c6bf96220840f2e3d1993a9aa9fbb53e6",
+  "manifest.webmanifest": "dc03dd1426cad019f67ad3478fbb1abc44cadde22cd391a4470addce8fdeb1b7",
+  "assets/icon-192.png": "94ab62e032a396113058e3402fc08291935339d6b68500dd45e61168c5b9298a",
+  "assets/icon-512.png": "3969447cbd5eaf87e6b52d90cfeda73244f8116934abee1b203f87b02b92bd0e"
+};
+const FILES=Object.keys(MANIFEST);
+const PREFIX='bjj-evolucao-static-'+BUILD+'-gen-';
+const key=p=>new URL(p,self.registration.scope).href;
+const MARKER=key('__bjj_complete_generation__');
+const MARKER_TEXT=JSON.stringify({build:BUILD,manifest:MANIFEST});
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+async function authentic(response,path){
+ if(!response?.ok)return false;
+ const mime=(response.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
+ const expected=path.endsWith('.mjs')?['text/javascript','application/javascript']:path.endsWith('.html')?['text/html']:path.endsWith('.css')?['text/css']:path.endsWith('.png')?['image/png']:path.endsWith('.webmanifest')?['application/manifest+json','application/json']:[];
+ if(!expected.includes(mime))return false;
+ try{return hex(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer()))===MANIFEST[path];}catch{return false;}
+}
+async function inspect(name,verifyContent=false){
+ try{
+  if(!await caches.has(name))return null;
+  const cache=await caches.open(name),marker=await cache.match(MARKER);
+  if(!marker||await marker.text()!==MARKER_TEXT)return null;
+  const actual=new Set((await cache.keys()).map(r=>r.url));
+  if(FILES.some(p=>!actual.has(key(p))))return null;
+  if(verifyContent&&!(await Promise.all(FILES.map(async p=>authentic(await cache.match(key(p)),p)))).every(Boolean))return null;
+  return await caches.has(name)?{name,cache}:null;
+ }catch{return null;}
+}
+async function findReady(verifyContent=false){
+ for(const name of (await caches.keys()).filter(k=>k.startsWith(PREFIX)).sort().reverse()){
+  const found=await inspect(name,verifyContent);if(found)return found;
+ }
+ return null;
+}
+// Retenção estritamente conservadora: apenas geração própria, marcada, com falta
+// comprovada de um asset, depois de confirmar uma substituta íntegra.
+// Não apagar outra versão, geração íntegra, geração sem marcador (pode estar
+// em preparação noutra instância), ou resultado de inspeção ambíguo/erro.
+async function pruneIncompleteOwned(keep){
+ try{
+  for(const name of (await caches.keys()).filter(k=>k.startsWith(PREFIX)&&k!==keep.name)){
+   if(!await caches.has(name))continue;
+   const cache=await caches.open(name),marker=await cache.match(MARKER);
+   if(!marker||await marker.text()!==MARKER_TEXT)continue;
+   const actual=new Set((await cache.keys()).map(r=>r.url));
+   if(!FILES.some(p=>!actual.has(key(p))))continue;
+   if(!await inspect(keep.name,true))return;
+   await caches.delete(name);
   }
-  if(url.origin!==self.location.origin||!url.pathname.startsWith(new URL(self.registration.scope).pathname))return;
-  if(event.request.mode==='navigate'){
-    const root=new URL(self.registration.scope).pathname;
-    if(url.pathname!==root&&url.pathname!==root+'index.html'&&url.pathname!==root+'privacidade.html'&&url.pathname!==root+'flashcards.html')return;
-    // A versão do HTML e dos módulos deve ser a mesma durante toda a sessão.
-    event.respondWith(caches.open(CACHE).then(cache=>cache.match(url.pathname.endsWith('/privacidade.html')?'./privacidade.html':url.pathname.endsWith('/flashcards.html')?'./flashcards.html':'./index.html')).then(cached=>cached||fetch(event.request)));
-    return;
+ }catch{/* Sem limpeza se houver dúvida ou erro de armazenamento. */}
+}
+let pendingRepair=null;
+function repair(){
+ if(pendingRepair)return pendingRepair;
+ pendingRepair=(async()=>{
+  const existing=await findReady(true);if(existing)return existing;
+  const name=PREFIX+String(Date.now()).padStart(15,'0')+'-'+hex(crypto.getRandomValues(new Uint8Array(16)));
+  try{
+   const cache=await caches.open(name);
+   // Não disponibilizar nada antes de baixar e verificar o conjunto completo.
+   const downloaded=await Promise.all(FILES.map(async p=>{
+    const response=await fetch(new Request(key(p),{cache:'reload',redirect:'error',credentials:'same-origin'}));
+    if(!await authentic(response,p))throw Error('Arquivo incompatível com este build: '+p);
+    return [p,response];
+   }));
+   for(const [p,response] of downloaded)await cache.put(key(p),response);
+   // O marcador é escrito SOMENTE após todas as entradas; o consumidor valida presença/hash.
+   await cache.put(MARKER,new Response(MARKER_TEXT,{headers:{'Content-Type':'application/json'}}));
+   const complete=await inspect(name,true);
+   if(!complete)throw Error('Cache removido ou incompleto durante preparação');
+   await pruneIncompleteOwned(complete);
+   return complete;
+  }catch(error){
+   // Apenas esta geração descartável, nunca outro cache, versão ou armazenamento.
+   await caches.delete(name).catch(()=>{});throw error;
   }
-  if(!ASSETS.some(asset=>new URL(asset,self.registration.scope).pathname===url.pathname))return;
-  event.respondWith(caches.open(CACHE).then(cache=>cache.match(event.request,{ignoreSearch:true})).then(cached=>cached||fetch(event.request)));
+ })().finally(()=>{pendingRepair=null;});
+ return pendingRepair;
+}
+async function getReady(verifyAll=false){return (await findReady(verifyAll))||repair();}
+self.addEventListener('install',event=>event.waitUntil(getReady(true)));
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+// Ativação não elimina versões/gerações anteriores; só o reparo comprovado pode retirar geração marcada própria com falta confirmada.
+const unavailable=()=>new Response('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BJJ Evolução: arquivos indisponíveis</title><main style="font:1rem system-ui;max-width:35rem;margin:3rem auto;padding:1rem"><h1>Arquivos do aplicativo indisponíveis</h1><p>Os arquivos de funcionamento offline precisam ser recuperados. Esta tela não apagou seu histórico nem suas fotos. Conecte-se à internet, feche todas as abas do BJJ e reabra. Não limpe dados do navegador.</p><a href="./">Tentar novamente</a></main></html>',{status:503,headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store'}});
+async function serve(path,navigate){
+ try{
+  let ready=await getReady(navigate),response=await ready.cache.match(key(path));
+  if(!await authentic(response,path)){
+   // Uma exclusão/corrupção pode ocorrer entre inspeção e uso.
+   ready=await repair();response=await ready.cache.match(key(path));
+  }
+  if(!await authentic(response,path))throw Error('Conteúdo não verificado');
+  return response;
+ }catch{return navigate?unavailable():new Response('',{status:503,headers:{'Cache-Control':'no-store'}});}
+}
+self.addEventListener('fetch',event=>{
+ if(event.request.method!=='GET')return;
+ const url=new URL(event.request.url);
+ if(url.origin==='https://exercise-dataset.com'&&url.pathname.startsWith('/images/flat/')){
+  event.respondWith(caches.open('calistenia-bjj-licensed-images-v03').then(cache=>cache.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{
+   if(response.ok||response.type==='opaque')cache.put(event.request,response.clone()).catch(()=>{});
+   return response;
+  }))));return;
+ }
+ if(url.origin!==self.location.origin||!url.pathname.startsWith(new URL(self.registration.scope).pathname))return;
+ if(event.request.mode==='navigate'){
+  const root=new URL(self.registration.scope).pathname;
+  const path=url.pathname===root||url.pathname===root+'index.html'?'index.html':url.pathname===root+'privacidade.html'?'privacidade.html':url.pathname===root+'flashcards.html'?'flashcards.html':null;
+  if(path)event.respondWith(serve(path,true));
+  return;
+ }
+ const path=FILES.find(p=>new URL(key(p)).pathname===url.pathname);
+ if(path)event.respondWith(serve(path,false));
 });
