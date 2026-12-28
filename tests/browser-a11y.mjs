@@ -15,7 +15,7 @@ try{
    assert.equal(r.violations.length,0,'WCAG automatizado: '+screen);
  }
  await p.locator('[data-tab="evolucao"]').click();
- await p.locator('[data-action="navigate"][data-to="faixa"]').click();
+ await p.locator('[data-action="navigate"][data-to="faixa"]').filter({hasText:'Faixa e graus'}).first().click();
  assert.match(await p.locator('#content').innerText(),/não é cálculo de elegibilidade IBJJF/);
  assert.match(await p.locator('#content').innerText(),/registro da faixa na federação/);
  assert.equal(await p.locator('a[href="https://ibjjf.com/graduation-system"]').count(),1);
