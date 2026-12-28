@@ -81,7 +81,7 @@ export async function removeFrame(key, index) {
 }
 
 const toDataUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
-async function fromDataUrl(u) { return (await fetch(u)).blob(); }
+async function fromDataUrl(u) { const response=await fetch(u);if(!response.ok)throw Error('Foto inválida');const blob=await response.blob();if(!blob.size||!/^image\/(jpeg|png|webp)$/.test(blob.type))throw Error('Foto inválida');if(typeof createImageBitmap==='function'){const image=await createImageBitmap(blob);image.close?.();}return blob; }
 
 /** Para o backup: { chave: [dataURL|null, dataURL|null] }. */
 export async function exportMedia() {
