@@ -49,6 +49,7 @@ try{
  // Edição existente: não reaplicar silenciosamente se outra aba modificou origem.
  await p.locator('#diary-history-results [data-action="editSession"][data-id="original"]').click();await p.locator('#bjj-note').fill('Edição em rascunho');await p.locator('[data-action="saveLocalDraft"]').click();await p.waitForFunction(()=>document.getElementById('toast').innerText.includes('Rascunho guardado'));
  const editRaw=await current(p,DRAFT),edit=JSON.parse(editRaw);assert.equal(edit.editingId,'original');assert.match(edit.sourceHash,/^[a-f0-9]{64}$/);
+ const beforeEditResume=await current(p,STATE);await p.reload();await p.locator('[data-tab="diario"]').click();await p.locator('[data-action="resumeLocalDraft"]').click();await p.waitForFunction(()=>document.getElementById('toast').innerText.includes('Rascunho retomado'));assert.equal(await p.locator('#bjj-note').inputValue(),'Edição em rascunho');assert.ok(await p.getByRole('heading',{name:'Editar treino de BJJ'}).isVisible());assert.equal(await current(p,STATE),beforeEditResume);
  await c.setOffline(false);const p2=await c.newPage();p2.on('dialog',d=>d.accept());await p2.goto('http://127.0.0.1:8765/');await p2.locator('[data-tab="diario"]').click();
  await p2.locator('#diary-history-results [data-action="editSession"][data-id="original"]').click();await p2.locator('#bjj-note').fill('Alterado noutra aba');await p2.locator('#bjj-form button[type="submit"]').click();
  const actual=await current(p2,STATE);
@@ -65,6 +66,13 @@ try{
  await p.locator('[data-action="resumeLocalDraft"]').click();await p.waitForFunction(()=>document.getElementById('toast').innerText.includes('rascunho mudou'));
  assert.equal(await current(p,DRAFT),changed);assert.equal(await current(p,STATE),actual);
  await p.locator('[data-action="discardLocalDraft"]').click();assert.equal(await current(p,DRAFT),null);assert.equal(await current(p,STATE),actual);
+ // Mesmo se o usuário confirmar o treino e o commit do histórico falhar, a cópia guardada sobrevive.
+ await p.locator('#bjj-note').fill('Rascunho antes de falha no treino');await p.locator('[data-action="saveLocalDraft"]').click();await p.waitForFunction(()=>document.getElementById('toast').innerText.includes('Rascunho guardado'));const beforeQuota=await current(p,DRAFT);
+ await p.evaluate(k=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(n,v){if(n===k)throw new DOMException('quota','QuotaExceededError');return original.call(this,n,v)}},STATE);
+ await p.locator('#bjj-form button[type="submit"]').click();await p.waitForFunction(()=>document.getElementById('toast').innerText.includes('Armazenamento indisponível'));
+ assert.equal(await current(p,DRAFT),beforeQuota);assert.equal(await current(p,STATE),actual);
+ await p.reload();await p.locator('[data-tab="diario"]').click();await p.locator('[data-action="resumeLocalDraft"]').click();await p.waitForFunction(()=>document.getElementById('toast').innerText.includes('Rascunho retomado'));
+ assert.equal(await p.locator('#bjj-note').inputValue(),'Rascunho antes de falha no treino');assert.equal(await current(p,STATE),actual);
  assert.deepEqual(errors,[]);console.log('Protótipo: guardar/retomar offline, XP e backup intactos, confirmação fecha só cópia idêntica, edição stale/quota/aba concorrente preservados: OK');
  await c.close();
 }finally{await browser.close();}
