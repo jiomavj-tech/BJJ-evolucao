@@ -1,3 +1,4 @@
+import {icsText,formatIcs} from './ics-utils.mjs';
 /** Plano de treinos com horários (1 dia, 1 semana, 1 mês ou 3 meses): ocorrências, cobrança,
  * cumprimento e exportação para a agenda do celular. Funções puras. */
 
@@ -70,7 +71,6 @@ export function adherence(plan, history, now = new Date()) {
 export const planActive = (plan, now = new Date()) => !!plan && iso(now) <= plan.end;
 
 // ── Agenda do celular ─────────────────────────────────────────
-const icsText = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 const stamp = (date, time) => date.replace(/-/g, '') + 'T' + time.replace(':', '') + '00';
 function firstDate(plan, slot) {
   for (let d = plan.start; d <= plan.end; d = addDays(d, 1)) if (plan.length === 'dia' || slot.days.includes(D(d).getDay())) return d;
@@ -86,14 +86,14 @@ export function planIcs(plan, appUrl, now = new Date()) {
   const dtstamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   for (const s of plan.slots) {
     const first = firstDate(plan, s); if (!first) continue;
-    lines.push('BEGIN:VEVENT', `UID:${s.id}-${plan.id}@bjj-evolucao`, `DTSTAMP:${dtstamp}`, `DTSTART:${stamp(first, s.start)}`, `DTEND:${endStamp(first, s)}`,
+    lines.push('BEGIN:VEVENT', `UID:${encodeURIComponent(s.id)}-${encodeURIComponent(plan.id)}@bjj-evolucao`, `DTSTAMP:${dtstamp}`, `DTSTART:${stamp(first, s.start)}`, `DTEND:${endStamp(first, s)}`,
       `SUMMARY:${icsText(titleOf(s))}`, `DESCRIPTION:${icsText(`Plano ${plan.name}. Depois do treino, confirme no app: ${appUrl}?confirmar=1`)}`, `URL:${appUrl}?confirmar=1`);
     if (plan.length !== 'dia') lines.push(`RRULE:FREQ=WEEKLY;BYDAY=${s.days.map(d => ICS_DAYS[d]).join(',')};UNTIL=${plan.end.replace(/-/g, '')}T235959`);
     lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(titleOf(s) + ' em 15 minutos')}`, 'TRIGGER:-PT15M', 'END:VALARM',
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText('Confirme o treino no app BJJ Evolução')}`, 'TRIGGER;RELATED=END:PT5M', 'END:VALARM', 'END:VEVENT');
   }
   lines.push('END:VCALENDAR');
-  return lines.join('\r\n') + '\r\n';
+  return formatIcs(lines);
 }
 
 /** Link "adicionar à Google Agenda" para um horário, já com repetição semanal até o fim do plano. */

@@ -49,7 +49,7 @@ test('cobrança: treino do diário conta sozinho; o resto fica pendente só depo
 });
 
 test('agenda do celular: .ics com repetição semanal, avisos e link; Google Agenda com recur', () => {
-  const ics = planIcs(plan, 'https://x.github.io/app/', new Date('2026-11-20T10:00:00Z'));
+  const ics = planIcs(plan, 'https://x.github.io/app/', new Date('2026-11-20T10:00:00Z')).replace(/\r\n[ \t]/g,'');
   assert.ok(ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.endsWith('END:VCALENDAR\r\n'));
   assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 3);
   assert.match(ics, /DTSTART:20261120T070000/);

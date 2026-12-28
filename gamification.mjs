@@ -1,3 +1,4 @@
+import {icsText,formatIcs} from './ics-utils.mjs';
 /** v0.3 — regras de XP e agenda; sem dependências nem chamadas à rede. */
 export const DEFAULT_REMINDERS={enabled:false,time:'18:00',days:[1,3,5],duration:35,water:false,waterInterval:180,notify:false,lastWorkout:'',lastWater:''};
 export function normalizeReminders(input){
@@ -75,7 +76,6 @@ export function calendarIcs(rem,now=new Date()){
  const days=['SU','MO','TU','WE','TH','FR','SA'];const by=(rem.days||[]).filter(n=>Number.isInteger(n)&&n>=0&&n<=6).map(n=>days[n]).join(',');
  const uid='calistenia-bjj-'+localFormat(start)+'@jiomavj-tech.github.io';
  const utc=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
- const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
- return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Calistenia BJJ//Calendario 0.3//PT-BR','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+utc(now),'DTSTART:'+utc(start),'DTEND:'+utc(end),'RRULE:FREQ=WEEKLY;BYDAY='+by,'SUMMARY:'+esc('Calistenia + BJJ | preparação física'),'DESCRIPTION:'+esc('Treino do app. Regule a intensidade conforme a recuperação. Ao importar, confirme as notificações no calendário.'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Horário do seu treino de calistenia + BJJ','TRIGGER:-PT15M','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
+ return formatIcs(['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Calistenia BJJ//Calendario 0.3//PT-BR','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+utc(now),'DTSTART:'+localFormat(start),'DTEND:'+localFormat(end),'RRULE:FREQ=WEEKLY;BYDAY='+by,'SUMMARY:'+icsText('Calistenia + BJJ | preparação física'),'DESCRIPTION:'+icsText('Treino do app. Regule a intensidade conforme a recuperação. Ao importar, confirme as notificações no calendário.'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Horário do seu treino de calistenia + BJJ','TRIGGER:-PT15M','END:VALARM','END:VEVENT','END:VCALENDAR']);
 }
 export function inQuietTime(h){return h<8||h>=22;}
