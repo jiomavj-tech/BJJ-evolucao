@@ -290,3 +290,7 @@ Biblioteca → Técnicas → Roteiros de estudo: sete sugestões de leitura (pos
 ### v3.9 — voltar à origem da ficha
 
 Ao abrir técnica/exercício, a saída de volta preserva a área anterior (incluindo o modo Mapa de jogo), filtros, detalhes abertos, rolagem e foco do controle quando ele ainda existe. Se uma edição explícita torna a ficha invisível no filtro, a página recebe foco sem inventar outro alvo. A memória de navegação é somente da sessão e não altera o histórico do navegador, o diário ou qualquer backup.
+
+### v4.0 — evolução em 12 meses
+
+A Evolução agora também agrupa os 12 meses civis recentes, com mês atual observado até hoje, anos nas tabelas e valores opcionais mantendo a cobertura original. Mês sem registro não significa descanso, nem futuro entra nos indicadores. Cada gráfico possui seletor nativo de período como alternativa às barras; Enter/Espaço ativam a barra e o foco é preservado. Testes de virada, fevereiro bissexto, 30 mil registros sintéticos, zero/ausência e reflow/teclado.
