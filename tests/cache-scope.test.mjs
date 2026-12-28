@@ -16,6 +16,6 @@ test('navegação é restrita às páginas HTML do manifesto e ao alias da raiz'
  const handlers={},self={addEventListener:(k,v)=>handlers[k]=v,clients:{claim:async()=>{}},location:{origin:'https://example.com'},registration:{scope:'https://example.com/BJJ-evolucao/'}};
  const caches={keys:async()=>[]};vm.runInNewContext(readFileSync(new URL('../sw.js',import.meta.url),'utf8'),{self,caches,URL,Response});
  const nav=async p=>{let result;handlers.fetch({request:{method:'GET',url:'https://example.com/BJJ-evolucao/'+p,mode:'navigate'},respondWith(v){result=v;}});if(result)await result;return !!result;};
- for(const p of ['','index.html','privacidade.html','flashcards.html','regras.html','regras.html?estudo=1'])assert.equal(await nav(p),true,p);
+ for(const p of ['','index.html','privacidade.html','flashcards.html','regras.html','regras.html?estudo=1','demonstracao.html'])assert.equal(await nav(p),true,p);
  for(const p of ['desconhecida.html','assets/icon-512.png','rules-study.mjs','regras.html/extra'])assert.equal(await nav(p),false,p);
 });

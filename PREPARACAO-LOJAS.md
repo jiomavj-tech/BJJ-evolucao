@@ -10,6 +10,8 @@ Este é um inventário da versão web/PWA, não uma solicitação à loja nem ga
 
 - Arte de ícone original em `assets/icon-source.svg`, PNG RGB 1024×1024 em `assets/icon-1024.png` como reserva de arte para futura distribuição; não integra o pacote offline nem constitui material aprovado para a loja. Marca dentro da área central segura da máscara e contraste alto verificados por teste. Um launcher físico ou rede social pode conservar ícone anterior em cache; testar atualização no aparelho.
 
+- [Demonstração fictícia](https://jiomavj-tech.github.io/BJJ-evolucao/demonstracao.html): página separada que mostra fluxo do diário, plano e evolução sem ler/gravar o perfil real. Capturas sintéticas no CI, úteis para futuro planejamento de divulgação. Não foram feitas postagens ou submissões.
+
 ## Antes de escolher uma distribuição nativa
 1. Validar produto no iPhone/iPad e Android físicos: instalação e primeira abertura offline, atualização, encerramento/background, download/exportação/restauração, fotos e permissões, perda de espaço, teclado, navegação e leitor de tela. Usar exclusivamente dados fictícios ou backup privado do próprio usuário.
 2. A PWA não é por si só um binário iOS. Se a opção for App Store, definir arquitetura nativa, empacotamento local, requisitos de assinatura e comportamento de dados em migração. Não assumir que um simples wrapper será aprovado; a [diretriz 4.2 da Apple](https://developer.apple.com/app-store/review/guidelines/br/) avalia funcionalidade e qualidade além de reempacotar um site.
