@@ -25,6 +25,7 @@ jobs:
           node tests/browser-recovery.mjs
           node tests/browser-a11y.mjs
           node tests/browser-tabs.mjs
+          node tests/browser-timer-audit.mjs
           node tests/browser-draft.mjs
           node tests/browser-history.mjs
           node tests/browser-audit-extremes.mjs
