@@ -324,7 +324,23 @@ content.addEventListener('keydown',e=>{if(e.target.id==='pt-name'&&e.key==='Ente
 setTimeout(()=>{try{if(!navigator.onLine||!('serviceWorker' in navigator)||!navigator.serviceWorker.controller)return;EXERCISES.map(remoteImages).filter(m=>m&&!m.offline&&m.photos).flatMap(m=>m.photos).forEach(u=>fetch(u,{mode:'no-cors'}).catch(()=>{}));}catch{}},4000);
 
 // ── Fotos do próprio usuário (só no celular) ─────────────────────────
-function refreshMedia(){if(!('indexedDB' in globalThis))return Promise.resolve();return loadAllMedia().then(m=>{Object.values(userMedia).forEach(v=>v.urls.forEach(u=>u&&URL.revokeObjectURL(u)));userMedia=m;mediaReady=true;render();}).catch(()=>{mediaReady=true;});}
+function renderAfterMedia(){
+ // Atualizar as miniaturas não pode apagar um formulário já em edição.
+ const key=e=>e.id?'id:'+e.id:e.name?'name:'+e.name+':'+(e.type==='checkbox'||e.type==='radio'?e.value:''):'';
+ const old=new Map();let focused=null;
+ for(const e of content.querySelectorAll('input:not([type="file"]),textarea,select')){
+  const k=key(e);if(!k)continue;old.set(k,{value:e.value,checked:e.checked,selectionStart:e.selectionStart,selectionEnd:e.selectionEnd});if(e===document.activeElement)focused=k;
+ }
+ const y=window.scrollY||0;render();
+ for(const e of content.querySelectorAll('input:not([type="file"]),textarea,select')){
+  const k=key(e),v=old.get(k);if(!v)continue;
+  if(e.type==='checkbox'||e.type==='radio')e.checked=v.checked;
+  else if(e.tagName!=='SELECT'||[...e.options].some(o=>o.value===v.value))e.value=v.value;
+  if(k===focused){e.focus?.({preventScroll:true});if(v.selectionStart!==null&&v.selectionStart!==undefined)try{e.setSelectionRange(v.selectionStart,v.selectionEnd);}catch{}}
+ }
+ if(y)window.scrollTo(0,y);
+}
+function refreshMedia(){if(!('indexedDB' in globalThis))return Promise.resolve();return loadAllMedia().then(m=>{Object.values(userMedia).forEach(v=>v.urls.forEach(u=>u&&URL.revokeObjectURL(u)));userMedia=m;mediaReady=true;renderAfterMedia();}).catch(()=>{mediaReady=true;});}
 function userRef(key,caption){const m=userMedia[key];if(!m)return null;const urls=m.urls.filter(Boolean);return urls.length?{photos:urls,caption,offline:true,user:true}:null;}
 /** Imagem principal do exercício: sua foto > foto do app > desenho. */
 function exMedia(ex){return userRef('ex:'+ex.id,`Sua foto: ${ex.name}`)||remoteImages(ex);}
