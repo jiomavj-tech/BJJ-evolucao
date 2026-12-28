@@ -31,6 +31,7 @@ jobs:
           node tests/browser-audit-extremes.mjs
           node tests/browser-backup-guards.mjs
           node tests/browser-metrics-experiment.mjs
+          node tests/browser-month-comparison.mjs
           node tests/browser-invalid.mjs
           node tests/browser-migration.mjs
           node tests/browser-visuals.mjs
