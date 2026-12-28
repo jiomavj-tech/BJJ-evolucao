@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 const browser=await chromium.launch({headless:true});
@@ -11,6 +12,7 @@ try{
    await p.locator(screen==='ajustes'?'#settings-shortcut':'[data-tab="'+screen+'"]').click();
    const r=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
    console.log('AXE',screen,JSON.stringify(r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))));
+   assert.equal(r.violations.length,0,'WCAG automatizado: '+screen);
  }
  await c.close();
 }finally{await browser.close();}
