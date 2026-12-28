@@ -17,6 +17,8 @@ jobs:
       - run: npm install --no-save playwright @axe-core/playwright
       - run: npx playwright install --with-deps chromium
       - run: |
+          mkdir -p draft-proof-original
+          git archive 46b63a4437cafd2d8f1c394d6fd2f4a35ad61908 | tar -x -C draft-proof-original
           python3 -m http.server 8765 >/tmp/bjj-http.log 2>&1 &
           trap 'kill $!' EXIT
           node tests/browser-check.mjs
@@ -26,6 +28,7 @@ jobs:
           node tests/browser-a11y.mjs
           node tests/browser-tabs.mjs
           node tests/browser-draft.mjs
+          node tests/browser-local-draft-experiment.mjs
           node tests/browser-history.mjs
           node tests/browser-audit-extremes.mjs
           node tests/browser-backup-guards.mjs
