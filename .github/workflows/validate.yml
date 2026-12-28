@@ -46,6 +46,7 @@ jobs:
           git archive 46b63a4437cafd2d8f1c394d6fd2f4a35ad61908 | tar -x -C draft-proof-original
           node tests/browser-local-draft.mjs
           MIGRATION_BASE=a175c0738d54ee8a090441ecfd105649620db66b MIGRATION_CACHE=bjj-evolucao-static-v21-repair-2717ad040c439475d0c2fb18 node tests/browser-migration.mjs
+          MIGRATION_BASE=f6c46143fb298db6be4d92fca9c1a92e439a2db3 MIGRATION_CACHE=bjj-evolucao-static-v22-repair-002166c22e6c85064cd8d1d8 node tests/browser-migration.mjs
           node tests/browser-workout-clock.mjs
           node tests/browser-timers.mjs
           node tests/browser-public-share.mjs
