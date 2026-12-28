@@ -28,7 +28,7 @@ try{
  const view=detail.locator('button[data-action="exercise"]');await view.focus();await p.keyboard.press('Enter');await p.locator('[data-action="backExercise"]').focus();await p.keyboard.press('Enter');assert.ok(await detail.evaluate(e=>e.open));assert.equal(await view.evaluate(e=>document.activeElement===e),true);
  await p.setViewportSize({width:320,height:844});await p.evaluate(()=>{const nodes=[...document.querySelectorAll('body,body *')].filter(e=>e instanceof HTMLElement&&e.getClientRects().length).map(e=>[e,parseFloat(getComputedStyle(e).fontSize),parseFloat(getComputedStyle(e).lineHeight)]);for(const [e,f,l] of nodes){if(Number.isFinite(f))e.style.fontSize=f*2+'px';if(Number.isFinite(l))e.style.lineHeight=l*2+'px';}});
  assert.ok(await p.evaluate(()=>Math.max(document.body.scrollWidth,document.documentElement.scrollWidth)<=innerWidth+2));assert.ok(await picker.evaluate(e=>e.getBoundingClientRect().height>=44));
- const axe=await new AxeBuilder({page:p}).include('.photo-item[data-photo-item-key="ex:flexao"]').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.deepEqual(axe.violations.map(v=>v.id),[]);
+ const axe=await new AxeBuilder({page:p}).include('.photo-item[data-photo-item-key="ex:flexao"]').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.deepEqual(axe.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[]);
  assert.deepEqual(await p.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),before);assert.deepEqual(external,[]);
  console.log('SELETOR FOTOS: teclado e filechooser real, cancelar/erro sem apagar, JPEG sintético, foco/seção abertos, retorno ficha, 320px 200%, axe, histórico/backup intactos.');
  await c.close();c=null;
