@@ -5,6 +5,7 @@ permissions:
 jobs:
   webkit:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,3 +21,4 @@ jobs:
           BROWSER=webkit node tests/browser-plan-audit.mjs
           BROWSER=webkit node tests/browser-plan-transaction.mjs
           BROWSER=webkit node tests/browser-history-search.mjs
+          BROWSER=webkit node tests/browser-rules-study.mjs

@@ -5,6 +5,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,11 +56,13 @@ jobs:
           MIGRATION_BASE=e30c20ba1f47c2146a44bd9bf22df4b251d3c9e9 MIGRATION_CACHE=bjj-evolucao-static-v24-repair-df42b7c9ccd80b3eb2bfc4e4 node tests/browser-migration.mjs
           MIGRATION_BASE=107580375b8ae16e3c90cf2ed28e69aa1f04b1f2 MIGRATION_CACHE=bjj-evolucao-static-v25-repair-b870dd9f21dd8cade333547f node tests/browser-migration.mjs
           MIGRATION_BASE=4f04908879e7beae70cea700be33ecf26e87a83e MIGRATION_CACHE=bjj-evolucao-static-v26-repair-2d0226c2a987981f71c907ee node tests/browser-migration.mjs
+          MIGRATION_BASE=4a2d3a71c89dd349f315d8ece23c47c795718eb2 MIGRATION_CACHE=bjj-evolucao-static-v27-repair-085bfaf5c578dcdfb4d6ea3d node tests/browser-migration.mjs
           node tests/browser-workout-clock.mjs
           node tests/browser-timers.mjs
           node tests/browser-public-share.mjs
           node tests/browser-privacy.mjs
           node tests/browser-flashcards.mjs
+          node tests/browser-rules-study.mjs
           node tests/browser-visuals.mjs
       - uses: actions/upload-artifact@v4
         with:

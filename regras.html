@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="./assets/icon-192.png"><link rel="apple-touch-icon" href="./assets/icon-180.png">
+<title>Regras e placar de treino · BJJ Evolução</title>
+<style>
+:root{color-scheme:dark;background:#0c1513;color:#f3f4ed;font:16px/1.55 system-ui,sans-serif;--accent:#b2ec74;--muted:#c0d1c4;--surface:#14211d;--border:#456051}
+*{box-sizing:border-box}body{margin:0}main{max-width:900px;margin:auto;padding:clamp(14px,4vw,30px);padding-bottom:calc(24px + env(safe-area-inset-bottom))}a{color:var(--accent);overflow-wrap:anywhere}h1,h2,h3{line-height:1.2;overflow-wrap:anywhere}h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:.5em 0}h2{font-size:1.4rem;margin-top:0}p{margin:.65em 0}.muted{color:var(--muted)}.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:clamp(12px,3vw,22px);margin:14px 0;min-width:0;overflow-wrap:anywhere}.row{display:flex;gap:8px;flex-wrap:wrap}.score-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:12px}.athlete{margin:0;min-width:0;border:1px solid var(--border);border-radius:12px;padding:10px}.athlete legend{font-weight:700;padding:0 6px}.score{font-size:2.6rem;line-height:1.2;font-weight:800;color:var(--accent)}.score-label{font-size:.9rem;color:var(--muted)}.buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr));gap:8px;margin-top:10px}.actions{margin-top:12px}button{font:inherit;font-weight:650;min-height:44px;min-width:44px;padding:8px 12px;border:1px solid #77927c;border-radius:10px;background:#253b2d;color:#f3f4ed;cursor:pointer;overflow-wrap:anywhere}button.primary{background:var(--accent);color:#101a12;border-color:var(--accent)}button:disabled{cursor:default;background:#24332a;color:#b6c2b8;border-color:#53685a}button:focus-visible,a:focus-visible,[tabindex="-1"]:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button[hidden]{display:none}.status{border-left:4px solid var(--accent);padding:8px 10px;background:#1b2a25}.score-event-list{margin:.5em 0;padding-left:1.4em}.quiz-options{display:grid;gap:8px}.quiz-options button{text-align:left;width:100%}.quiz-options button[aria-pressed=true]{outline:2px solid var(--accent)}.points{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0}.points dt{font-weight:800;color:var(--accent);font-size:1.3rem}.points dd{margin:0}.sources li{margin:.45em 0}footer{margin-top:1.5em}.note{border-left:4px solid #e9b789;padding-left:10px}details summary{min-height:44px;display:list-item;align-content:center;cursor:pointer;font-weight:700;color:var(--accent)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head>
+<body><main>
+<nav aria-label="Voltar"><a href="./">← Voltar ao BJJ Evolução</a></nav>
+<h1>Regras e placar de treino</h1>
+<p class="muted">Material educativo independente. Referências oficiais consultadas em 28/12/2026. Não é curso ou placar oficial da CBJJ/IBJJF.</p>
+<section class="card" aria-labelledby="points-title">
+<h2 id="points-title">Pontuação básica</h2>
+<dl class="points"><dt>2</dt><dd>Queda, raspagem, joelho na barriga.</dd><dt>3</dt><dd>Passagem de guarda.</dd><dt>4</dt><dd>Montada, montada pelas costas, pegada pelas costas.</dd></dl>
+<p class="note">Pontuar exige condições de controle e validação; a referência geral é estabilizar por três segundos, com situações e exceções próprias. Não conte automaticamente uma posição só porque foi alcançada.</p>
+<p>Comparação do placar: pontos, vantagens e, se continuarem iguais, menos punições. Finalização, desclassificação e decisão arbitral não são calculadas aqui.</p>
+<p class="muted">Referência: livro oficial, arts. 2.5, 2.6 e 3. <a href="https://cbjj.com.br/books-videos" rel="noreferrer noopener" target="_blank">Livros e vídeos CBJJ ↗</a></p>
+</section>
+<section class="card" aria-labelledby="score-title">
+<h2 id="score-title">Placar manual · simulação</h2>
+<p class="muted">Anote apenas as marcações do professor/árbitro de treino. Se uma punição gerar outra marcação, registre-a separadamente. Nada é enviado ao diário, ao XP ou a terceiros; sair ou recarregar reinicia a simulação.</p>
+<div class="score-grid">
+<fieldset class="athlete"><legend>Atleta A</legend><div class="score" id="score-A-points">0</div><span class="score-label">pontos</span><p>Vantagens: <strong id="score-A-advantage">0</strong> · Punições: <strong id="score-A-penalty">0</strong></p><div class="buttons"><button data-side="A" data-kind="points" data-value="2" aria-label="Atleta A: somar 2 pontos">+2 pts</button><button data-side="A" data-kind="points" data-value="3" aria-label="Atleta A: somar 3 pontos">+3 pts</button><button data-side="A" data-kind="points" data-value="4" aria-label="Atleta A: somar 4 pontos">+4 pts</button><button data-side="A" data-kind="advantage" data-value="1" aria-label="Atleta A: anotar vantagem">+ vantagem</button><button data-side="A" data-kind="penalty" data-value="1" aria-label="Atleta A: anotar punição">+ punição</button></div></fieldset><fieldset class="athlete"><legend>Atleta B</legend><div class="score" id="score-B-points">0</div><span class="score-label">pontos</span><p>Vantagens: <strong id="score-B-advantage">0</strong> · Punições: <strong id="score-B-penalty">0</strong></p><div class="buttons"><button data-side="B" data-kind="points" data-value="2" aria-label="Atleta B: somar 2 pontos">+2 pts</button><button data-side="B" data-kind="points" data-value="3" aria-label="Atleta B: somar 3 pontos">+3 pts</button><button data-side="B" data-kind="points" data-value="4" aria-label="Atleta B: somar 4 pontos">+4 pts</button><button data-side="B" data-kind="advantage" data-value="1" aria-label="Atleta B: anotar vantagem">+ vantagem</button><button data-side="B" data-kind="penalty" data-value="1" aria-label="Atleta B: anotar punição">+ punição</button></div></fieldset>
+</div>
+<p id="score-status" class="status" role="status">Placar anotado empatado. Nenhum resultado oficial calculado.</p>
+<div class="row actions"><button id="score-undo" disabled>Desfazer última</button><button id="score-reset" disabled>Zerar placar</button></div>
+<details><summary>Últimas marcações</summary><ol id="score-events" class="score-event-list"><li>Nenhuma.</li></ol></details>
+</section>
+<section class="card" aria-labelledby="rule-changes">
+<h2 id="rule-changes">Transição de regras em 2027</h2>
+<p class="note"><strong>Vigência anunciada: 01/01/2027.</strong> Em 28/12/2026, estas mudanças ainda são futuras. Para eventos até 31/12, confirme o regulamento vigente com a organização. As páginas oficiais já disponibilizam o guia de 2027.</p>
+<ul>
+<li>Salto para guarda fechada: infração gravíssima nas categorias até 15 anos (qualquer faixa) e brancas de todas as idades.</li>
+<li>Chave de pé reta: nova proibição para juvenis 16–17 e brancas Adulto–Master 8; outras condições dependem da categoria.</li>
+<li>Master 8: divisão de 66 anos ou mais, quatro minutos de combate; Master 7 passa a abranger 61–65.</li>
+<li>Há ajustes de pontuação, progressão, combate, disciplina e uniforme no-gi. Não adivinhe permissões pelo nome da técnica.</li>
+</ul>
+<p>Confira exemplos, categorias e a tabela oficial diretamente nos <a href="https://cbjj.com.br/mudancas-de-regras-2027" target="_blank" rel="noopener noreferrer">detalhes CBJJ em português ↗</a> e no <a href="https://ibjjf.com/rule-changes-2027" target="_blank" rel="noopener noreferrer">guia IBJJF em inglês ↗</a>. Treine com orientação do professor; não force técnicas nem ignore sinais de desistência.</p>
+</section>
+<section class="card" aria-labelledby="quiz-title">
+<h2 id="quiz-title">Revisão de estudo · 12 perguntas</h2><p class="muted">Questões originais, não fazem parte do exame oficial. Resultado só nesta página.</p>
+<p id="quiz-progress">Questão 1 de 12</p>
+<h3 id="quiz-question" tabindex="-1"></h3><div id="quiz-options" class="quiz-options"></div>
+<p id="quiz-feedback" class="status" role="status" hidden></p>
+<div class="row actions"><button id="quiz-next" class="primary" hidden>Próxima questão</button><button id="quiz-restart" hidden>Recomeçar revisão</button></div>
+</section>
+<section class="card sources" aria-labelledby="sources-title">
+<h2 id="sources-title">Fontes e limites</h2>
+<p>O arquivo oficial em português consultado pelo link de Livros e Vídeos identifica-se como versão 7.0, novembro/2026, embora a página ainda exiba o rótulo v6.0. A vigência das alterações foi verificada separadamente nos guias oficiais. Reconfirme a versão do seu campeonato.</p>
+<ul><li><a href="https://cbjj.com.br/books-videos" target="_blank" rel="noopener noreferrer">CBJJ · livros, regras e material oficial em português</a></li><li><a href="https://ibjjf.com/books-videos/" target="_blank" rel="noopener noreferrer">IBJJF · rule book e materiais oficiais</a></li><li><a href="https://cbjj.com.br/mudancas-de-regras-2027" target="_blank" rel="noopener noreferrer">CBJJ · mudanças de 2027 e tabela oficial</a></li><li><a href="https://ibjjf.com/rule-changes-2027" target="_blank" rel="noopener noreferrer">IBJJF · atualização internacional</a></li></ul>
+<p class="muted">Nenhum PDF, imagem ou tabela editorial oficial foi incorporado. Links só abrem por sua ação. Não há recomendação de categoria, autorização de golpes ou certificação de árbitro.</p>
+</section><footer><a href="./">← Voltar ao aplicativo</a></footer>
+</main><script type="module" src="./rules-page.mjs"></script></body></html>

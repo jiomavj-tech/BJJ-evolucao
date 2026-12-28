@@ -1,0 +1,9 @@
+# Referências do módulo de estudo e anotação manual (28/12/2026)
+
+## Fontes oficiais verificadas
+- [CBJJ — Livros e vídeos](https://cbjj.com.br/books-videos) e [IBJJF — Books and Videos](https://ibjjf.com/books-videos/). A página ainda exibia v6.0; o PDF português disponibilizado pelo botão oficial de download identifica no rodapé e na última página **versão 7.0, novembro de 2026**. [Arquivo consultado (oficial)](https://cbjj.com.br/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBBbFFjIiwiZXhwIjpudWxsLCJwdXIiOiJibG9iX2lkIn19--405468a820e7f6d7e76e81f1a1ac2e4ed6c18d27/2026NOV_IBJJF_Regras_PT%20%283%29.pdf). Art. 2.5.2–2.6 (p. 16): valores básicos e ordem de comparação; art. 3.1 e seguintes (p. 17): condições e exceções de pontuação.
+- [CBJJ — Mudanças de Regras 2027](https://cbjj.com.br/mudancas-de-regras-2027) e [IBJJF — Rule Changes 2027](https://ibjjf.com/rule-changes-2027), os dois anunciam **vigência 01/01/2027**. Na data desta consulta, era futura. Guia compara a versão anterior (identificada ali como 6.1) com as novas regras. Perguntas de transição remetem às mudanças 1, 3 e 12. Nenhuma tabela completa de golpes ilegais, PDF, foto ou reprodução editorial oficial entrou no pacote. 
+- Links externos abrem só por ação do usuário. Material independente, perguntas próprias, não é prova oficial, não certifica árbitro, não decide a legalidade de golpes nem elegibilidade a categorias. Reconfirmar a edição aplicável ao evento.
+
+## Implementação
+Placar manual A/B anota 2, 3 ou 4 pontos, uma vantagem ou uma punição por ação. Não converte punição em outra marcação, não decide finalização, desclassificação ou vencedor; apenas compara contagens anotadas. Desfazer e zerar sob controle do usuário. Revisão 12 perguntas, resultado efêmero, sem diário, XP, contas, dados pessoais ou chamada de rede automática. Página estática precacheada com seus módulos, vinculada à Biblioteca.
