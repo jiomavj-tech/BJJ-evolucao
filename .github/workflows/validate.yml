@@ -12,7 +12,7 @@ jobs:
           node-version: '22'
       - run: node --test tests/*.test.mjs
       - run: node --check app.mjs && node --check sw.js && node --check media.mjs
-      - run: npm install --no-save playwright
+      - run: npm install --no-save playwright @axe-core/playwright
       - run: npx playwright install --with-deps chromium
       - run: |
           python3 -m http.server 8765 >/tmp/bjj-http.log 2>&1 &
@@ -21,3 +21,4 @@ jobs:
           node tests/browser-data-update.mjs
           node tests/browser-plan.mjs
           node tests/browser-recovery.mjs
+          node tests/browser-a11y.mjs
