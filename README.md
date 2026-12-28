@@ -14,8 +14,9 @@ App publicado: https://jiomavj-tech.github.io/BJJ-evolucao/
 - Gravação: detecta edição stale entre abas e mantém cópia de emergência sem sobrescrever os dados da outra aba. Use apenas uma aba do app; não há sincronização entre dispositivos ou garantia de gravações simultâneas.
 - Backups completos: falha de leitura de uma foto não gera backup parcial; contagem de treinos e quadros de fotos, limite compatível com restauração e identificação da versão. O JSON é privado, não criptografado. Conclua o treino ativo antes de exportar.
 - Restauração de fotos: conversão prévia e troca em uma transação IndexedDB; concorrência de quadros tratada. Backups antigos sem fotos preservam fotos locais. Um diário temporário local permite recuperar a troca de fotos interrompida antes ou depois da gravação do histórico; se houver falha ou edição concorrente, a restauração permanece pendente e o app não sobrescreve automaticamente dados divergentes.
+- Agenda: arquivos ICS dobrados em UTF-8 e horário recorrente local (inclusive 23h), com aviso de que importar não sincroniza edições. Referência oficial [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html). Testado como arquivo, não importação em agenda real.
 - PWA: cache exclusivo BJJ com conjunto coerente de arquivos; atualizações aguardam fechar todas as abas após salvar; não apagam cache de outros apps.
-- Testes unitários e navegador Chromium real: 360/390/1280 px, carga offline, fotos sintéticas, importação/exportação, busca e plano. Não representam teste em Android físico. Auditoria automatizada axe WCAG A/AA nas seis telas principais; não substitui testes humanos de acessibilidade.
+- Testes unitários e navegador Chromium real: 360/390/1280 px, carga offline, fotos sintéticas, importação/exportação, busca e plano. Não representam teste em Android físico. Pré-cache com cobertura do grafo de módulos/fotos e teto de 2 MiB. Auditoria automatizada axe WCAG A/AA nas seis telas principais; não substitui testes humanos de acessibilidade.
 
 ## O que há na v1.0
 
