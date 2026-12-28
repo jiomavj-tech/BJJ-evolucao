@@ -128,15 +128,32 @@ export function techniqueSummary(techState) {
 }
 
 export function filterTechniques({ q = '', cat = 'todas', status = 'todos' } = {}, techState = {}) {
-  const query = q.trim().toLocaleLowerCase('pt-BR');
+  const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+  const words=norm(q.trim()).split(/\s+/).filter(Boolean);
   return TECHNIQUES.filter(t =>
     (cat === 'todas' || t.cat === cat) &&
     (status === 'todos' || (status === 'foco' ? !!techState[t.id]?.focus : techniqueStatus(techState, t.id) === Number(status))) &&
-    (!query || t.name.toLocaleLowerCase('pt-BR').includes(query) || t.from.toLocaleLowerCase('pt-BR').includes(query))
+    words.every(word=>norm([t.name,t.from,TECH_CATEGORIES[t.cat],TECH_GI[t.gi]].join(' ')).includes(word))
   );
 }
 
-/** Valida o objeto de técnicas vindo de backup. Campos extras são rejeitados. */
+/** Lista de estudo: usa somente o que o usuário marcou ou registrou no diário.
+ * Sete dias é um intervalo organizacional, não prescrição; marcar revisão não altera domínio. */
+export function techniqueReviewQueue(techState={},history=[],today){
+ const day=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+ const lastPractice=new Map();
+ for(const s of history||[]){if(s.type!=='bjj'||!day(s.date)||s.date>today)continue;
+  for(const id of [...(s.worked||[]),...(s.given||[])])if(!lastPractice.has(id)||s.date>lastPractice.get(id))lastPractice.set(id,s.date);
+ }
+ return TECHNIQUES.map(t=>{const st=techState[t.id]||{},practiced=lastPractice.get(t.id)||null,reviewed=day(st.reviewed)&&st.reviewed<=today?st.reviewed:null;
+   const last=[practiced,reviewed].filter(Boolean).sort().at(-1)||null;
+   const elapsed=last?Math.floor((Date.parse(today)-Date.parse(last))/864e5):null;
+   return {technique:t,focus:!!st.focus,status:techniqueStatus(techState,t.id),practiced,reviewed,last,elapsed};
+ }).filter(v=>(v.focus||v.status>0||v.practiced)&&(v.elapsed===null||v.elapsed>=7))
+   .sort((a,b)=>Number(b.focus)-Number(a.focus)||(a.last||'').localeCompare(b.last||'')||a.technique.name.localeCompare(b.technique.name,'pt-BR'));
+}
+
+/** Valida o objeto de técnicas vindo de backup. */
 export function validTechState(obj) {
   if (obj === undefined) return true;
   if (!obj || typeof obj !== 'object' || Array.isArray(obj) || Object.keys(obj).length > 300) return false;
@@ -145,5 +162,6 @@ export function validTechState(obj) {
     Number.isInteger(v.status) && v.status >= 0 && v.status <= 3 &&
     (v.note === undefined || (typeof v.note === 'string' && v.note.length <= 500)) &&
     (v.focus === undefined || typeof v.focus === 'boolean') &&
-    (v.updated === undefined || (typeof v.updated === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.updated))));
+    (v.updated === undefined || (typeof v.updated === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.updated))) &&
+    (v.reviewed === undefined || (typeof v.reviewed === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.reviewed))));
 }
