@@ -28,6 +28,9 @@ try{
  console.log('AXE tecnica',JSON.stringify(tech.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))));
  assert.equal(tech.violations.length,0);
  await p.locator('[data-action="techBack"]').click();
+ await p.locator('#tech-study > summary').click();
+ const study=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();console.log('AXE revisao',JSON.stringify(study.violations.map(v=>({id:v.id,impact:v.impact}))));assert.equal(study.violations.length,0);
+ await p.locator('#tech-study > summary').click();
  await p.locator('#tech-glossary > summary').click();
  await p.locator('[data-glossary-category="raspagem"] > summary').click();
  const glossary=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();

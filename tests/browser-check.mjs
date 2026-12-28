@@ -23,6 +23,7 @@ try {
   await page.locator('#diary-search').fill('tecnica especifica');
   assert.equal(await page.locator('#diary-history-results .history-item').count(),1);
   assert.equal(await page.locator('#bjj-note').inputValue(),'Rascunho sintético');
+  await page.locator('[data-action="jumpHistory"]').click();assert.equal(await page.evaluate(()=>document.activeElement?.id),'diary-history-section');assert.equal(await page.locator('#bjj-note').inputValue(),'Rascunho sintético');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'overflow '+width);
   const before=await page.evaluate(()=>localStorage.getItem('calistenia_bjj_v1'));
   await context.setOffline(true);
@@ -32,10 +33,14 @@ try {
   assert.equal(await page.locator('#diary-history-results .history-item').count(),12);
   assert.equal(await page.evaluate(()=>localStorage.getItem('calistenia_bjj_v1')),before);
   await page.locator('[data-tab="exercicios"]').click();
+  assert.ok(await page.locator('#tech-search').evaluate(el=>el.getBoundingClientRect().top<700),'busca deve caber no primeiro viewport '+width);
+  await page.locator('#tech-study > summary').click();
   await page.locator('[data-action="techReviewed"][data-id="'+focus+'"]').click();
   const reviewed=await page.evaluate(()=>JSON.parse(localStorage.getItem('calistenia_bjj_v1')));
   assert.ok(reviewed.techniques[focus].reviewed);assert.equal(reviewed.techniques[focus].status,1);assert.equal(reviewed.history.length,15);
   assert.equal(await page.locator('[data-action="techReviewed"][data-id="'+focus+'"]').count(),0);
+  assert.equal(await page.locator('#tech-study').evaluate(el=>el.open),true);
+  assert.equal(await page.evaluate(()=>document.activeElement===document.querySelector('#tech-study > summary')),true);
   await page.locator('#tech-search').fill('side-control');
   assert.ok(await page.locator('#tech-list [data-action="techView"][data-id="c-lateral"]').count());
   await page.locator('#tech-glossary > summary').click();
@@ -49,6 +54,7 @@ try {
   assert.ok(await page.locator('#tech-references a[href="https://cbjj.com.br/mudancas-de-regras-2027"]').isVisible());
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'overflow fontes '+width);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('calistenia_bjj_v1')).history.length),15);
+  await page.locator('#settings-shortcut').click();await page.locator('[data-action="jumpBackup"]').click();assert.equal(await page.evaluate(()=>document.activeElement?.id),'settings-data');assert.ok(await page.locator('#settings-data [data-action="export"]').evaluate(el=>el.getBoundingClientRect().top<700&&el.getBoundingClientRect().top>=0));
   assert.deepEqual(errors,[]);
   await context.close();
   console.log('Mobile/desktop, diário, dados e cold-start offline: '+width+' px OK');
