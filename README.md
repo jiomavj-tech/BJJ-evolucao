@@ -270,3 +270,7 @@ Na galeria de fotos do usuário, “Baixar” solicita a cópia da foto escolhid
 ### v3.4 — alvos de toque na biblioteca
 
 Atalhos independentes de técnicas, exercícios e revisão têm área de interação maior, sem transformar os links de texto em botões grandes. A auditoria compara o CSS anterior com a versão atual em 320/390 px e texto 200%, incluindo foco por teclado. Não equivale a certificação integral de acessibilidade.
+
+### v3.5 — proteção adicional do navegador
+
+As cinco páginas da PWA usam Content Security Policy em meta HTML: scripts apenas da mesma origem, sem scripts/eventos inline; conexões limitadas à origem, blob e (na página principal) data URL para restaurar imagens locais. A única origem de imagens externas permitida é exercise-dataset.com, e só é consultada após escolha explícita. Estilos inline existentes continuam permitidos. Não é barreira contra todos os ataques, nem isolamento de outros projetos na mesma origem; o GitHub Pages não oferece aqui cabeçalho frame-ancestors personalizado. O teste verifica bloqueios sem rede, uso normal, fotos, migração e offline.
