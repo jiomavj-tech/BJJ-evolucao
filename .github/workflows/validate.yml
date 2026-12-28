@@ -27,6 +27,7 @@ jobs:
           node tests/browser-tabs.mjs
           node tests/browser-draft.mjs
           node tests/browser-history.mjs
+          node tests/browser-performance-ui-audit.mjs
           node tests/browser-audit-extremes.mjs
           node tests/browser-backup-guards.mjs
           node tests/browser-invalid.mjs
