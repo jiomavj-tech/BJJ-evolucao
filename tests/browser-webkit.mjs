@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {webkit,devices} from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 const browser=await webkit.launch({headless:true}),url='http://127.0.0.1:8765/';
+const dir=await mkdtemp(join(tmpdir(),'bjj-webkit-persistent-'));let c;
+async function rawProbe(context,label){const p=await context.newPage();await p.goto(url);const result=await p.evaluate(async()=>{const d=await new Promise((res,rej)=>{const q=indexedDB.open('bjj-webkit-probe',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});const blob=new Blob([new Uint8Array([1,2,3])],{type:'application/octet-stream'});const put=async(value)=>new Promise(resolve=>{let err='';const t=d.transaction('s','readwrite'),s=t.objectStore('s');try{const q=s.put(value,'key');q.onerror=()=>{err=q.error?.name+': '+q.error?.message;};}catch(e){err=e.name+': '+e.message;}t.oncomplete=()=>resolve({ok:!err,err});t.onabort=t.onerror=()=>resolve({ok:false,err:err||t.error?.name+': '+t.error?.message});});const blobResult=await put(blob),arrayResult=await put(new Uint8Array([1,2,3]));d.close();return {blobResult,arrayResult};});console.log('IDB PROBE '+label+': '+JSON.stringify(result));await p.close();return result;}
 try{
- const c=await browser.newContext({...devices['iPhone 13'],acceptDownloads:true});
+ const ephemeral=await browser.newContext({...devices['iPhone 13'],acceptDownloads:true});await rawProbe(ephemeral,'ephemeral');await ephemeral.close();
+ c=await webkit.launchPersistentContext(dir,{headless:true,...devices['iPhone 13'],acceptDownloads:true});await rawProbe(c,'persistent');
  const seed={schema:1,profile:{name:'Exemplo sintético',belt:'azul',style:'guarda',goal:'forca',level:'iniciante',equipment:'corpo',days:2,readiness:3,caution:false},history:[{id:'webkit-demo',type:'bjj',date:'2026-11-17',duration:45,rounds:2,rpe:5,title:'Treino fictício',note:'Ficha de teste'}],workout:null};
  await c.addInitScript(s=>{if(!localStorage.getItem('calistenia_bjj_v1'))localStorage.setItem('calistenia_bjj_v1',JSON.stringify(s));},seed);
  const p=await c.newPage();p.on('dialog',d=>d.accept());const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(url);
@@ -26,5 +31,5 @@ try{
  await p.locator('#settings-shortcut').click();await p.getByRole('link',{name:'Privacidade e ajuda'}).click();await p.getByRole('heading',{name:'Privacidade e ajuda'}).waitFor();
  await p.getByRole('link',{name:'Voltar ao aplicativo'}).click();await p.waitForFunction(()=>document.querySelector('#content')?.innerText.includes('Sua faixa'));assert.deepEqual(errors,[]);
  console.log('WEBKIT: viewport iPhone 13 simulada, dados locais, foto IndexedDB, backup download, cold-start, cartões e ajuda offline, zero axe automatizado. Não dispositivo iOS físico.');
- await c.close();
-}finally{await browser.close();}
+ await c.close();c=null;
+}finally{if(c)await c.close();await browser.close();await rm(dir,{recursive:true,force:true});}
