@@ -310,3 +310,7 @@ Os links opcionais Google Agenda passam a usar o identificador IANA válido info
 ### v4.4 — integridade de enumerações e recuperação protegida
 
 Áreas/lados de lesão e motivos de plano exigem propriedades próprias conhecidas, não propriedades herdadas como `constructor` ou `__proto__`. Importações incompatíveis são rejeitadas antes da confirmação; registros locais incompatíveis mantêm o texto bruto e a proteção de gravação, sem interpretar uma lesão ou motivo desconhecido e sem apresentar sugestões físicas baseadas na cópia protegida. Somente nesse estado, um botão explícito pode solicitar um TXT de recuperação do texto original, sem reserializar, sem fotos/IDB/envio/marcador. A codificação UTF-8 precisa fazer ida e volta sem perda; se falhar, não gera cópia truncada. Não é backup validado nem restauração automática. Testes sintéticos enum/legado/erro/cancelar/foto preservada.
+
+### v4.5 — filtros de estudo da biblioteca
+
+Filtros de nível sugerido e indicação de modalidade/pegada usam somente metadados já existentes nas fichas, em combinação com busca, categoria e status. São filtros de consulta, não legalidade, graduação ou avaliação de domínio; fichas marcadas ambos não garantem a mesma pegada sem kimono. Painel mostra filtros ativos, reset e retorno preservam foco/estado de sessão, sem gravar registros. Roteiros/revisão/vocabulário não são filtrados por esse painel.

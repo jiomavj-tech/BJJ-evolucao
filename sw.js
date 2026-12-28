@@ -2,7 +2,7 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v44-repair-7f8b158693725bf2f57c4ee9';
+const BUILD='v45-repair-ff000aea51ffe4ebbe796b82';
 const MANIFEST={
   "index.html": "576c2af33a7f97e2dcb17f339d0b5711137acebd6bedea14aa219396e936bacb",
   "privacidade.html": "41cd68595cc17249b9db93ba64ab28ba77ed1282ff0daf34a00c99cc793f555e",
@@ -18,16 +18,16 @@ const MANIFEST={
   "timers.mjs": "25c3f5dab80ea5e7376e28713d976b3553f6454f980eb6a6635f05ed7c566780",
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
-  "styles.css": "3efe3e9dbc9421e613134fa6644e284058f2606c7fd1507f3f9efa744d93d03a",
-  "app.mjs": "ab5027f91c5805c28c0b8a97194fa53bcd9b953244ac5439262e950dc83ead52",
+  "styles.css": "a0ece9c5e16e9ed4c8cccc61d0783ae8475b176b0416f32fb6ce54bb8516252c",
+  "app.mjs": "6b416609295570bb8edb308303111a7eb4e27cd2ae762446d35c1249c7b577e2",
   "reports.mjs": "8e7566f714b20a33186b48dd4fc1b33730f9b6e0bd7291e72a57c8da1b15749b",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
   "evolution.mjs": "c06bdddf427353cac9b73c4e905791436a32b4b7d9b675163d5c2c61aa4445d1",
   "gamification.mjs": "f968d19a6da02f1fb90248f6aa18e44218d6eb1dde60c0080d0191d4aaa69683",
   "visuals.mjs": "5f981290f32db897a65bf0cd8e8ec8877922b21cb697e9682417d7c3f0377a5a",
-  "techniques.mjs": "e403f0e910c576e068414f4f2b44cce2486af0b9d4ae432fff2d4c7c7ce8b24c",
+  "techniques.mjs": "08ff7e32fb57d48991f5e5463901fe254d9f35ce18174889abc7f362e8683cf8",
   "study-paths.mjs": "714baaff0d1359e900caee868e0d94fb1a15795b7608b177e852993a7500c001",
-  "navigation-memory.mjs": "853b85d26984ffa70fd8a01c055932fc78fa271c881ff63f0ca2b6a84e19c859",
+  "navigation-memory.mjs": "cb918591f173207740e6aff7c23046b4371b66bc2f6c1470d69ec167206680a9",
   "bjj.mjs": "c89cc4a964666efca22ea9e3b7d09a223b12cfecb9f5bc1e476fce5ed158558a",
   "count-coverage.mjs": "7e555d8f913deeb7958eef930ce989845f7ba76875e15ee878e5f40fca27f8de",
   "positions.mjs": "4cdff66e4ecbe939394c190901c2d25f20038c73e8493680505fb0ce526115de",
