@@ -55,9 +55,9 @@ try{
   await c.close();
  }
  await writeFile(dir+'/report.json',JSON.stringify(report,null,2));
+ console.log('MOBILE-A11Y: '+JSON.stringify(report));
  const all=report.filter(x=>x.screen);assert.ok(all.every(x=>x.axe.length===0),'axe regression');
  const narrowScaled=all.filter(x=>x.width<=390&&x.zoom===2);assert.ok(narrowScaled.every(x=>x.overflow<=2),'horizontal document overflow: '+JSON.stringify(narrowScaled.filter(x=>x.overflow>2).map(x=>[x.width,x.screen,x.overflow])));
  const focused=all.filter(x=>x.keyboard);assert.ok(focused.every(x=>x.keyboard.covered.length===0),'keyboard focus center obscured: '+JSON.stringify(focused.filter(x=>x.keyboard.covered.length).map(x=>[x.width,x.zoom,x.screen,x.keyboard.covered])));
  assert.equal(report.find(x=>x.scrollCalls).scrollCalls.at(-1).behavior,'instant');
- console.log('MOBILE-A11Y: '+JSON.stringify(report));
 }finally{await browser.close();}

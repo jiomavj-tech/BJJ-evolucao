@@ -105,3 +105,5 @@ fieldset.plain{border:0;padding:0;margin:0;min-width:0}fieldset.plain legend{fon
  .nav-item{white-space:normal;overflow-wrap:anywhere}
  .nav-item span:last-child{max-width:100%}
 }
+
+@media(max-width:720px){.form-grid{grid-template-columns:minmax(0,1fr)}.form-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.field,.exercise .exbody{min-width:0}.field input,.field select,.field textarea{min-width:0;max-width:100%}.exercise .exbody{overflow-wrap:anywhere}.btn,.chip,.linklike{max-width:100%;overflow-wrap:anywhere}}
