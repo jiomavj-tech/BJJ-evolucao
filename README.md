@@ -294,3 +294,7 @@ Ao abrir técnica/exercício, a saída de volta preserva a área anterior (inclu
 ### v4.0 — evolução em 12 meses
 
 A Evolução agora também agrupa os 12 meses civis recentes, com mês atual observado até hoje, anos nas tabelas e valores opcionais mantendo a cobertura original. Mês sem registro não significa descanso, nem futuro entra nos indicadores. Cada gráfico possui seletor nativo de período como alternativa às barras; Enter/Espaço ativam a barra e o foco é preservado. Testes de virada, fevereiro bissexto, 30 mil registros sintéticos, zero/ausência e reflow/teclado.
+
+### v4.1 — seletor de fotos e retorno acessíveis
+
+A escolha/troca de foto usa botão nativo com nome e foco visíveis e abre o seletor somente por ação explícita. Enquanto a leitura inicial das fotos está pendente, pede aguardar; não abre um seletor que poderia perder o elemento durante a atualização. Cancelar ou falhar não apaga a foto. A atualização de miniaturas mantém itens de foto expandidos e foco do controle correspondente quando possível; “Ver ficha” fica dentro da seção expandida, sem botão aninhado no summary. Mesma validação, Blob, IndexedDB e backup, sem alteração do formato.

@@ -63,7 +63,7 @@ const clockWarning=r=>r==='oculto'?'Pausado quando a página ficou oculta. Retom
 function alarm(){beep();setTimeout(beep,260);setTimeout(beep,520);try{navigator.vibrate?.([260,120,260,120,260]);}catch{}}
 async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock&&document.visibilityState==='visible'){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener?.('release',()=>{wakeLock=null;});}else if(!on&&wakeLock){await wakeLock.release();wakeLock=null;}}catch{wakeLock=null;}}
 const BACKUP_KEY='bjj_evolucao_ultimo_backup',BACKUP_SUMMARY_KEY='bjj_evolucao_ultimo_backup_resumo';
-const APP_BUILD='4.0 · revisão 28/12/2026';
+const APP_BUILD='4.1 · revisão 28/12/2026';
 function newId(){return crypto.randomUUID?.()||String(Date.now())+Math.random().toString(16).slice(2);}
 function withIds(h){return (h||[]).map(s=>s&&s.id?s:{...s,id:newId()});}
 function currentPlan(){const plan=makePlan(state.profile);const load=weeklyLoad(state.history);if(load.high&&!plan.recovery){plan.days=plan.days.slice(0,2);plan.why+=' Foram registrados vários treinos de BJJ nesta semana: considere reduzir volume e inserir recuperação.';}return plan;}
@@ -549,16 +549,20 @@ function renderAfterMedia(){
  // Atualizar as miniaturas não pode apagar um formulário já em edição.
  const key=e=>e.id?'id:'+e.id:e.name?'name:'+e.name+':'+(e.type==='checkbox'||e.type==='radio'?e.value:''):'';
  const old=new Map();let focused=null;
+ const openPhotos=new Set([...content.querySelectorAll('details.photo-item[open]')].map(e=>e.dataset.photoItemKey));
+ const active=document.activeElement,photoFocus=active?.matches?.('button[data-action="mediaPick"],button[data-action="mediaDownload"],button[data-action="mediaRemove"]')?{action:active.dataset.action,key:active.dataset.key,frame:active.dataset.frame}:null;
  for(const e of content.querySelectorAll('input:not([type="file"]),textarea,select')){
   const k=key(e);if(!k)continue;old.set(k,{value:e.value,checked:e.checked,selectionStart:e.selectionStart,selectionEnd:e.selectionEnd});if(e===document.activeElement)focused=k;
  }
  const y=window.scrollY||0;render();
+ for(const e of content.querySelectorAll('details.photo-item[data-photo-item-key]'))if(openPhotos.has(e.dataset.photoItemKey))e.open=true;
  for(const e of content.querySelectorAll('input:not([type="file"]),textarea,select')){
   const k=key(e),v=old.get(k);if(!v)continue;
   if(e.type==='checkbox'||e.type==='radio')e.checked=v.checked;
   else if(e.tagName!=='SELECT'||[...e.options].some(o=>o.value===v.value))e.value=v.value;
   if(k===focused){e.focus?.({preventScroll:true});if(v.selectionStart!==null&&v.selectionStart!==undefined)try{e.setSelectionRange(v.selectionStart,v.selectionEnd);}catch{}}
  }
+ if(photoFocus){const same=[...content.querySelectorAll('button[data-key][data-frame]')].filter(e=>e.dataset.key===photoFocus.key&&e.dataset.frame===photoFocus.frame);(same.find(e=>e.dataset.action===photoFocus.action)||same.find(e=>e.dataset.action==='mediaPick'))?.focus({preventScroll:true});}
  if(y)window.scrollTo(0,y);
 }
 function refreshMedia(){if(!('indexedDB' in globalThis))return Promise.resolve();return loadAllMedia().then(m=>{Object.values(userMedia).forEach(v=>v.urls.forEach(u=>u&&URL.revokeObjectURL(u)));userMedia=m;mediaReady=true;renderAfterMedia();}).catch(()=>{mediaReady=true;});}
@@ -583,7 +587,21 @@ async function downloadOwnPhoto(key,index){
   notify('Cópia individual solicitada ao navegador. Confira Downloads. Não é backup completo.');
  }catch(e){notify(e?.message==='Foto mudou durante a leitura'?'A foto mudou durante a leitura. Reabra a ficha e tente novamente.':'Não foi possível ler esta foto exibida. Reabra a ficha e tente novamente; nenhum outro arquivo foi baixado.');}
 }
-function photoSlots(key,hint=''){const m=userMedia[key];const slot=i=>{const u=m?.urls?.[i];return `<div class="slot">${u?`<img src="${u}" alt="Sua foto ${i?'do fim':'do início'}">`:`<div class="slot-empty">${i?'Fim do movimento':'Início do movimento'}</div>`}<div class="row wrap" style="gap:6px;justify-content:center;margin-top:6px"><label class="btn ${u?'ghost':'secondary'} small-btn file-btn">📷 ${u?'Trocar':(i?'Foto do fim':'Foto do início')}<input type="file" accept="image/*" data-media-key="${key}" data-frame="${i}"></label>${u?`<button class="btn ghost small-btn" data-action="mediaDownload" data-key="${key}" data-frame="${i}" aria-label="Baixar foto ${i?'do fim':'do início'}">Baixar</button><button class="linklike danger-link" data-action="mediaRemove" data-key="${key}" data-frame="${i}">Apagar</button>`:''}</div></div>`;};
+
+function focusMediaPicker(input){
+ const button=input?.closest('.slot')?.querySelector('[data-action="mediaPick"]');
+ if(button?.isConnected)button.focus({preventScroll:true});
+}
+function openMediaPicker(button){
+ if(!('indexedDB' in globalThis)){notify('Armazenamento de fotos indisponível neste navegador.');return;}
+ if(!mediaReady){notify('Aguarde a leitura das fotos locais e tente novamente.');return;}
+ if(!canEditPhoto())return;
+ const input=button.closest('.slot')?.querySelector('input[type="file"][data-media-key]');
+ if(!input||input.dataset.mediaKey!==button.dataset.key||input.dataset.frame!==button.dataset.frame)return;
+ input.value='';button.focus({preventScroll:true});input.click();
+}
+
+function photoSlots(key,hint=''){const m=userMedia[key];const slot=i=>{const u=m?.urls?.[i];return `<div class="slot">${u?`<img src="${u}" alt="Sua foto ${i?'do fim':'do início'}">`:`<div class="slot-empty">${i?'Fim do movimento':'Início do movimento'}</div>`}<div class="row wrap" style="gap:6px;justify-content:center;margin-top:6px"><button type="button" class="btn ${u?'ghost':'secondary'} small-btn" data-action="mediaPick" data-key="${key}" data-frame="${i}" data-media-ready="${mediaReady}" aria-label="${u?'Trocar':'Escolher'} foto ${i?'do fim':'do início'}"><span aria-hidden="true">📷</span> ${u?'Trocar':(i?'Foto do fim':'Foto do início')}</button><input class="hide" type="file" accept="image/*" data-media-key="${key}" data-frame="${i}" />${u?`<button class="btn ghost small-btn" data-action="mediaDownload" data-key="${key}" data-frame="${i}" aria-label="Baixar foto ${i?'do fim':'do início'}">Baixar</button><button class="linklike danger-link" data-action="mediaRemove" data-key="${key}" data-frame="${i}">Apagar</button>`:''}</div></div>`;};
  return `<div class="slots">${slot(0)}${slot(1)}</div>${hint?`<p class="tiny muted" style="margin-top:8px">${hint}</p>`:''}`;}
 const PHOTO_TIP='Celular na horizontal, de lado para você, corpo inteiro na foto e fundo sem bagunça. Foto 1 no início do movimento e foto 2 no fim. Se tirar só uma, ela já aparece.';
 const POS_TIP='Peça a alguém para fotografar de lado, com os dois corpos inteiros na foto. Você por cima ou por baixo, como na técnica.';
@@ -606,7 +624,7 @@ function photoCount(){const all=photoPlan().slice(0,3).flatMap(g=>g.items);retur
 function renderPhotos(){const groups=photoPlan(),c=photoCount();
  return `${header('Minhas fotos','Suas fotos, <span>seu jeito.</span>','Lista do que fotografar para o app mostrar você fazendo. As fotos ficam só neste celular, funcionam sem internet e entram no backup. Baixar uma foto solicita apenas uma cópia individual, sem marcar backup completo.')}
  <section class="card"><div class="row between"><strong>${c.done} de ${c.total} itens já fotografados</strong><span class="badge">${Math.round(100*c.done/Math.max(1,c.total))}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${Math.round(100*c.done/Math.max(1,c.total))}%"></div></div><div class="note" style="margin-top:12px"><strong>Como tirar:</strong> ${PHOTO_TIP}</div></section>
- ${groups.map((g,gi)=>`<section class="card" style="margin-top:15px"><h2 class="section-title">${g.title}</h2><p class="small muted">${g.sub}</p>${g.items.map(it=>{const done=!!userMedia[it.key];return `<details class="photo-item ${done?'done':''}"><summary><span class="check">${done?'✓':'○'}</span><span class="pname">${esc(it.name)}</span>${it.ex?`<button class="linklike" data-action="exercise" data-id="${it.ex.id}">Ver</button>`:''}</summary>${it.ex?`<div class="row" style="gap:10px;margin:8px 0">${remoteImages(it.ex)?animatedPhoto(remoteImages(it.ex),'mini'):''}<a class="linklike" href="${exVideoUrl(it.ex)}" target="_blank" rel="noopener noreferrer">Vídeos no YouTube ↗</a></div>`:''}${photoSlots(it.key,it.tip||'')}</details>`;}).join('')}</section>`).join('')}`;}
+ ${groups.map((g,gi)=>`<section class="card" style="margin-top:15px"><h2 class="section-title">${g.title}</h2><p class="small muted">${g.sub}</p>${g.items.map(it=>{const done=!!userMedia[it.key];return `<details class="photo-item ${done?'done':''}" data-photo-item-key="${esc(it.key)}"><summary aria-label="${esc(it.name)} · ${done?'com foto própria':'sem foto própria'}"><span class="check" aria-hidden="true">${done?'✓':'○'}</span><span class="pname">${esc(it.name)}</span></summary>${it.ex?`<div class="row photo-reference" style="gap:10px;margin:8px 0"><button class="btn secondary small-btn" data-action="exercise" data-id="${it.ex.id}" aria-label="Ver ficha do exercício: ${esc(it.name)}">Ver ficha do exercício</button>${remoteImages(it.ex)?animatedPhoto(remoteImages(it.ex),'mini'):''}<a class="linklike" href="${exVideoUrl(it.ex)}" target="_blank" rel="noopener noreferrer">Vídeos no YouTube ↗</a></div>`:''}${photoSlots(it.key,it.tip||'')}</details>`;}).join('')}</section>`).join('')}`;}
 
 // ── Mapa de jogo ─────────────────────────────────────────────
 const gp=()=>state.gameplan||(state.gameplan={});
@@ -764,12 +782,13 @@ content.addEventListener('input',e=>{
  if(e.target.id==='readiness'){document.getElementById('readiness-text').textContent=e.target.value+'/5';}
  if(e.target.id==='work-duration')e.target.dataset.userEdited='true';
 });
+content.addEventListener('cancel',e=>{if(e.target.matches?.('input[type="file"][data-media-key]'))focusMediaPicker(e.target);},true);
 content.addEventListener('change',e=>{
  if(e.target.dataset?.chartSelect){const id=e.target.dataset.chartSelect,index=e.target.value===''?-1:Number(e.target.value);setChartBucket(id,index,'select');return;}
  if(e.target.id==='report-month'){if(validMonth(e.target.value)){reportMonth=e.target.value;document.getElementById('report-preview').innerHTML=monthlyPreview();}else{notify('Escolha um mês válido.');e.target.value=reportMonth;}return;}
  if(['history-type','history-from','history-to'].includes(e.target.id)){if(e.target.id==='history-type')historyType=e.target.value;else if(e.target.id==='history-from')historyFrom=e.target.value;else historyTo=e.target.value;historyLimit=24;refreshFullHistory();return;}
  if(e.target.id==='diary-kind'){diaryKind=e.target.value;diaryLimit=12;refreshDiaryHistory();return;}
- if(e.target.dataset?.mediaKey&&e.target.files?.[0]){if(!canEditPhoto())return;const k=e.target.dataset.mediaKey,i=Number(e.target.dataset.frame),f=e.target.files[0];if(!/^image\//.test(f.type)){notify('Escolha uma imagem.');return;}notify('Salvando foto…');saveFrame(k,i,f,isoLocalDate()).then(refreshMedia).then(()=>notify('Foto salva neste celular. Lembre de fazer backup.')).catch(()=>notify('Foto não salva. Verifique espaço; se estiver em aba privada, tente fora dela. Não limpe dados.'));return;}
+ if(e.target.dataset?.mediaKey){focusMediaPicker(e.target);const f=e.target.files?.[0];if(!f||!canEditPhoto())return;const k=e.target.dataset.mediaKey,i=Number(e.target.dataset.frame);if(!/^image\//.test(f.type)){notify('Escolha uma imagem.');return;}notify('Salvando foto…');saveFrame(k,i,f,isoLocalDate()).then(refreshMedia).then(()=>notify('Foto salva neste celular. Lembre de fazer backup.')).catch(()=>notify('Foto não salva. Verifique espaço; se estiver em aba privada, tente fora dela. Não limpe dados.'));return;}
  if(e.target.id==='tech-cat'||e.target.id==='tech-status'){if(e.target.id==='tech-cat')techCat=e.target.value;else techStatusFilter=e.target.value;const l=document.getElementById('tech-list');if(l)l.innerHTML=renderTechList();}
  if(e.target.id==='filter-ex'){filter=e.target.value;document.getElementById('catalog-list').innerHTML=renderCatalogList();}
  if(e.target.id==='readiness'){state.profile.readiness=Number(e.target.value);save();render();}
@@ -861,6 +880,7 @@ content.addEventListener('click',e=>{
  if(action==='storageDiagnostic'){checkLocalStorageDiagnostic();return;}
  if(action==='offlinePacket'){checkOfflinePacket();return;}
  if(action==='verifyBackup'){document.getElementById('file-verify')?.click();return;}
+ if(action==='mediaPick'){openMediaPicker(btn);return;}
  if(action==='mediaDownload'){downloadOwnPhoto(btn.dataset.key,Number(btn.dataset.frame));return;}
  if(action==='sharePublicApp'){sharePublicApp();return;}
  if(action==='loadExternalImages'){const gallery=btn.parentElement.querySelector('[data-external-gallery]');if(!gallery)return;for(const img of gallery.querySelectorAll('img[data-external-src]')){const url=img.dataset.externalSrc;if(url.startsWith('https://exercise-dataset.com/images/flat/'))img.src=url;}gallery.hidden=false;btn.textContent='Ilustrações solicitadas';btn.disabled=true;return;}

@@ -3,7 +3,8 @@ const keyOf=e=>JSON.stringify(Object.keys(e.dataset||{}).sort().map(k=>[k,e.data
 function openListDetails(root){
  return [...root.querySelectorAll('details[open]')].flatMap(e=>e.id&&['tech-study','tech-glossary','tech-paths','progress-more'].includes(e.id)?[{id:e.id}]:
  e.dataset.glossaryCategory?[{field:'glossaryCategory',value:e.dataset.glossaryCategory}]:
- e.dataset.studyPathId?[{field:'studyPathId',value:e.dataset.studyPathId}]:[]);
+ e.dataset.studyPathId?[{field:'studyPathId',value:e.dataset.studyPathId}]:
+ e.dataset.photoItemKey?[{field:'photoItemKey',value:e.dataset.photoItemKey}]:[]);
 }
 export function rememberDetailOrigin(root,button,location){
  const nearest=button.parentElement?.closest('[id]'),scope=nearest&&root.contains(nearest)?nearest:root;
