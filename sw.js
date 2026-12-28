@@ -2,18 +2,18 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v26-repair-2d0226c2a987981f71c907ee';
+const BUILD='v27-repair-085bfaf5c578dcdfb4d6ea3d';
 const MANIFEST={
-  "index.html": "b81f77e17d71a929c58671b0486575da9cbc0b5376d721f8102d98929810b1a4",
-  "privacidade.html": "9d9093a5af5e690ab194429ea2225db8ee60782adf74d390b0dd8629955d9b21",
-  "flashcards.html": "1ee52fc143d1f932bb6212cafc3e657854890e194a787f1551d13a06a782e518",
+  "index.html": "b35e9429f27a537c8ffafef093bb2cc9a7d9ca09fe92b356398e397066768da0",
+  "privacidade.html": "35dde299eab9ca5e06c4ae1341cc723f05cc62940ac78424ed85e729ec8cd8f2",
+  "flashcards.html": "e0e89673b056a2dbc9ef2151ff2ff5807985df092f84129477a0301a7c6fe764",
   "flashcards.mjs": "784d162ed7382ff516bbb2f3f4e192bd08aa101e2cb06120b7e3422dae32ad44",
   "flashcards-page.mjs": "b52b345bc9bdab7dc962dbae6242aac3e67d4bbcaccd4fda30d2c946b2a2194f",
   "timers.mjs": "25c3f5dab80ea5e7376e28713d976b3553f6454f980eb6a6635f05ed7c566780",
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
   "styles.css": "d330d265a11ae58e875ecb296a8a92531ad77783f6e686ceff17492a3cd5eb83",
-  "app.mjs": "9d392d25e909c7199787c8fd3f8c70eae646575fe767e5235d9ed2ea86d237f6",
+  "app.mjs": "95f91e97e84d38731886e88a9b4fcbb2763e93c39f4f34029e94aa03572c7b11",
   "reports.mjs": "f932598ef69a9a4ec4aaaeb0233040fc2374da36e886429a9b8ab7123b18f140",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
   "evolution.mjs": "f0a24dfc9d612dfc999f39eca5437e0b895983130e53a9508c961a88b5adfd13",
@@ -33,8 +33,9 @@ const MANIFEST={
   "ics-utils.mjs": "8c57ce18a1de729ef4b8d9697738347a8412691ad67f201d586fbc671b6a06d0",
   "charts.mjs": "6ac6d659a7ccfad329660cb299ed899c6bf96220840f2e3d1993a9aa9fbb53e6",
   "manifest.webmanifest": "dc03dd1426cad019f67ad3478fbb1abc44cadde22cd391a4470addce8fdeb1b7",
-  "assets/icon-192.png": "94ab62e032a396113058e3402fc08291935339d6b68500dd45e61168c5b9298a",
-  "assets/icon-512.png": "3969447cbd5eaf87e6b52d90cfeda73244f8116934abee1b203f87b02b92bd0e"
+  "assets/icon-180.png": "01aea1a3c7353283c5a351e79e88ff20234c70626a06ee491440b1c687d7a6d5",
+  "assets/icon-192.png": "785ea8df7226d75155096fad81f3a31963717d5a5a2733190bc73c7f4a85a73d",
+  "assets/icon-512.png": "634834a09fbaff83463c672614b3eea242b6a1611af27d053d018be8ed21b84c"
 };
 const FILES=Object.keys(MANIFEST);
 const PREFIX='bjj-evolucao-static-'+BUILD+'-gen-';

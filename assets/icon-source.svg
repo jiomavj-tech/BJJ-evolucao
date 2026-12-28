@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="BJJ Evolução, B mais">
+  <rect width="512" height="512" fill="#0c1513"/>
+  <rect x="35" y="35" width="442" height="442" rx="118" fill="#1b2a25"/>
+  <rect x="87" y="87" width="338" height="338" rx="82" fill="#b2ec74"/>
+  <path fill="#101a12" fill-rule="evenodd" d="M130 157H216C253 157 277 177 277 207C277 231 264 246 246 254C272 262 287 280 287 305C287 337 262 357 224 357H130ZM169 190V237H211C229 237 239 229 239 213C239 198 229 190 211 190ZM169 269V324H220C239 324 249 314 249 296C249 279 239 269 220 269Z"/>
+  <path fill="#101a12" d="M324 144H344V167H367V187H344V210H324V187H301V167H324Z"/>
+</svg>

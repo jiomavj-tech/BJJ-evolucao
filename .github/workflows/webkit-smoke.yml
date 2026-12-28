@@ -16,6 +16,7 @@ jobs:
           python3 -m http.server 8765 >/tmp/bjj-http.log 2>&1 &
           trap 'kill $!' EXIT
           node tests/browser-webkit.mjs
+          BROWSER=webkit node tests/browser-icons.mjs
           BROWSER=webkit node tests/browser-plan-audit.mjs
           BROWSER=webkit node tests/browser-plan-transaction.mjs
           BROWSER=webkit node tests/browser-history-search.mjs

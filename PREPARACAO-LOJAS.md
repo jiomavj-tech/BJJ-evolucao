@@ -3,10 +3,12 @@
 Este é um inventário da versão web/PWA, não uma solicitação à loja nem garantia de aprovação.
 
 ## O que já existe
-- App web HTTPS e instalável pelo navegador compatível; manifesto local e ícones PNG RGB 192×192 e 512×512, armazenamento local, pacote estático verificável, relatórios/backup de dados locais, catálogo e estudo offline.
+- App web HTTPS e instalável pelo navegador compatível; manifesto local e ícones B+ originais PNG RGB 180×180 (referência Apple), 192×192 e 512×512, armazenamento local, pacote estático verificável, relatórios/backup de dados locais, catálogo e estudo offline.
 - [Página pública de privacidade e ajuda](https://jiomavj-tech.github.io/BJJ-evolucao/privacidade.html), instruções Safari/Chrome e [repositório](https://github.com/jiomavj-tech/BJJ-evolucao/issues) para problemas técnicos sem dados privados. Link público compartilhável; nenhum perfil ou postagem Instagram criada.
 - Testes automatizados Chromium e WebKit Linux com viewport de iPhone 13, não dispositivo físico. Em WebKit persistente, prova de Blob e matriz com IndexedDB/foto/download/abertura offline passou. Em WebKit efêmero, probe raw de Blob falhou com UnknownError enquanto Uint8Array funcionou; não inferimos que Safari físico sempre falhe e não substituímos formato de armazenamento. Testar Safari normal, privado e app da tela de início em aparelho real.
 - Acessibilidade automatizada e reflow, mas não certificação formal; testes VoiceOver/TalkBack e interação física ainda necessários.
+
+- Arte de ícone original em `assets/icon-source.svg`, PNG RGB 1024×1024 em `assets/icon-1024.png` como reserva de arte para futura distribuição; não integra o pacote offline nem constitui material aprovado para a loja. Marca dentro da área central segura da máscara e contraste alto verificados por teste. Um launcher físico ou rede social pode conservar ícone anterior em cache; testar atualização no aparelho.
 
 ## Antes de escolher uma distribuição nativa
 1. Validar produto no iPhone/iPad e Android físicos: instalação e primeira abertura offline, atualização, encerramento/background, download/exportação/restauração, fotos e permissões, perda de espaço, teclado, navegação e leitor de tela. Usar exclusivamente dados fictícios ou backup privado do próprio usuário.
