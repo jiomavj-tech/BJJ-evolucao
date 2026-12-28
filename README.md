@@ -266,3 +266,7 @@ O aplicativo é uma implementação independente inspirada em funcionalidades de
 ### v3.3 — cópia individual de foto própria
 
 Na galeria de fotos do usuário, “Baixar” solicita a cópia da foto escolhida, mantendo os bytes e formato que já estão armazenados. Não consulta imagens externas, não recomprime, não altera o histórico e não marca um backup completo. Confira a pasta de downloads. Se a foto estiver indisponível ou mudar durante a leitura, não há substituição automática.
+
+### v3.4 — alvos de toque na biblioteca
+
+Atalhos independentes de técnicas, exercícios e revisão têm área de interação maior, sem transformar os links de texto em botões grandes. A auditoria compara o CSS anterior com a versão atual em 320/390 px e texto 200%, incluindo foco por teclado. Não equivale a certificação integral de acessibilidade.

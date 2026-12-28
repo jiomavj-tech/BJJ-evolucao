@@ -144,3 +144,16 @@ fieldset.plain{border:0;padding:0;margin:0;min-width:0}fieldset.plain legend{fon
 
 /* Cópia explícita de fotos próprias: controles não comprimem as duas colunas. */
 .slots{grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}.slot{min-width:0}.slot [data-action="mediaDownload"]{min-height:44px;overflow-wrap:anywhere}
+
+/* Alvos de toque: controles independentes têm pelo menos 24px; os atalhos
+   principais das listas e de revisão ganham 44px sem ampliar links de texto. */
+button.linklike{min-height:24px;min-width:24px}
+.exercise button.linklike[data-action="techView"],
+.exercise button.linklike[data-action="exercise"],
+.rank button[data-action="techReviewed"],
+.rank button.linklike[data-action="techView"]{
+ min-height:44px;min-width:44px;display:inline-flex;align-items:center;
+ justify-content:flex-start;text-align:left;max-width:100%;
+}
+.icon-button{width:44px;height:44px;flex-shrink:0}
+#tech-glossary details.more>summary{min-height:44px}
