@@ -88,8 +88,8 @@ const marchingA={...upright,e1:[140,85],w1:[125,76],e2:[177,80],w2:[191,68],k1:[
 const marchingB={...upright,e1:[143,80],w1:[129,68],e2:[180,85],w2:[195,76],k1:[156,146],f1:[156,176],k2:[196,114],f2:[196,147]};
 D.marcha={caption:'Marcha: esquema de alternância de apoios',f0:frame(marchingA,'','Um apoio'),f1:frame(marchingB,'','Outro apoio')};
 const walkA={...upright,e1:[139,83],w1:[124,101],e2:[182,84],w2:[197,103],k1:[139,145],f1:[121,176],k2:[184,146],f2:[202,176]};
-const walkB={...upright,e1:[181,83],w1:[196,101],e2:[138,84],w2:[123,103],k1:[184,145],f1:[202,176],k2:[139,146],f2:[121,176]};
-D.caminhada={caption:'Caminhada: alternância de apoios em ritmo confortável',f0:frame(walkA,'','Um passo'),f1:frame(walkB,'','Outro passo')};
+const walkB={...upright,e1:[147,83],w1:[134,76],e2:[177,83],w2:[190,102],k1:[157,146],f1:[157,176],k2:[180,141],f2:[168,162]};
+D.caminhada={caption:'Caminhada: alternância de apoios em ritmo confortável',f0:frame(walkA,'','Um passo'),f1:frame(walkB,'','Transição de apoio')};
 D['intervalo-marcha']={...D.caminhada,caption:'Marcha intervalada: o esquema ilustra apenas a alternância de apoios; siga o ritmo sugerido no texto'};
 D.prancha={caption:'Prancha frontal: esquema estático de antebraços apoiados',f0:frame({...groundPose,e1:[100,176],w1:[65,176],e2:[107,176],w2:[72,176]},'', 'Apoios e alinhamento'),static:true};
 const deadA={h:[55,163],n:[72,162],p:[160,162],e1:[78,120],w1:[78,90],e2:[85,121],w2:[85,91],k1:[160,117],f1:[202,117],k2:[166,117],f2:[208,117]};
@@ -120,7 +120,7 @@ const stepA={...upright,h:[120,40],n:[120,58],p:[120,110],e1:[109,82],w1:[110,10
 const stepB={...upright,h:[195,22],n:[195,39],p:[195,90],e1:[181,64],w1:[181,90],e2:[210,64],w2:[210,90],k1:[186,118],f1:[186,144],k2:[204,118],f2:[204,144]};
 D.stepup={caption:'Subida em degrau baixo: esquema de aproximação e apoio',f0:frame(stepA,support(166,147,76,31),'Um pé sobre degrau'),f1:frame(stepB,support(166,147,76,31),'Dois pés apoiados')};
 const carryA={...walkA,e1:[144,86],w1:[144,112],e2:[178,86],w2:[178,112]},carryB={...walkB,e1:[144,86],w1:[144,112],e2:[178,86],w2:[178,112]};
-D.farmer={caption:'Caminhada com halteres: esquema de pesos junto ao corpo, sem indicar carga',f0:frame(carryA,weight(144,118)+weight(178,118),'Um passo'),f1:frame(carryB,weight(144,118)+weight(178,118),'Outro passo')};
+D.farmer={caption:'Caminhada com halteres: esquema de pesos junto ao corpo, sem indicar carga',f0:frame(carryA,weight(144,118)+weight(178,118),'Um passo'),f1:frame(carryB,weight(144,118)+weight(178,118),'Transição de apoio')};
 
 
 export function drawnMedia(id) {

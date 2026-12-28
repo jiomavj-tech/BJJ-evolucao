@@ -8,7 +8,7 @@ App publicado: https://jiomavj-tech.github.io/BJJ-evolucao/
 
 - Diário BJJ: busca sem acentos (data, tema, técnica, parceiro e anotações), tipo de aula e paginação. Preserva o formulário enquanto filtra e carrega fotos em segundo plano.
 - Graduação: referências gerais oficiais IBJJF 11/2026 e regra de contagem a partir do registro federativo; comparação pessoal não é elegibilidade. Links oficiais de regras por modalidade, idade e faixa.
-- Ilustrações: retirados 49 JPGs históricos de licenciamento não confirmado após revisão da [fonte Free Exercise DB](https://github.com/yuhonas/free-exercise-db#license--attribution), que aplica Unlicense ao JSON, não às imagens. Substituídos por esquemas originais fora de escala quando claros, ou cartões locais explicitamente sem demonstração. Referências externas RepDB Free Tier permanecem atribuídas, sem redistribuir acervo; fotos próprias do usuário continuam privadas.
+- Ilustrações: retirados 49 JPGs históricos de licenciamento não confirmado após revisão da [fonte Free Exercise DB](https://github.com/yuhonas/free-exercise-db#license--attribution), que aplica Unlicense ao JSON, não às imagens. Substituídos por 26 esquemas originais fora de escala (11 anteriores e 15 novos) e 13 cartões locais explicitamente sem demonstração; todos 39 recursos principais offline. Referências externas RepDB Free Tier permanecem atribuídas, sem redistribuir acervo; fotos próprias do usuário continuam privadas.
 - Biblioteca: fila de revisão de técnicas baseada no diário e nas marcações locais; registra estudo sem alterar domínio nem criar treino. Busca sem acentos.
 - Resumo mensal: relatório HTML imprimível com minutos por modalidade, dias, rolas, esforço médio documentado e técnicas anotadas, sem nomes/notas de parceiros.
 - Evolução: histórico completo de BJJ e treino físico sem limite de 100, busca, filtro de data/modalidade, paginação e exportação CSV apenas da seleção, com neutralização de fórmulas.
@@ -18,7 +18,7 @@ App publicado: https://jiomavj-tech.github.io/BJJ-evolucao/
 - Restauração de fotos: conversão prévia e troca em uma transação IndexedDB; concorrência de quadros tratada. Backups antigos sem fotos preservam fotos locais. Um diário temporário local permite recuperar a troca de fotos interrompida antes ou depois da gravação do histórico; se houver falha ou edição concorrente, a restauração permanece pendente e o app não sobrescreve automaticamente dados divergentes.
 - Agenda: arquivos ICS dobrados em UTF-8 e horário recorrente local (inclusive 23h), com aviso de que importar não sincroniza edições. Referência oficial [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html). Testado como arquivo, não importação em agenda real.
 - PWA: cache exclusivo BJJ com conjunto coerente de arquivos; atualizações aguardam fechar todas as abas após salvar; não apagam cache de outros apps.
-- Testes unitários e navegador Chromium real: 360/390/1280 px, carga offline, fotos sintéticas, importação/exportação, migração real da revisão v11 e restauração de seu backup sintético, busca e plano. Não representam teste em Android físico. Pré-cache com cobertura do grafo de módulos/fotos e teto de 2 MiB. Auditoria automatizada axe WCAG A/AA nas seis telas principais; não substitui testes humanos de acessibilidade.
+- Testes unitários e navegador Chromium real: 360/390/1280 px, carga offline, fotos sintéticas, importação/exportação, migração real da revisão v11 e restauração de seu backup sintético, busca e plano. Não representam teste em Android físico. Pré-cache com cobertura do grafo de módulos/fotos e teto de 2 MiB. Auditoria automatizada axe WCAG A/AA nas oito telas principais e de estudo; não substitui testes humanos de acessibilidade.
 
 ## O que há na v1.0
 
@@ -94,7 +94,7 @@ Referências e licenças dos projetos consultados: [REFERENCIAS.md](REFERENCIAS.
 
 - **Sem push em segundo plano.** A PWA sozinha, estando encerrada, não pode garantir notificações horárias; a opção de Google Agenda usa alertas gerenciados pelo próprio calendário. Push nativo exigiria assinatura, serviço backend, consentimento e configuração adicionais.
 - **Sem sincronização remota.** Registros ficam no dispositivo, não no GitHub; backups JSON não estão criptografados.
-- **Imagens da biblioteca têm conexão necessária na primeira visualização** e podem ficar indisponíveis se o provedor bloquear o recurso; quando visitadas com conexão, o service worker tenta armazená-las em cache offline.
+- **Referências externas RepDB são opcionais e exigem conexão na primeira visualização**; quando visitadas com conexão, o service worker tenta armazená-las em cache. Os 26 esquemas e 13 cartões principais são locais.
 - **Não copie nem redistribua o catálogo de imagens.** A licença do RepDB autoriza exibição em aplicativos com atribuição visível, não hospedagem de um dataset ou uso em geração de IA. Crédito mostrado: *Exercise data by RepDB (repdb.co)*.
 - **Nem todos os exercícios têm fotos.** Os drills de BJJ precisam de demonstrações verificadas; os atuais esquemas não são substitutos de instrução presencial.
 - Treinos e alertas de carga são educativos, não prescrição clínica. Dor, tontura e fadiga incomum justificam interromper o treino.
