@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 const swPath='sw.js', indexPath='index.html';
 const [originalSw,originalHtml]=await Promise.all([readFile(swPath,'utf8'),readFile(indexPath,'utf8')]);
 const browser=await chromium.launch({headless:true});
+async function until(predicate,label){const end=Date.now()+30000;while(Date.now()<end){if(await predicate())return;await new Promise(r=>setTimeout(r,100));}throw new Error('Timeout: '+label);}
 try {
  const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
  const seed={schema:1,profile:{name:'Teste isolado',belt:'azul',style:'guarda',goal:'forca',level:'iniciante',equipment:'corpo',days:2,readiness:3,caution:false},history:[{id:'demo',type:'bjj',date:'2026-11-17',duration:45,rounds:2,rpe:5,title:'Aula sintética'}],workout:null};
@@ -50,7 +51,7 @@ try {
  const networkNext=await page.request.get('http://127.0.0.1:8765/sw.js');assert.ok((await networkNext.text()).includes('bjj-evolucao-static-test-next'));
  const htmlNext=await page.request.get('http://127.0.0.1:8765/index.html');assert.ok((await htmlNext.text()).includes('test-release'));
  await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
- await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting);
+ await until(()=>page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting),'worker instalado em espera');
  assert.equal(await page.locator('#bjj-note').inputValue(),'Rascunho que não pode sumir');
  assert.equal(await page.locator('meta[name="test-release"]').count(),0);
  const before=await page.evaluate(()=>localStorage.getItem('calistenia_bjj_v1'));
@@ -63,7 +64,7 @@ try {
  page=await context.newPage();
  await page.goto('http://127.0.0.1:8765/');
  // A primeira navegação pode chegar antes da ativação; recarregue após claim.
- await page.waitForFunction(async()=>!!navigator.serviceWorker.controller&&!(await navigator.serviceWorker.getRegistration())?.waiting&&!(await caches.keys()).includes('bjj-evolucao-static-v12'));
+ await until(()=>page.evaluate(async()=>!!navigator.serviceWorker.controller&&!(await navigator.serviceWorker.getRegistration())?.waiting&&!(await caches.keys()).includes('bjj-evolucao-static-v12')),'worker ativo e cache antigo removido');
  await page.reload();
  console.log('Caches após ativação:', await page.evaluate(()=>caches.keys()));
  await page.waitForFunction(()=>!!document.querySelector('meta[name="test-release"]'));
