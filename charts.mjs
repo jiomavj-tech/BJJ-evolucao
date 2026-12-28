@@ -21,7 +21,7 @@ export function buckets(history, period = '12s', now = new Date()) {
       out.push({ from: iso(a), to: iso(b), label: `${a.getDate()}/${a.getMonth() + 1}`, long: `semana de ${a.getDate()}/${a.getMonth() + 1} a ${b.getDate()}/${b.getMonth() + 1}` });
     }
   }
-  for (const k of out) k.sessions = (history || []).filter(s => s.date >= k.from && s.date <= k.to).sort((x, y) => x.date.localeCompare(y.date));
+  for (const k of out) k.sessions = (history || []).filter(s => s.date >= k.from && s.date <= k.to && s.date<=iso(now)).sort((x, y) => x.date.localeCompare(y.date));
   return out;
 }
 
