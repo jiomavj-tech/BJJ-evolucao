@@ -440,9 +440,9 @@ const STUDY_SOURCES={
     "relato"
   ],
   "mata": [
-    "Gracie Ohio · vocabulário de defesa",
-    "https://www.youtube.com/watch?v=0ubZ65hvM2M",
-    "vídeo público da academia"
+    "VR Jiu-Jitsu · catálogo de defesa das costas",
+    "https://www.vrjiujitsu.online/products/vr-jiu-jitsu-fundamentals",
+    "catálogo (vídeos podem ser pagos)"
   ],
   "cross": [
     "IBJJF · estudo de estrangulamento cruzado",
