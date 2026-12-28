@@ -302,3 +302,7 @@ A escolha/troca de foto usa botão nativo com nome e foco visíveis e abre o sel
 ### v4.2 — seletor de restauração acessível
 
 “Restaurar backup” usa botão nativo com foco visível, abre o arquivo escolhido somente por ação explícita e permite selecionar novamente o mesmo arquivo depois de cancelar. Parser, mensagem de confirmação, validação, transação e marcadores permanecem iguais. O teste cancela o seletor e a confirmação com dados/foto sintéticos, sem restaurar, e verifica foco, erro de JSON e reflow.
+
+### v4.3 — fuso local dos links de calendário
+
+Os links opcionais Google Agenda passam a usar o identificador IANA válido informado pelo navegador, em vez de impor America/Sao_Paulo em todos os países. Se não for possível identificá-lo, não inventam fuso; o app pede conferir antes de salvar. Os horários civis, recorrência, arquivos ICS e registros locais permanecem iguais. Testes Brasil, UTC, Nova York, fuso desconhecido, virada de dia/ano e horário de verão histórico, sem abrir serviço externo nos testes.

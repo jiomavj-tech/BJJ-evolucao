@@ -1,4 +1,5 @@
 import {icsText,formatIcs} from './ics-utils.mjs';
+import {localCalendarZone} from './calendar-timezone.mjs';
 /** v0.3 — regras de XP e agenda; sem dependências nem chamadas à rede. */
 export const DEFAULT_REMINDERS={enabled:false,time:'18:00',days:[1,3,5],duration:35,water:false,waterInterval:180,notify:false,lastWorkout:'',lastWater:''};
 export function normalizeReminders(input){
@@ -68,7 +69,8 @@ const localFormat=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),Str
 export function calendarUrl(rem,now=new Date()){
  const start=nextWorkoutDate(rem,now);if(!start)return null;
  const end=new Date(start.getTime()+Math.max(10,Math.min(180,Number(rem.duration)||35))*60000);
- const qs=new URLSearchParams({action:'TEMPLATE',text:'Calistenia + BJJ | preparação física',dates:localFormat(start)+'/'+localFormat(end),ctz:'America/Sao_Paulo',details:'Treino de calistenia e preparação física para o jiu-jitsu. Ajuste à recuperação; abrir aplicativo: https://jiomavj-tech.github.io/BJJ-evolucao/'});
+ const qs=new URLSearchParams({action:'TEMPLATE',text:'Calistenia + BJJ | preparação física',dates:localFormat(start)+'/'+localFormat(end),details:'Treino de calistenia e preparação física para o jiu-jitsu. Ajuste à recuperação; abrir aplicativo: https://jiomavj-tech.github.io/BJJ-evolucao/'});
+ const zone=localCalendarZone();if(zone)qs.set('ctz',zone);
  return 'https://calendar.google.com/calendar/render?'+qs.toString();
 }
 export function calendarIcs(rem,now=new Date()){

@@ -1,4 +1,5 @@
 import {icsText,formatIcs} from './ics-utils.mjs';
+import {localCalendarZone} from './calendar-timezone.mjs';
 /** Plano de treinos com horários (1 dia, 1 semana, 1 mês ou 3 meses): ocorrências, cobrança,
  * cumprimento e exportação para a agenda do celular. Funções puras. */
 
@@ -107,8 +108,9 @@ export function planIcs(plan, appUrl, now = new Date()) {
 /** Link "adicionar à Google Agenda" para um horário, já com repetição semanal até o fim do plano. */
 export function googleCalendarUrl(plan, slot, appUrl) {
   const first = firstDate(plan, slot); if (!first) return null;
-  const p = new URLSearchParams({ action: 'TEMPLATE', text: titleOf(slot), dates: `${stamp(first, slot.start)}/${endStamp(first, slot)}`, ctz: 'America/Sao_Paulo',
+  const p = new URLSearchParams({ action: 'TEMPLATE', text: titleOf(slot), dates: `${stamp(first, slot.start)}/${endStamp(first, slot)}`,
     details: `Plano ${plan.name}. Depois do treino, confirme no app: ${appUrl}?confirmar=1` });
+  const zone=localCalendarZone();if(zone)p.set('ctz',zone);
   if (plan.length !== 'dia') p.set('recur', `RRULE:FREQ=WEEKLY;BYDAY=${slot.days.map(d => ICS_DAYS[d]).join(',')};UNTIL=${plan.end.replace(/-/g, '')}`);
   return 'https://calendar.google.com/calendar/render?' + p.toString();
 }

@@ -2,10 +2,10 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v42-repair-5a49938b969072751cff9e8b';
+const BUILD='v43-repair-4b46dd26ba6c4b2bd4bd73bd';
 const MANIFEST={
   "index.html": "576c2af33a7f97e2dcb17f339d0b5711137acebd6bedea14aa219396e936bacb",
-  "privacidade.html": "fccc3e6f1a4d7ebf5d0e2814d05332a61e93e7319952cd3d8163c09258a47a52",
+  "privacidade.html": "f1c4e19d28e4f77864485bc261ef1af1ee0c8e10e335f65ce0a6d4faec284db3",
   "flashcards.html": "edadad40a7fbcc36adbca2bffac5a3d91570e97d498f1ab5d4193711820fb2ae",
   "flashcards.mjs": "784d162ed7382ff516bbb2f3f4e192bd08aa101e2cb06120b7e3422dae32ad44",
   "flashcards-page.mjs": "b52b345bc9bdab7dc962dbae6242aac3e67d4bbcaccd4fda30d2c946b2a2194f",
@@ -19,11 +19,11 @@ const MANIFEST={
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
   "styles.css": "3efe3e9dbc9421e613134fa6644e284058f2606c7fd1507f3f9efa744d93d03a",
-  "app.mjs": "efb655c2549ff11511761e098d36e323ed89b8c621adf72638f3c2a2d753b87f",
+  "app.mjs": "e8a7f73dfab58cf3ebd1f929482df2137587189ca98ef82eaa6e0b41bd116811",
   "reports.mjs": "8e7566f714b20a33186b48dd4fc1b33730f9b6e0bd7291e72a57c8da1b15749b",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
   "evolution.mjs": "c06bdddf427353cac9b73c4e905791436a32b4b7d9b675163d5c2c61aa4445d1",
-  "gamification.mjs": "be142f763d5b99f38207a4811e6d4716699afa88ebf9520ce4bb07ff0d196d6c",
+  "gamification.mjs": "f968d19a6da02f1fb90248f6aa18e44218d6eb1dde60c0080d0191d4aaa69683",
   "visuals.mjs": "5f981290f32db897a65bf0cd8e8ec8877922b21cb697e9682417d7c3f0377a5a",
   "techniques.mjs": "e403f0e910c576e068414f4f2b44cce2486af0b9d4ae432fff2d4c7c7ce8b24c",
   "study-paths.mjs": "714baaff0d1359e900caee868e0d94fb1a15795b7608b177e852993a7500c001",
@@ -40,10 +40,11 @@ const MANIFEST={
   "offline-packet.mjs": "6485cde03fceefe7ea0368de1a7c4032d729ea9a3df887b28b4be2d8eefebb94",
   "gameplan.mjs": "50e65dc57211dd2969d1174262743ebcc7d5fdd5b39c42f3ee071444fd31777f",
   "injuries.mjs": "0d3614bbf51e56dd0800a71d5334dfa81adb7839ce81db0b56e707ac509f19a9",
-  "schedule.mjs": "d34544ad284f29abdabb749f0144a08b7b55c3743ea4229a31ee48526447647a",
+  "schedule.mjs": "1dda09b9b404606340a95695c3d4e14224547397daabd28db2b65a78c37bd1c0",
   "plan-audit.mjs": "e5ce38de6a57bffad346fd39030f9daf61c3eeacec1dfe508a1030f465956d8e",
   "history-search.mjs": "ce48a039860f6e35f56c55416087e38172cc1e6bc9010ad035931a1e537f4693",
   "ics-utils.mjs": "8c57ce18a1de729ef4b8d9697738347a8412691ad67f201d586fbc671b6a06d0",
+  "calendar-timezone.mjs": "d22eb5f95d4a05ab748e9505245f86a5e4380c1195651a3c5fef9cfac345078c",
   "charts.mjs": "a8330e41d3362da6f3e718a3d105816d2bb85ed15cca17fdf3ae40fdc376f683",
   "manifest.webmanifest": "dc03dd1426cad019f67ad3478fbb1abc44cadde22cd391a4470addce8fdeb1b7",
   "assets/icon-180.png": "01aea1a3c7353283c5a351e79e88ff20234c70626a06ee491440b1c687d7a6d5",
