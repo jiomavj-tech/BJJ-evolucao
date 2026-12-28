@@ -47,13 +47,16 @@ try {
  await page.locator('#bjj-note').fill('Rascunho que não pode sumir');
  await writeFile(indexPath,originalHtml.replace('</head>','<meta name="test-release" content="next"></head>'));
  await writeFile(swPath,originalSw.replace(/bjj-evolucao-static-v12/,'bjj-evolucao-static-test-next'));
+ const networkNext=await page.request.get('http://127.0.0.1:8765/sw.js');assert.ok((await networkNext.text()).includes('bjj-evolucao-static-test-next'));
+ const htmlNext=await page.request.get('http://127.0.0.1:8765/index.html');assert.ok((await htmlNext.text()).includes('test-release'));
  await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
  await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting);
  assert.equal(await page.locator('#bjj-note').inputValue(),'Rascunho que não pode sumir');
  assert.equal(await page.locator('meta[name="test-release"]').count(),0);
  const before=await page.evaluate(()=>localStorage.getItem('calistenia_bjj_v1'));
- const nextCache=await page.evaluate(async()=>{const c=await caches.open('bjj-evolucao-static-test-next');const r=await c.match('/index.html');return r?.text();});
- assert.ok(nextCache?.includes('test-release'), 'worker em espera deve ter HTML novo');
+ const diagnostic=await page.evaluate(async()=>{const keys=await caches.keys();const detail=[];for(const k of keys){if(k.startsWith('bjj-evolucao-static-')){const c=await caches.open(k);const urls=(await c.keys()).map(x=>x.url).slice(0,4);const r=await c.match(new URL('/index.html',location.origin).href);detail.push({key:k,urls,marker:(await r?.text())?.includes('test-release')});}}const reg=await navigator.serviceWorker.getRegistration();return {keys,detail,waiting:reg?.waiting?.state,active:reg?.active?.state};});
+ console.log('Update caches:',JSON.stringify(diagnostic));
+ assert.ok(diagnostic.detail.some(d=>d.key==='bjj-evolucao-static-test-next'&&d.marker), 'worker em espera deve ter HTML novo');
  await page.close();
  // Dê tempo ao worker para ativar sem nenhum cliente antigo.
  await new Promise(r=>setTimeout(r,1500));
