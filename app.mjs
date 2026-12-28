@@ -30,7 +30,7 @@ let diaryDraft={given:[],taken:[],worked:[],partners:[]};
 let diaryQuery='',diaryKind='todos',diaryLimit=12;
 let editingId=null,editReturn='evolucao';
 let userMedia={},mediaReady=false,mapPos='guarda_fechada';
-let planDraft=null,confirmKey=null,missKey=null,chartPeriod='12s',chartSel={};
+let planDraft=null,confirmKey=null,missKey=null,pendingLimit=6,chartPeriod='12s',chartSel={};
 const APP_URL=globalThis.location?location.origin+location.pathname.replace(/index\.html$/,''):'https://jiomavj-tech.github.io/BJJ-evolucao/';
 let quickDraft=null,quickVariant=0,timerMode='bjj',wakeLock=null;
 let calTimer={rest:60,until:0,sets:0,alerted:true};
@@ -373,13 +373,13 @@ function scheduleCard(){if(planDraft)return planEditor();const pl=state.plan,now
  ${ended?`<button class="btn" style="width:100%;margin-top:14px" data-action="planNew">Criar novo plano</button>`:`<button class="btn" style="width:100%;margin-top:14px" data-action="planIcs">📅 Colocar o plano na agenda do celular</button><p class="tiny muted" style="margin-top:6px">Baixa um arquivo de agenda: cada treino avisa 15 minutos antes e, no fim, lembra de confirmar no app. Se a sua agenda não abrir o arquivo, use “+ Google Agenda” em cada horário.</p><div class="row" style="gap:14px;margin-top:8px"><button class="linklike" data-action="planEdit">Editar plano</button><button class="linklike danger-link" data-action="planFinish">Encerrar plano</button></div>`}${pastPlans()}`);}
 function pastPlans(){const h=state.planHistory||[];return h.length?`<div class="divider"></div><div class="eyebrow">Planos anteriores</div>${h.slice(-5).reverse().map(x=>`<div class="row between rank small"><span>${esc(x.name)} · ${fmtDate(x.start)}–${fmtDate(x.end)}</span><strong>${x.past?Math.round(100*x.done/x.past):0}%</strong></div>`).join('')}`:'';}
 function archivePlan(){const pl=state.plan;if(!pl)return;const ad=adherence(pl,state.history);state.planHistory=[...(state.planHistory||[]),{name:pl.name||'Plano',start:pl.start,end:pl.end<isoLocalDate()?pl.end:isoLocalDate(),done:ad.done,past:ad.past}].slice(-50);state.plan=null;}
-function pendingCard(){const pl=state.plan;if(!pl)return '';const now=new Date(),pend=pendingList(pl,state.history,now),today=isoLocalDate();
+function pendingCard(){const pl=state.plan;if(!pl)return '';const now=new Date(),pend=pendingList(pl,state.history,now,null),today=isoLocalDate();
  const next=planActive(pl,now)?statuses(pl,state.history,now,today,today).filter(o=>o.status==='futuro'||o.status==='agora'):[];
  if(!pend.length&&!next.length)return '';
  const row=o=>{const sl=o.slot,isC=confirmKey===o.key,isM=missKey===o.key;return `<div class="pend"><div class="row between" style="gap:8px"><div class="small"><strong>${SLOT_KINDS[sl.kind]}</strong>${sl.label?' · '+esc(sl.label):''}<br><span class="muted">${o.date===today?'hoje':fmtDay(o.date)} · ${sl.start}–${sl.end}</span></div><div class="row" style="gap:6px;flex:none"><button class="btn small-btn ${isC?'':'secondary'}" data-action="planDone" data-key="${esc(o.key)}">✓ Fiz</button><button class="btn ghost small-btn" data-action="planMissAsk" data-key="${esc(o.key)}">✗ Não</button></div></div>
  ${isM?`<div class="pill-row" style="margin-top:10px"><span class="tiny muted" style="width:100%">Por que não deu?</span>${Object.entries(REASONS).map(([k,l])=>`<button class="chip" data-action="planMiss" data-key="${esc(o.key)}" data-reason="${k}">${l}</button>`).join('')}</div>`:''}
  ${isC?`<form id="plan-confirm-form" data-key="${esc(o.key)}" class="stack" style="margin-top:12px"><div class="form-grid"><div class="field"><label for="pc-dur">Quanto tempo (min)</label><input id="pc-dur" name="duration" type="number" min="1" max="300" value="${Math.min(300,slotMinutes(sl))}" required></div><div class="field"><label for="pc-rpe">Esforço</label><select id="pc-rpe" name="rpe">${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${i===5?'selected':''}>${i+1}/10</option>`).join('')}</select></div></div>${sl.kind==='bjj'?partnerFields():''}<div class="row" style="gap:8px"><button class="btn" type="submit" name="go" value="save">Salvar</button>${sl.kind==='bjj'?'<button class="btn ghost" type="submit" name="go" value="detail">Salvar e detalhar</button>':''}</div></form>`:''}</div>`;};
- return `<div class="span-12"><section class="card pending-card" id="pending"><div class="eyebrow">Plano · ${esc(pl.name||'Meu plano')}</div>${pend.length?`<h2 class="section-title" style="margin-top:6px">Confirme ${pend.length===1?'seu treino':`seus ${pend.length} treinos`}</h2>${pend.slice(-6).reverse().map(row).join('')}${pend.length>6?`<p class="tiny muted">E mais ${pend.length-6} mais antigos.</p>`:''}`:''}
+ return `<div class="span-12"><section class="card pending-card" id="pending"><div class="eyebrow">Plano · ${esc(pl.name||'Meu plano')}</div>${pend.length?`<h2 class="section-title" style="margin-top:6px">Confirme ${pend.length===1?'seu treino':`seus ${pend.length} treinos`}</h2>${pend.slice(-pendingLimit).reverse().map(row).join('')}${pend.length>pendingLimit&&!confirmKey&&!missKey?`<button class="btn secondary small-btn" style="margin-top:8px" data-action="pendingMore">Mostrar mais ${Math.min(6,pend.length-pendingLimit)} (${pend.length-pendingLimit} anteriores)</button>`:''}`:''}
  ${next.length?`<div class="small" style="margin-top:${pend.length?12:6}px">Hoje ainda: ${next.map(o=>`<strong>${SLOT_KINDS[o.slot.kind]}</strong> às ${o.slot.start}${o.status==='agora'?' (agora)':''}`).join(' · ')}</div>`:''}</section></div>`;}
 
 // ── Gráficos da Evolução ─────────────────────────────────────
@@ -496,7 +496,8 @@ function csvCell(x){return '"'+String(x??'').replace(/^[\s]*[=+@-]/,'\'$&').repl
 content.addEventListener('click',e=>{
  const btn=e.target.closest('[data-action]');if(!btn)return;const action=btn.dataset.action;
  if(action==='diaryMore'){diaryLimit+=12;refreshDiaryHistory();return;}
- if(action==='planNew'){if(state.plan&&!planActive(state.plan))archivePlan();planDraft={id:newId(),name:'',start:isoLocalDate(),length:'mes',slots:[],newDays:[1,2,3,4,5],newKind:'bjj'};render();document.getElementById('plan-card')?.scrollIntoView({block:'start'});return;}
+ if(action==='pendingMore'){pendingLimit+=6;render();return;}
+ if(action==='planNew'){if(state.plan&&!planActive(state.plan)){const pending=adherence(state.plan,state.history).pending;if(pending&&!confirm(`Este plano tem ${pending} treinos sem confirmação. Arquivar mesmo assim?`))return;archivePlan();}planDraft={id:newId(),name:'',start:isoLocalDate(),length:'mes',slots:[],newDays:[1,2,3,4,5],newKind:'bjj'};render();document.getElementById('plan-card')?.scrollIntoView({block:'start'});return;}
  if(action==='planEdit'){const pl=state.plan;if(!pl)return;planDraft={...JSON.parse(JSON.stringify(pl)),editing:true,newDays:[1,2,3,4,5],newKind:'bjj'};render();return;}
  if(action==='planCancel'){planDraft=null;render();return;}
  if(action==='planLen'){syncPlanDraft();if(planDraft&&btn.dataset.len in PLAN_LENGTHS){planDraft.length=btn.dataset.len;render();}return;}
@@ -511,7 +512,7 @@ content.addEventListener('click',e=>{
  if(action==='planSave'){syncPlanDraft();const d=planDraft;if(!d||!d.slots.length)return;if(d.length==='dia')d.slots.forEach(sl=>sl.days=[new Date(d.start+'T12:00:00').getDay()]);
   const keep=d.editing&&state.plan?.log?state.plan.log:{};const {editing,newDays,newKind,newStart,newEnd,...clean}=d;
   if(!d.editing&&state.plan)archivePlan();state.plan={...clean,name:(clean.name||'').trim()||'Meu plano',end:planEnd(clean.start,clean.length),log:keep};planDraft=null;save();render();notify('Plano salvo. Agora coloque na agenda do celular.');return;}
- if(action==='planFinish'){if(!confirm('Encerrar este plano? Ele vai para os planos anteriores.'))return;archivePlan();save();render();return;}
+ if(action==='planFinish'){const n=state.plan?adherence(state.plan,state.history).pending:0;if(!confirm(`Encerrar este plano? Ele vai para os planos anteriores.${n?` Há ${n} treinos sem confirmação.`:''}`))return;archivePlan();save();render();return;}
  if(action==='planIcs'){const pl=state.plan;if(!pl)return;download(`plano-bjj-${pl.start}.ics`,planIcs(pl,APP_URL),'text/calendar');notify('Abra o arquivo baixado para colocar na agenda.');return;}
  if(action==='planDone'){const k=btn.dataset.key;missKey=null;if(confirmKey!==k){confirmKey=k;diaryDraft={...diaryDraft,partners:[]};}else confirmKey=null;render();document.getElementById('pending')?.scrollIntoView({block:'start'});return;}
  if(action==='planMissAsk'){const k=btn.dataset.key;confirmKey=null;missKey=missKey===k?null:k;render();return;}

@@ -55,7 +55,7 @@ export function statuses(plan, history, now = new Date(), from = plan?.start, to
 
 export function pendingList(plan, history, now = new Date(), maxDays = 14) {
   if (!plan) return [];
-  const from = addDays(iso(now), -maxDays);
+  const from = maxDays == null ? plan.start : addDays(iso(now), -maxDays);
   return statuses(plan, history, now, from, iso(now)).filter(o => o.status === 'pendente');
 }
 

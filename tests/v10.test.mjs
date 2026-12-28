@@ -97,3 +97,12 @@ test('backup rejeita plano com datas impossíveis, duração excessiva ou log nu
  assert.equal(validPlan({...plan,length:'toString'}),false);
  assert.equal(validPlan({...plan,slots:[{...plan.slots[0],kind:'__proto__'}]}),false);
 });
+
+test('revisão completa permite confirmar ocorrências pendentes há mais de 14 dias',()=>{
+ const p={...plan,start:'2026-10-01',end:'2026-11-26',length:'tri'};
+ const now=new Date('2026-11-25T23:00:00');
+ const old=pendingList(p,[],now),all=pendingList(p,[],now,null);
+ assert.ok(all.length>old.length);
+ assert.equal(all[0].date,'2026-10-01');
+ assert.equal(all.length,adherence(p,[],now).pending);
+});
