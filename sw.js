@@ -2,7 +2,7 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v25-repair-b870dd9f21dd8cade333547f';
+const BUILD='v26-repair-2d0226c2a987981f71c907ee';
 const MANIFEST={
   "index.html": "b81f77e17d71a929c58671b0486575da9cbc0b5376d721f8102d98929810b1a4",
   "privacidade.html": "9d9093a5af5e690ab194429ea2225db8ee60782adf74d390b0dd8629955d9b21",
@@ -12,8 +12,8 @@ const MANIFEST={
   "timers.mjs": "25c3f5dab80ea5e7376e28713d976b3553f6454f980eb6a6635f05ed7c566780",
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
-  "styles.css": "6464de47c32a8586cc67809807390c7ff0d24b04414a4bddce8127d7f6b097b0",
-  "app.mjs": "b87c94fb897aa2610d0be8de21910c5bc0a56a1c80be424068653b46db1b374f",
+  "styles.css": "d330d265a11ae58e875ecb296a8a92531ad77783f6e686ceff17492a3cd5eb83",
+  "app.mjs": "9d392d25e909c7199787c8fd3f8c70eae646575fe767e5235d9ed2ea86d237f6",
   "reports.mjs": "f932598ef69a9a4ec4aaaeb0233040fc2374da36e886429a9b8ab7123b18f140",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
   "evolution.mjs": "f0a24dfc9d612dfc999f39eca5437e0b895983130e53a9508c961a88b5adfd13",
@@ -29,6 +29,7 @@ const MANIFEST={
   "injuries.mjs": "0d3614bbf51e56dd0800a71d5334dfa81adb7839ce81db0b56e707ac509f19a9",
   "schedule.mjs": "d34544ad284f29abdabb749f0144a08b7b55c3743ea4229a31ee48526447647a",
   "plan-audit.mjs": "e5ce38de6a57bffad346fd39030f9daf61c3eeacec1dfe508a1030f465956d8e",
+  "history-search.mjs": "ce48a039860f6e35f56c55416087e38172cc1e6bc9010ad035931a1e537f4693",
   "ics-utils.mjs": "8c57ce18a1de729ef4b8d9697738347a8412691ad67f201d586fbc671b6a06d0",
   "charts.mjs": "6ac6d659a7ccfad329660cb299ed899c6bf96220840f2e3d1993a9aa9fbb53e6",
   "manifest.webmanifest": "dc03dd1426cad019f67ad3478fbb1abc44cadde22cd391a4470addce8fdeb1b7",

@@ -18,3 +18,4 @@ jobs:
           node tests/browser-webkit.mjs
           BROWSER=webkit node tests/browser-plan-audit.mjs
           BROWSER=webkit node tests/browser-plan-transaction.mjs
+          BROWSER=webkit node tests/browser-history-search.mjs

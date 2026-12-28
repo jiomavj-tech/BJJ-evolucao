@@ -122,3 +122,10 @@ fieldset.plain{border:0;padding:0;margin:0;min-width:0}fieldset.plain legend{fon
 #plan-audit .audit-row{min-width:0;overflow-wrap:anywhere;gap:8px}
 #plan-audit select{width:100%;max-width:100%;min-width:0}
 #plan-audit .audit-row button{white-space:normal;max-width:100%}
+
+/* Read-only session details; contain legacy label length and offer comfortable disclosure target. */
+.history-item .meta{min-width:0;overflow-wrap:anywhere}
+.history-detail{margin-top:4px;max-width:100%}
+.history-detail summary{min-height:44px;display:list-item;align-content:center;cursor:pointer;color:var(--muted);overflow-wrap:anywhere}
+.history-detail .stack{gap:6px;padding:4px 0 8px;min-width:0}
+.history-exercises{padding-left:20px;margin:0;overflow-wrap:anywhere}
