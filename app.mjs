@@ -7,12 +7,14 @@ import { ATTACKS, LEADS_TO, CHAINS, NODES, START, roleLabel, nodeLabel, planFor,
 import { AREAS, SIDES, RED_FLAGS, active, currentPain, injuryLabel, injuryFor, avoidedIds, daysSince } from './injuries.mjs';
 import { PLAN_LENGTHS, SLOT_KINDS, REASONS, WEEKDAYS, planEnd, occurrences, statuses, pendingList, adherence, planActive, planIcs, googleCalendarUrl, slotMinutes } from './schedule.mjs';
 import { COLORS, PERIODS, buckets, stackedBars, legend, dataTable, METRICS } from './charts.mjs';
-import { loadAllMedia, saveFrame, removeFrame, exportMedia, importMedia, validMedia } from './media.mjs';
+import { loadAllMedia, saveFrame, removeFrame, exportMedia, importMedia, validMedia, stageRestore, stagedRestore, settleRestore } from './media.mjs';
 import { buildQuick, totalMinutes, estimateSeconds, swapOptions, restFor, eligible, REST_OPTIONS } from './quick.mjs';
 import { TECHNIQUES, TECH_BY_ID, TECH_CATEGORIES, TECH_LEVELS, TECH_GI, TECH_STATUS, TROUBLE_SPOTS, SESSION_KINDS, videoSearchUrl, techniqueStatus, techniqueSummary, filterTechniques } from './techniques.mjs';
 import { PARTNER_OUT, partnerStats, knownPartners, BELTS, IBJJF_MIN_MONTHS, DEFAULT_BELT_STATE, normalizeBelt, sortedPromotions, currentBelt, beltStats, formatDuration, bjjStats, monthSessions, techniqueHistory, techName } from './bjj.mjs';
 
-const STORAGE_KEY='calistenia_bjj_v1';
+const STORAGE_KEY='calistenia_bjj_v1',RESTORE_KEY='bjj_evolucao_restauracao_pendente';
+function pendingRestore(){try{return localStorage.getItem(RESTORE_KEY);}catch{return null;}}
+let restoreLock=!!pendingRestore(),restoreBusy=false,restoreConflict=false;
 const content=document.getElementById('content');
 const esc = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const options=(map,value)=>Object.entries(map).map(([id,name])=>`<option value="${esc(id)}" ${id===value?'selected':''}>${esc(name)}</option>`).join('');
@@ -24,7 +26,7 @@ let memoryOnly=false,storageReadOnly=false;
 function load(){try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return freshState();const v=JSON.parse(raw);if(!validateImport(v))throw Error('Dados inválidos');return {...freshState(),...v,history:withIds(v.history),profile:{...DEFAULT_PROFILE,...v.profile},reminders:normalizeReminders(v.reminders),belt:normalizeBelt(v.belt),techniques:v.techniques||{},gameplan:v.gameplan||{},injuries:v.injuries||[],plan:v.plan||null,planHistory:v.planHistory||[]};}catch(err){memoryOnly=true;storageReadOnly=true;return freshState();}}
 let state=load(),tab='inicio',search='',filter='todos',selectedExercise=null,exerciseReturn='exercicios',selectedTrack=null,installPrompt=null,toastTimer=null;
 // Registros antigos ganham id fixo na primeira abertura, para poder editar e apagar um a um.
-try{const raw=localStorage.getItem(STORAGE_KEY);if(raw&&!memoryOnly&&JSON.parse(raw).history?.some(x=>!x.id))localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}
+try{const raw=localStorage.getItem(STORAGE_KEY);if(raw&&!restoreLock&&!memoryOnly&&JSON.parse(raw).history?.some(x=>!x.id))localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}
 let libMode='tecnicas',techQuery='',techCat='todas',techStatusFilter='todos',selectedTech=null,techReturn='exercicios';
 let diaryDraft={given:[],taken:[],worked:[],partners:[]};
 let diaryQuery='',diaryKind='todos',diaryLimit=12;
@@ -54,7 +56,7 @@ function reconcilePlanLog(snapshot){
  }
  return removed;
 }
-function save(){if(storageReadOnly){notify('Backup anterior inválido: gravação bloqueada. Restaure um backup em Ajustes.');return false;}reconcilePlanLog(state);try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));memoryOnly=false;return true;}catch(err){memoryOnly=true;notify('Sem armazenamento local. Exporte um backup antes de sair.');return false;}}
+function save(){if(restoreLock||pendingRestore()){notify('Restauração pendente. Aguarde ou retome em Ajustes.');return false;}if(storageReadOnly){notify('Backup anterior inválido: gravação bloqueada. Restaure um backup em Ajustes.');return false;}reconcilePlanLog(state);try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));memoryOnly=false;return true;}catch(err){memoryOnly=true;notify('Sem armazenamento local. Exporte um backup antes de sair.');return false;}}
 function notify(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',3900);}
 function go(next){if(next!=='diario'&&next!=='editar'&&editingId){editingId=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};}tab=next;selectedExercise=null;selectedTech=null;render();window.scrollTo({top:0,behavior:'instant'});}
 function header(eyebrow,title,subtitle=''){return `<header class="top-section"><div class="eyebrow">${esc(eyebrow)}</div><h1 class="headline">${title}</h1>${subtitle?`<p class="lead">${subtitle}</p>`:''}</header>`;}
@@ -246,6 +248,47 @@ async function shareBackup(){const name=`bjj-evolucao-backup-${isoLocalDate()}.j
  try{const file=new File([json],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Backup BJJ Evolução',text:'Backup do app BJJ Evolução. Para restaurar: Ajustes → Restaurar backup.'});markBackup(summary);notify(`Compartilhamento concluído · ${backupSummaryText(summary)}. Confira o destino.`);render();return;}}catch(err){if(err&&err.name==='AbortError'){notify('Envio cancelado. O backup não foi feito.');return;}}
  try{download(name,json,'application/json');markBackup(summary);notify(`Backup gerado · ${backupSummaryText(summary)}. Confira Downloads.`);render();}catch{backupFailed();}}
 
+function restoredState(data){const copy={...data};delete copy.media;const restored={...freshState(),...copy,profile:{...DEFAULT_PROFILE,...copy.profile},reminders:normalizeReminders(copy.reminders),belt:normalizeBelt(copy.belt),techniques:copy.techniques||{},gameplan:copy.gameplan||{},injuries:copy.injuries||[],plan:copy.plan||null,planHistory:copy.planHistory||[],workout:null,history:withIds(copy.history)};reconcilePlanLog(restored);return restored;}
+function clearRestoreFlag(id){if(pendingRestore()===id)localStorage.removeItem(RESTORE_KEY);}
+async function recoverRestore(){
+ const id=pendingRestore();if(!id||restoreBusy)return;
+ restoreLock=true;restoreBusy=true;restoreConflict=false;render();
+ try{
+   const j=await stagedRestore(id);
+   if(!j){clearRestoreFlag(id);restoreLock=false;notify('Nenhuma restauração pendente.');}
+   else {
+     const raw=localStorage.getItem(STORAGE_KEY);
+     if(raw!==j.targetRaw&&raw!==j.previousRaw){restoreConflict=true;throw Error('Registros mudaram em outra aba');}
+     if(raw===j.targetRaw){const n=await settleRestore(id,true);clearRestoreFlag(id);restoreLock=false;storageReadOnly=false;memoryOnly=false;state=load();notify(`Backup restaurado, com ${n} itens de fotos.`);}
+     else {await settleRestore(id,false);clearRestoreFlag(id);restoreLock=false;notify('Restauração interrompida antes de gravar. Registros e fotos anteriores preservados.');}
+   }
+ }catch{notify(restoreConflict?'Os registros atuais mudaram. Nenhuma foto foi substituída. Escolha como prosseguir.':'Restauração pendente. Feche outras abas e tente retomar; não apague dados.');}
+ finally{restoreBusy=false;render();if(!restoreLock)refreshMedia();}
+}
+async function cancelConflictedRestore(){
+ const id=pendingRestore();if(!id||restoreBusy||!restoreConflict)return;
+ if(!confirm('Manter o histórico e as fotos atuais e cancelar somente a restauração pendente? Guarde o arquivo de backup original.'))return;
+ restoreBusy=true;render();
+ try{const j=await stagedRestore(id),raw=localStorage.getItem(STORAGE_KEY);if(!j||raw===j.targetRaw||raw===j.previousRaw)throw Error('Dados mudaram; retome a restauração.');await settleRestore(id,false);clearRestoreFlag(id);restoreLock=false;restoreConflict=false;storageReadOnly=false;memoryOnly=false;state=load();notify('Restauração cancelada. Histórico e fotos atuais preservados.');}catch{notify('Não foi possível cancelar. Retome a restauração.');}finally{restoreBusy=false;render();if(!restoreLock)refreshMedia();}
+}
+async function restoreBackup(data){
+ if(restoreLock||pendingRestore()){notify('Já existe uma restauração pendente.');return;}
+ const next=restoredState(data),previousState=state,previousReadOnly=storageReadOnly,previousMemoryOnly=memoryOnly;
+ if(data.media===undefined){storageReadOnly=false;state=next;if(!save()){state=previousState;storageReadOnly=previousReadOnly;memoryOnly=previousMemoryOnly;notify('Restauração não gravada. Registros e fotos anteriores preservados.');render();return;}go('inicio');notify('Backup antigo restaurado. Fotos locais preservadas.');return;}
+ const id=newId();let previousRaw,targetRaw,staged=false,committed=false;
+ try{
+   previousRaw=localStorage.getItem(STORAGE_KEY);targetRaw=JSON.stringify(next);localStorage.setItem(RESTORE_KEY,id);
+   restoreLock=true;restoreBusy=true;render();notify('Preparando restauração completa…');
+   await stageRestore(id,data.media,isoLocalDate(),previousRaw,targetRaw);staged=true;
+   if(localStorage.getItem(STORAGE_KEY)!==previousRaw)throw Error('Registros mudaram durante a restauração');
+   localStorage.setItem(STORAGE_KEY,targetRaw);committed=true;state=next;storageReadOnly=false;memoryOnly=false;
+ }catch{
+   if(!committed){try{if(staged)await settleRestore(id,false);clearRestoreFlag(id);restoreLock=false;state=previousState;storageReadOnly=previousReadOnly;memoryOnly=previousMemoryOnly;notify('Restauração não gravada. Registros e fotos anteriores preservados.');}catch{restoreLock=true;notify('Restauração pendente; retome sem apagar dados.');}}
+   restoreBusy=false;render();return;
+ }
+ restoreBusy=false;tab='inicio';await recoverRestore();
+}
+
 function quickCard(){const p=state.profile,q=quickDraft;
  const form=`<form id="quick-form" class="quick-form"><div class="field"><label for="quick-min">Tempo disponível</label><select id="quick-min" name="minutes">${[15,20,30,45,60].map(m=>`<option value="${m}" ${m===(q?.minutes||30)?'selected':''}>${m} minutos</option>`).join('')}</select></div><div class="field"><label for="quick-rest">Descanso entre séries</label><select id="quick-rest" name="rest">${REST_OPTIONS.map(r=>`<option value="${r}" ${r===(q?.rest||60)?'selected':''}>${r} s</option>`).join('')}</select></div><button class="btn" type="submit">${q?'Montar de novo':'Montar treino'}</button></form>`;
  if(!q)return section('Treino por tempo',`<p class="small muted">Diga quanto tempo você tem. O app monta a sessão com o seu plano e você troca ou remove o que quiser. O descanso entre séries começa sozinho.</p>${form}`);
@@ -402,7 +445,7 @@ function chartsSection(){const data=buckets(state.history,chartPeriod);
  return `<div class="span-12"><div class="seg" role="tablist" aria-label="Período dos gráficos">${Object.entries(PERIODS).map(([k,l])=>`<button class="seg-btn ${chartPeriod===k?'on':''}" data-action="chartPeriod" data-period="${k}">${l}</button>`).join('')}</div><p class="tiny muted" style="margin:-8px 0 12px">Toque numa barra para ver os treinos daquele período.</p></div>
  ${Object.entries(CH).map(([id,c])=>{const sel=chartSel[id]??-1;return `<div class="span-${id==='tecnica'?12:6}"><section class="card"><h2 class="section-title">${c.title}</h2>${legend(c.series)}${stackedBars({id,data,series:c.series,selected:sel,unit:c.unit})}${sel>=0&&data[sel]?bucketDetail(data[sel]):''}<details class="table-view"><summary>Ver em tabela</summary>${dataTable(data,c.series,c.unit)}</details></section></div>`;}).join('')}`;}
 
-function render(){document.querySelectorAll('[data-tab]').forEach(n=>{n.classList.toggle('selected',n.dataset.tab===(['habilidades','rotina','faixa','editar','fotos','lesoes'].includes(tab)?'evolucao':tab));n.setAttribute('aria-current',n.dataset.tab===(['habilidades','rotina','faixa','editar','fotos','lesoes'].includes(tab)?'evolucao':tab)?'page':'false');});content.innerHTML=tab==='inicio'?renderHome():tab==='plano'?renderPlan():tab==='exercicios'?renderExercises():tab==='diario'?renderDiary():tab==='evolucao'?renderProgress():tab==='habilidades'?renderSkills():tab==='rotina'?renderRoutine():tab==='faixa'?renderBelt():tab==='editar'?renderEditPhysical():tab==='fotos'?renderPhotos():tab==='lesoes'?renderInjuries():renderSettings(); if(tab==='diario')syncTimerUI();}
+function render(){if(restoreLock){content.innerHTML=section('Restauração em andamento',`<p class="small muted">O app preserva a operação pendente para que uma interrupção não deixe fotos e histórico desencontrados. Não limpe os dados nem importe outro arquivo.</p><button class="btn" data-action="retryRestore" ${restoreBusy?'disabled':''}>${restoreBusy?'Conferindo…':'Retomar restauração'}</button>${restoreConflict&&!restoreBusy?'<p class="note warn">Os dados atuais não correspondem à versão anterior nem à versão do backup. Você pode manter os registros e fotos atuais.</p><button class="btn secondary" data-action="cancelConflictedRestore">Manter dados atuais</button>':''}`);return;}document.querySelectorAll('[data-tab]').forEach(n=>{n.classList.toggle('selected',n.dataset.tab===(['habilidades','rotina','faixa','editar','fotos','lesoes'].includes(tab)?'evolucao':tab));n.setAttribute('aria-current',n.dataset.tab===(['habilidades','rotina','faixa','editar','fotos','lesoes'].includes(tab)?'evolucao':tab)?'page':'false');});content.innerHTML=tab==='inicio'?renderHome():tab==='plano'?renderPlan():tab==='exercicios'?renderExercises():tab==='diario'?renderDiary():tab==='evolucao'?renderProgress():tab==='habilidades'?renderSkills():tab==='rotina'?renderRoutine():tab==='faixa'?renderBelt():tab==='editar'?renderEditPhysical():tab==='fotos'?renderPhotos():tab==='lesoes'?renderInjuries():renderSettings(); if(tab==='diario')syncTimerUI();}
 
 // Temporizador resiste a atrasos de execução por meio de timestamps reais.
 let timer={running:false,started:false,phase:'round',round:1,total:5,roundMs:300000,restMs:60000,remainingMs:300000,endAt:0,done:false};
@@ -433,7 +476,7 @@ content.addEventListener('change',e=>{
  if(e.target.id==='readiness'){state.profile.readiness=Number(e.target.value);save();render();}
  if(e.target.id==='round-min'&&!timer.started){timerSetup();}
  if((e.target.id==='rest-sec'||e.target.id==='round-count')&&!timer.started){timerSetup();}
- if(e.target.id==='file-import'&&e.target.files[0]){const f=e.target.files[0];if(f.size>80_000_000){notify('Backup muito grande (máximo 80 MB).');return;}f.text().then(raw=>{let data;try{data=JSON.parse(raw)}catch{notify('Arquivo JSON inválido.');return;}if(!validateImport(data)){notify('Backup incompatível ou inválido.');return;}if(!validMedia(data.media)){notify('As fotos deste backup estão corrompidas.');return;}if(!confirm('Substituir o histórico, o perfil e as fotos atuais por este backup?'))return;const previousState=state,previousReadOnly=storageReadOnly,previousMemoryOnly=memoryOnly;const bkMedia=data.media;delete data.media;storageReadOnly=false;state={...freshState(),...data,profile:{...DEFAULT_PROFILE,...data.profile},reminders:normalizeReminders(data.reminders),belt:normalizeBelt(data.belt),techniques:data.techniques||{},gameplan:data.gameplan||{},injuries:data.injuries||[],plan:data.plan||null,planHistory:data.planHistory||[],workout:null,history:withIds(data.history)};if(!save()){state=previousState;storageReadOnly=previousReadOnly;memoryOnly=previousMemoryOnly;notify('Restauração não gravada. Registros e fotos anteriores preservados.');render();return;}go('inicio');if(bkMedia!==undefined){notify('Histórico restaurado. Gravando fotos…');importMedia(bkMedia,isoLocalDate()).then(n=>{refreshMedia();notify(`Backup restaurado, com ${n} itens de fotos.`);}).catch(()=>notify('Histórico restaurado; fotos anteriores preservadas. Restauração incompleta, tente novamente.'));}else notify('Backup antigo restaurado. Fotos locais preservadas.');}).catch(()=>notify('Não foi possível ler o arquivo.'));}
+ if(e.target.id==='file-import'&&e.target.files[0]){const f=e.target.files[0];if(f.size>80_000_000){notify('Backup muito grande (máximo 80 MB).');return;}f.text().then(raw=>{let data;try{data=JSON.parse(raw)}catch{notify('Arquivo JSON inválido.');return;}if(!validateImport(data)){notify('Backup incompatível ou inválido.');return;}if(!validMedia(data.media)){notify('As fotos deste backup estão corrompidas.');return;}if(!confirm('Substituir o histórico, o perfil e as fotos atuais por este backup?'))return;return restoreBackup(data);}).catch(()=>notify('Não foi possível ler o arquivo ou iniciar a restauração.'));}
 });
 content.addEventListener('submit',e=>{
  e.preventDefault();
@@ -498,6 +541,7 @@ function download(name,content,type){const blob=new Blob([content],{type}),url=U
 function csvCell(x){return '"'+String(x??'').replace(/^[\s]*[=+@-]/,'\'$&').replace(/"/g,'""')+'"';}
 content.addEventListener('click',e=>{
  const btn=e.target.closest('[data-action]');if(!btn)return;const action=btn.dataset.action;
+ if(action==='retryRestore'){recoverRestore();return;}if(action==='cancelConflictedRestore'){cancelConflictedRestore();return;}if(restoreLock)return;
  if(action==='diaryMore'){diaryLimit+=12;refreshDiaryHistory();return;}
  if(action==='pendingMore'){pendingLimit+=6;render();return;}
  if(action==='planNew'){if(state.plan&&!planActive(state.plan)){const pending=adherence(state.plan,state.history).pending;if(pending&&!confirm(`Este plano tem ${pending} treinos sem confirmação. Arquivar mesmo assim?`))return;archivePlan();}planDraft={id:newId(),name:'',start:isoLocalDate(),length:'mes',slots:[],newDays:[1,2,3,4,5],newKind:'bjj'};render();document.getElementById('plan-card')?.scrollIntoView({block:'start'});return;}
@@ -608,5 +652,6 @@ content.addEventListener('click',e=>{
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(reg=>{const ready=()=>notify('Atualização pronta. Salve o treino e feche todas as abas do app para atualizar.');if(reg.waiting&&navigator.serviceWorker.controller)ready();reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(worker)worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)ready();});});}).catch(()=>{}));}
 render();
+if(restoreLock)recoverRestore();
 window.addEventListener('focus',()=>{sessionTick();reminderCheck();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){sessionTick();reminderCheck();}});

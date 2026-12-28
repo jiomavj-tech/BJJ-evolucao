@@ -2,6 +2,7 @@
  * Chaves: "ex:<id>", "pos:<posição>", "tec:<id>". Cada chave tem 1 ou 2 quadros (início/fim). */
 
 const DB = 'bjj-evolucao-midia', STORE = 'fotos', MAX_SIDE = 900;
+const JOURNAL_KEY='__bjj_restore_pending__';
 const KEY_RE = /^(ex|pos|tec):[a-z0-9_-]{1,40}$/;
 export const validKey = k => typeof k === 'string' && KEY_RE.test(k);
 
@@ -104,7 +105,7 @@ export function validMedia(m) {
     v.some(Boolean) && v.every(u => u === null || (typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u) && u.length <= 4_000_000)));
 }
 
-export async function importMedia(m, today) {
+async function prepareMedia(m,today) {
   if (!validMedia(m) || m === undefined) throw new Error('Fotos inválidas');
   // Converta todos os arquivos antes de tocar o banco. Uma única transação
   // substitui as fotos; qualquer falha aborta e preserva os registros anteriores.
@@ -113,6 +114,10 @@ export async function importMedia(m, today) {
     const frames = await Promise.all(urls.map(u => u ? fromDataUrl(u) : null));
     prepared.push([key, { frames, updated: today }]);
   }
+  return prepared;
+}
+export async function importMedia(m,today) {
+  const prepared=await prepareMedia(m,today);
   const d = await db();
   await new Promise((resolve, reject) => {
     const t = d.transaction(STORE, 'readwrite'), st = t.objectStore(STORE);
@@ -127,4 +132,32 @@ export async function importMedia(m, today) {
     }
   });
   return prepared.length;
+}
+
+/** Diário temporário no mesmo IndexedDB; fotos antigas permanecem até commit. */
+export async function stageRestore(id,m,today,previousRaw,targetRaw){
+  const prepared=await prepareMedia(m,today), d=await db();
+  await new Promise((resolve,reject)=>{
+    const t=d.transaction(STORE,'readwrite'),st=t.objectStore(STORE);
+    t.oncomplete=resolve;t.onerror=t.onabort=()=>reject(t.error||new Error('Restauração não preparada'));
+    const q=st.get(JOURNAL_KEY);
+    q.onsuccess=()=>{try{if(q.result)throw Error('Já existe restauração pendente');st.put({id,previousRaw,targetRaw,prepared},JOURNAL_KEY);}catch(e){try{t.abort();}catch{}reject(e);}};
+  });
+}
+export async function stagedRestore(id){
+  const d=await db();
+  return new Promise((resolve,reject)=>{
+    const t=d.transaction(STORE,'readonly'),q=t.objectStore(STORE).get(JOURNAL_KEY);
+    t.oncomplete=()=>{if(q.result&&q.result.id!==id)reject(Error('Restauração pendente diferente'));else resolve(q.result||null);};
+    t.onerror=t.onabort=()=>reject(t.error||Error('Falha ao consultar restauração'));
+  });
+}
+export async function settleRestore(id,apply){
+  const d=await db();
+  return new Promise((resolve,reject)=>{
+    const t=d.transaction(STORE,'readwrite'),st=t.objectStore(STORE);let n=0;
+    t.oncomplete=()=>resolve(n);t.onerror=t.onabort=()=>reject(t.error||Error('Falha ao concluir restauração'));
+    const q=st.get(JOURNAL_KEY);
+    q.onsuccess=()=>{try{const j=q.result;if(!j||j.id!==id)throw Error('Restauração não encontrada');if(apply){st.clear();for(const [k,v] of j.prepared)st.put(v,k);n=j.prepared.length;}else st.delete(JOURNAL_KEY);}catch(e){try{t.abort();}catch{}reject(e);}};
+  });
 }

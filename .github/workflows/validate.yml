@@ -20,3 +20,4 @@ jobs:
           node tests/browser-check.mjs
           node tests/browser-data-update.mjs
           node tests/browser-plan.mjs
+          node tests/browser-recovery.mjs
