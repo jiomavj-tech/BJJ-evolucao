@@ -1,3 +1,22 @@
 # Auditoria UI de escala — candidata congelada
 Somente testes/docs, base 46b63a44. Fixture 6.000 registros sintéticos (limite bytes <3MB), 4.000 BJJ/2.000 físicos, datas em 2025, notas/partners/tech IDs fictícios. 320/390px Chromium headless; medir duração síncrona real do handler (click/input/change via DOM) e dois requestAnimationFrame (aproxima paint, não UX real), PerformanceObserver longtask, DOM e rows. Filtros/paginação diário, histórico, biblioteca pesquisa/detalhe, evolução/mês; validar contagens/totais exatos e storage sem mudanças. Rascunho em filtro/mais preservado; baseline não persiste rascunho ao navegar para outra tela — limitação já demonstrada e protótipo opcional separado. 
 Avaliar latência e DOM, não tratar runner como Android físico; sem fotos ou dezenas de milhares de registros alocados; não truncar histórico. Se gargalo comprovado, testar índice de consultas/lazy pagination em branch separada, preservar IDs, ordem, filtros, totals/backup; não alterar candidata.
+## Resultado verificado
+CI [52257690787](https://github.com/jiomavj-tech/BJJ-evolucao/actions/runs/52257690787) SUCCESS; 56 testes Node e Chromium cumulativo. Fixture 6.000 registros, 1.332.769 bytes, 4.000 BJJ, 2.000 kimono e 40 marcadores zeta BJJ; dezembro 496 registros/29.884 min, igual cálculo independente. Estado original intacto. Ambos os tamanhos zero overflow e JS errors; PerformanceObserver longtask suportado, zero tarefas longas detectadas nos intervalos medidos.
+- 320 px: início ~159 ms, maior handler síncrono 18,7 ms (retorno diário), maior aproximação de paint 35,2 ms (histórico +24). Busca diário 9,7–15,8 ms (não vazia), histórico 14–17,7 ms, biblioteca busca 1,0 ms, detalhe 2,7 ms.
+- 390 px: início ~109 ms, maior handler 18,2 ms, maior aproximação paint 39 ms; busca diário 10,4–12,7 ms, histórico 13,3–16,1 ms. 
+- Diário 12 iniciais → 108 após 8 ampliações, DOM 461→1.325; histórico 24→168 após 6 ampliações, DOM 839→2.135. Sem truncar fonte: total 6.000 permanece. Rascunho do formulário preservado em busca/filtro/mostrar mais, perdido ao mudar aba (limitação conhecida, protótipo rascunho separado).
+Conclusão: **não há gargalo objetivo nesta escala/runner; não otimizar por antecipação**. Crescimento DOM por ampliar progressivamente é conhecido; se uso real chegar a centenas/milhares de linhas renderizadas ou Android apresentar latência, testar paginação de janela/índice invalidado sem perda da ordem de datas, totais, filtros, edição, backup. Não extrapolar para 30.000 registros na UI ou Android físico. Primeiro teste CI 52257439938 falhou por procurar histórico antes abrir disclosure; corrigido teste apenas, candidato intacto.
+## Consolidação de decisões pós-backup
+| Prioridade | Evidência e dependência | Recomendação |
+|---|---|---|
+| P0 | Candidata v1.2 46b63a44, CI final 52208299906 e migração/escala | Confirmar backup BJJ no dispositivo; publicar somente candidata aprovada, validar hash/cache, sem misturar protótipos. |
+| P1 técnico | Reparo offline bd97840a, auditoria purge e CI 52224529201 | Próxima release isolada após decisão, pipeline hash e retenção, HTTPS/MIME/Android. |
+| P1 UX | Acessibilidade 12ca70e1, CI 52238974224: 8 overflows fonte2 e focos corrigidos | Revisar visual, TalkBack/Android e alvos; independente do reparo, combinar apenas com regressão cumulativa. |
+| P1 semântico | Timer e955ee8e + demo 4bfd2b9e; salto +2h→123 min no baseline | Decisão tempo incerto e migração de sessão ativa; não inferir duração/XP. |
+| P1/P2 semântico | Métricas 9d76b744 → comparação 244b3105; rascunho 66ebd000 ou composição 452db988 | P1 define ausência/zero; P2 depende; rascunho é funcional, mas combinação requer flags/compatibilidade. |
+| P2 | Aderência fd473303 | Semântica de rotina/arquivo/confirmar horário antes de integrar; não confundir plano com sessão. |
+| P2 opcional | Cifrado 34ad6e05 + 25a0ad50, estudo e875e953 | Backup JSON padrão. Cifrado só se necessidade, Android/limites/senha/restore; Firebase não custo zero garantido. |
+| P2 opcional | Flashcards 437f8b12; export selecionado 9e1d5ad5 | Estudo de termos e cópia compartilhável, opt-in; preservar dados e separar backup. |
+| Sem ação agora | Auditoria UI 2c632b0b | 6.000 registros sólidos no runner, não criar otimização desnecessária. |
+Nenhum experimento foi publicado/integrado. Não alegar Android físico, WCAG plena ou capacidade real; não pedir backup durante madrugada. 
