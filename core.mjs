@@ -120,8 +120,10 @@ export function makePlan(profile) {
  return {recovery:false,why:'Plano inicial indicativo. Ajuste volume, esforço e pausas à sua recuperação.',days};
 }
 
+const validHistoryDate=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&!Number.isNaN(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+const validItems=items=>Array.isArray(items)&&items.length<=100&&items.every(i=>i&&typeof i==='object'&&!Array.isArray(i)&&(i.done===undefined||(Number.isFinite(Number(i.done))&&Number(i.done)>=0&&Number(i.done)<=1000)));
 export function validateSession(session) {
- return session && session.type==='fisico' && Number.isFinite(session.duration) && session.duration>=1 && session.duration<=300 && Array.isArray(session.items);
+ return session && session.type==='fisico' && Number.isFinite(session.duration) && session.duration>=1 && session.duration<=300 && validItems(session.items);
 }
 export function summarize(history, now = new Date()) {
  const recent = history.filter(s=>{const d = new Date(s.date+'T12:00:00');return !isNaN(d) && ((now-d)/(864e5))>=-1 && ((now-d)/(864e5))<30;});
@@ -144,14 +146,16 @@ export function validateImport(data) {
      typeof p.caution!=='boolean') return false;
  if (data.history.length>30000 || data.history.some(s=>
      !s || !['bjj','fisico'].includes(s.type) ||
-     typeof s.date!=='string' || !/^\d{4}-\d\d-\d\d$/.test(s.date) ||
+     !validHistoryDate(s.date) ||
+     (s.id!==undefined&&s.id!==null&&s.id!==''&&(typeof s.id!=='string'||s.id.length>100)) ||
      !Number.isFinite(Number(s.duration)) || Number(s.duration)<0 || Number(s.duration)>300 ||
      (s.note!==undefined && (typeof s.note!=='string'||s.note.length>1000)) ||
      (s.title!==undefined && (typeof s.title!=='string'||s.title.length>100)) ||
-     (s.items!==undefined && (!Array.isArray(s.items)||s.items.length>100)) ||
+     (s.items!==undefined && !validItems(s.items)) ||
      (s.rounds!==undefined && (!Number.isInteger(s.rounds)||s.rounds<0||s.rounds>30)) ||
      (s.rpe!==undefined && (!Number.isInteger(s.rpe)||s.rpe<1||s.rpe>10)) ||
      (s.type==='bjj' && !validBjjSession(s))
  )) return false;
+ const ids=data.history.map(s=>s.id).filter(Boolean);if(new Set(ids).size!==ids.length)return false;
  return true;
 }

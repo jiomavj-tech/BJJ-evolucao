@@ -17,7 +17,7 @@ export const DEFAULT_BELT_STATE = Object.freeze({ promotions: [], goals: [], mon
 
 const DAY = 864e5;
 const parse = d => new Date(d + 'T12:00:00');
-const validDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(parse(d).valueOf());
+const validDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
 
 export function normalizeBelt(obj) {
   const b = obj && typeof obj === 'object' ? obj : {};
@@ -139,12 +139,12 @@ const idList = (v, max) => v === undefined || (Array.isArray(v) && v.length <= m
 const smallInt = (v, max) => v === undefined || (Number.isInteger(v) && v >= 0 && v <= max);
 
 export const PARTNER_OUT = { fin: 'Finalizei', tap: 'Fui finalizado', emp: 'Sem finalização' };
-const validPartners = v => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every(p => p && typeof p.name === 'string' && p.name.trim().length >= 1 && p.name.length <= 40 && (p.belt in BELTS || p.belt === 'nao_sei') && p.out in PARTNER_OUT));
+const validPartners = v => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every(p => p && typeof p.name === 'string' && p.name.trim().length >= 1 && p.name.length <= 40 && (Object.hasOwn(BELTS,p.belt) || p.belt === 'nao_sei') && Object.hasOwn(PARTNER_OUT,p.out)));
 
 export function validBjjSession(s) {
   return validPartners(s.partners) && idList(s.given, 30) && idList(s.taken, 30) && idList(s.worked, 30) &&
-    (s.trouble === undefined || (Array.isArray(s.trouble) && s.trouble.length <= 10 && s.trouble.every(k => k in TROUBLE_SPOTS))) &&
-    (s.kind === undefined || s.kind in SESSION_KINDS) &&
+    (s.trouble === undefined || (Array.isArray(s.trouble) && s.trouble.length <= 10 && s.trouble.every(k => Object.hasOwn(TROUBLE_SPOTS,k)))) &&
+    (s.kind === undefined || Object.hasOwn(SESSION_KINDS,s.kind)) &&
     smallInt(s.sweeps, 50) && smallInt(s.passes, 50) && smallInt(s.takedowns, 50);
 }
 
