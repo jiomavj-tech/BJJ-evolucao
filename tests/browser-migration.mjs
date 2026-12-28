@@ -57,6 +57,6 @@ try{
  for(const k of ['history','skills','plan','belt','techniques'])assert.deepEqual(restored[k],original[k],k);
  assert.deepEqual(await p.evaluate(async()=>await (await import('/media.mjs')).exportMedia()),priorPhoto);
  await c.setOffline(true);await p.goto(url+'?confirmar=1');await p.waitForFunction(()=>document.querySelector('#content').innerText.includes('Sua faixa'));
- console.log('Migração real main v11 -> candidata v12, backup v11 e offline preservaram histórico/faixa/plano/técnicas/fotos e outro cache: OK');
+ console.log('Migração real '+oldCache+' -> v15, backup e offline preservaram histórico/faixa/plano/técnicas/fotos e outro cache: OK');
  await c.close();
 }finally{await browser.close();server.kill();await rm(dir,{recursive:true,force:true});}
