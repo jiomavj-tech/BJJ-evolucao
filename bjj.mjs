@@ -134,7 +134,7 @@ export function knownPartners(history) {
   return [...m.values()];
 }
 
-export function techName(id) { return TECH_BY_ID[id]?.name || (id === 'outra' ? 'Outra finalização' : id); }
+export function techName(id) { return Object.hasOwn(TECH_BY_ID,id)?TECH_BY_ID[id].name:(id==='outra'?'Outra finalização':id); }
 
 // ── Validação de backup ──────────────────────────────────────
 const idList = (v, max) => v === undefined || (Array.isArray(v) && v.length <= max && v.every(x => typeof x === 'string' && x.length <= 40));

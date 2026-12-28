@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {partnerStats,bjjStats,beltStats,validBeltState} from '../bjj.mjs';
+import {partnerStats,bjjStats,beltStats,validBeltState,techName} from '../bjj.mjs';
 import {monthReport,monthReportHtml} from '../reports.mjs';
 import {TECHNIQUES,aliasesFor,filterTechniques} from '../techniques.mjs';
 import {gamification} from '../gamification.mjs';
@@ -10,7 +10,7 @@ test('nomes e IDs legados especiais são valores, não chaves de protótipo',()=
  const s={type:'bjj',date:'2026-12-28',duration:60,partners:[{name:'__proto__',belt:'azul',out:'fin'},{name:'constructor',belt:'azul',out:'emp'}],worked:['constructor','__proto__']};
  const now=new Date(2026,11,28,18);
  const ps=partnerStats([s],90,now);
- assert.equal(ps.partners.length,2);assert.equal(ps.partners[0].rolls,1);
+ assert.equal(techName('constructor'),'constructor');assert.equal(ps.partners.length,2);assert.equal(ps.partners[0].rolls,1);
  assert.equal(Object.hasOwn(Object.prototype,'rolls'),false);
  assert.deepEqual(bjjStats([s],30,now).worked,[{id:'constructor',n:1},{id:'__proto__',n:1}]);
  assert.equal(validBeltState({promotions:[{belt:'constructor',date:'2026-12-28',degrees:0}],goals:[]}),false);
