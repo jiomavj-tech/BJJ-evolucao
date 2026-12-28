@@ -146,3 +146,28 @@ self.addEventListener('fetch',event=>{
  const path=FILES.find(p=>new URL(key(p)).pathname===url.pathname);
  if(path)event.respondWith(serve(path,false));
 });
+
+// Consulta explícita de integridade, somente leitura. caches.match(cacheName)
+// não cria caches ausentes; não chama repair, prune, open, put ou delete.
+async function describeOfflinePacket(){
+ try{
+  if(!crypto?.subtle)return {status:'unknown',build:BUILD,total:FILES.length,verified:null};
+  let best=0;
+  for(const name of (await caches.keys()).filter(k=>k.startsWith(PREFIX)).sort().reverse()){
+   const marker=await caches.match(MARKER,{cacheName:name});
+   if(!marker||await marker.text()!==MARKER_TEXT)continue;
+   const proof=await Promise.all(FILES.map(async path=>authentic(await caches.match(key(path),{cacheName:name}),path)));
+   if(!await caches.has(name))continue;
+   const markerAfter=await caches.match(MARKER,{cacheName:name});if(!markerAfter||await markerAfter.text()!==MARKER_TEXT)continue;
+   const count=proof.filter(Boolean).length;best=Math.max(best,count);
+   if(count===FILES.length)return {status:'verified',build:BUILD,total:FILES.length,verified:count};
+  }
+  return {status:'not-verified',build:BUILD,total:FILES.length,verified:best};
+ }catch{return {status:'unknown',build:BUILD,total:FILES.length,verified:null};}
+}
+self.addEventListener('message',event=>{
+ if(event.data?.type!=='BJJ_OFFLINE_PACKET_STATUS'||!event.ports?.[0])return;
+ let sourceURL;try{sourceURL=new URL(event.source.url);}catch{return;}
+ if(sourceURL.origin!==self.location.origin||!sourceURL.href.startsWith(self.registration.scope))return;
+ event.waitUntil(describeOfflinePacket().then(result=>event.ports[0].postMessage(result)).catch(()=>{}));
+});
