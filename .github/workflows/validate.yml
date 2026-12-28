@@ -17,14 +17,14 @@ jobs:
       - run: |
           mkdir -p ux-audit/base ux-audit/candidate
           git archive 677ad889cc1c87a8c5796d431b045fb34b9c458c | tar -x -C ux-audit/base
-          git archive 58825fc941d47c7f78ac54bc9a734016873335dc | tar -x -C ux-audit/candidate
+          git archive 46b63a4437cafd2d8f1c394d6fd2f4a35ad61908 | tar -x -C ux-audit/candidate
           node tests/browser-ux-compare.cjs
       - run: |
           python3 -c 'from PIL import Image' || python3 -m pip install pillow
           python3 tests/ux-contact.py
       - uses: actions/upload-artifact@v4
         with:
-          name: comparativo-bjj-390-sintetico
+          name: comparativo-bjj-390-final
           path: |
             ux-audit/comparativo-*.jpg
             ux-audit/comparativo-bjj-390.pdf
