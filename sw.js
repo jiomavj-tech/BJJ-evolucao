@@ -2,7 +2,7 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v39-repair-15dcf35ae680a2117c256ad5';
+const BUILD='v40-repair-51b3336ebd31475929b8ca48';
 const MANIFEST={
   "index.html": "576c2af33a7f97e2dcb17f339d0b5711137acebd6bedea14aa219396e936bacb",
   "privacidade.html": "fccc3e6f1a4d7ebf5d0e2814d05332a61e93e7319952cd3d8163c09258a47a52",
@@ -18,8 +18,8 @@ const MANIFEST={
   "timers.mjs": "25c3f5dab80ea5e7376e28713d976b3553f6454f980eb6a6635f05ed7c566780",
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
-  "styles.css": "53b648fb91bf0bf2ac7d4a48e8ea0a0403c295934796ef89b44a2802a7b4df63",
-  "app.mjs": "e76e0210fc79e3269a4f2231b5c999288507a5d39e1af6a307fdafe3a8d10636",
+  "styles.css": "532149cf1612c084c0b1a21dec78e55bff339774bf375dcf22a8dff7dabce928",
+  "app.mjs": "2ab87d860a7cc377a98837012718d3a4852354be76fdc9bc3bdc90008bad5fbe",
   "reports.mjs": "8e7566f714b20a33186b48dd4fc1b33730f9b6e0bd7291e72a57c8da1b15749b",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
   "evolution.mjs": "c06bdddf427353cac9b73c4e905791436a32b4b7d9b675163d5c2c61aa4445d1",
@@ -44,7 +44,7 @@ const MANIFEST={
   "plan-audit.mjs": "e5ce38de6a57bffad346fd39030f9daf61c3eeacec1dfe508a1030f465956d8e",
   "history-search.mjs": "ce48a039860f6e35f56c55416087e38172cc1e6bc9010ad035931a1e537f4693",
   "ics-utils.mjs": "8c57ce18a1de729ef4b8d9697738347a8412691ad67f201d586fbc671b6a06d0",
-  "charts.mjs": "6b5094df7c2a7bad1ce5ff4b3df59108de2dd2ae0caf14bd15e219ae964a7627",
+  "charts.mjs": "a8330e41d3362da6f3e718a3d105816d2bb85ed15cca17fdf3ae40fdc376f683",
   "manifest.webmanifest": "dc03dd1426cad019f67ad3478fbb1abc44cadde22cd391a4470addce8fdeb1b7",
   "assets/icon-180.png": "01aea1a3c7353283c5a351e79e88ff20234c70626a06ee491440b1c687d7a6d5",
   "assets/icon-192.png": "785ea8df7226d75155096fad81f3a31963717d5a5a2733190bc73c7f4a85a73d",

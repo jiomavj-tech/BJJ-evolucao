@@ -3,17 +3,18 @@ import {countCoverage,formatCoverageCount} from './count-coverage.mjs';
  * Paleta categórica validada (modo escuro, fundo #14211d): azul, laranja, verde-água, amarelo. */
 
 export const COLORS = { c1: '#3987e5', c2: '#d95926', c3: '#199e70', c4: '#c98500' };
-export const PERIODS = { '4s': '4 semanas', '12s': '12 semanas', '6m': '6 meses' };
+export const PERIODS = { '4s': '4 semanas', '12s': '12 semanas', '6m': '6 meses', '12m': '12 meses' };
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Semanas (segunda a domingo) ou meses, do mais antigo ao atual. */
 export function buckets(history, period = '12s', now = new Date()) {
   const out = [];
-  if (period === '6m') {
-    for (let i = 5; i >= 0; i--) {
+  if (period === '6m' || period === '12m') {
+    const months = period === '12m' ? 12 : 6;
+    for (let i = months - 1; i >= 0; i--) {
       const a = new Date(now.getFullYear(), now.getMonth() - i, 1), b = new Date(a.getFullYear(), a.getMonth() + 1, 0);
-      out.push({ from: iso(a), to: iso(b), label: MONTHS[a.getMonth()], long: `${MONTHS[a.getMonth()]} de ${a.getFullYear()}` });
+      out.push({ from: iso(a), to: iso(b), label: MONTHS[a.getMonth()], tableLabel: `${MONTHS[a.getMonth()]}/${a.getFullYear()}`, long: `${MONTHS[a.getMonth()]} de ${a.getFullYear()}` });
     }
   } else {
     const n = period === '4s' ? 4 : 12, mon = new Date(now); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
@@ -63,7 +64,7 @@ export function stackedBars({ id, data, series, selected = -1, unit = '' }) {
     const tip = `${k.long}: ` + series.map(s => `${METRICS[s.metric].label} ${metricDisplay(s.metric,k,unit)}`).join(', ');
     if (i === selected) g += `<rect x="${L + slot * i + 1}" y="${T - 4}" width="${slot - 2}" height="${H - T - B + 8}" rx="6" class="sel"/>`;
     g += `<text x="${L + slot * i + slot / 2}" y="${H - 8}" class="axis ${i === selected ? 'on' : ''}" text-anchor="middle">${n > 8 && i % 2 && i !== n - 1 ? '' : k.label}</text>`;
-    g += `<rect x="${L + slot * i}" y="0" width="${slot}" height="${H}" fill="transparent" class="hit" data-action="chartPick" data-chart="${id}" data-index="${i}" role="button" tabindex="0" aria-label="${tip}"><title>${tip}</title></rect>`;
+    g += `<rect x="${L + slot * i}" y="0" width="${slot}" height="${H}" fill="transparent" class="hit" data-action="chartPick" data-chart="${id}" data-index="${i}" role="button" tabindex="0" aria-pressed="${i===selected}" aria-label="${tip}"><title>${tip}</title></rect>`;
   });
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="group" aria-label="Gráfico de barras">${g}</svg>`;
 }
@@ -74,5 +75,5 @@ export function legend(series) {
 
 /** Tabela com os mesmos números do gráfico (acessibilidade e conferência). */
 export function dataTable(data, series, unit = '') {
-  return `<table class="mini-table"><thead><tr><th>Período</th>${series.map(s => `<th>${METRICS[s.metric].label}</th>`).join('')}</tr></thead><tbody>${data.map(k => `<tr><td>${k.label}</td>${series.map(s => `<td>${metricDisplay(s.metric,k,unit)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<table class="mini-table chart-data-table"><thead><tr><th scope="col">Período</th>${series.map(s => `<th scope="col">${METRICS[s.metric].label}</th>`).join('')}</tr></thead><tbody>${data.map(k => `<tr><th scope="row">${k.tableLabel||k.label}</th>${series.map(s => `<td>${metricDisplay(s.metric,k,unit)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
