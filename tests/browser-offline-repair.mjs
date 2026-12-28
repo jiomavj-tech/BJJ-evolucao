@@ -40,12 +40,14 @@ const fault=(page,mode)=>page.evaluate(mode=>new Promise((resolve,reject)=>{cons
 const showUnavailable=async(page)=>{await page.getByRole('heading',{name:'Arquivos do aplicativo indisponíveis'}).waitFor();assert.match(await page.locator('main').innerText(),/Não limpe dados/);};
 try{
  const c=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
+ // Força a janela de corrida do link confirmar. O clique do usuário deve vencer o scroll inicial.
+ await c.addInitScript(()=>{const real=window.setTimeout;window.setTimeout=(fn,ms,...args)=>real(fn,ms===50&&String(fn).includes('pending')?650:ms,...args);});
  const p=await c.newPage();await p.goto(url);await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
  await p.evaluate(({STATE,seed})=>localStorage.setItem(STATE,JSON.stringify(seed)),{STATE,seed});await p.reload();
  await p.evaluate(async()=>{const canvas=document.createElement('canvas');canvas.width=canvas.height=40;canvas.getContext('2d').fillRect(0,0,40,40);await (await import('./media.mjs')).saveFrame('ex:flexao',1,await new Promise(r=>canvas.toBlob(r,'image/jpeg')),'2026-11-17');});
  const raw=await p.evaluate(k=>localStorage.getItem(k),STATE),photos=await media(p),photoHash=digest(Buffer.from(photos['ex:flexao'][1].split(',')[1],'base64'));
  const first=await generations(p,BUILD);assert.equal(first.length,1);assert.deepEqual(await complete(p,first[0]),{entries:Object.keys(manifest).length+1,marker:true});
- await c.setOffline(true);await p.goto(url+'?confirmar=1');await openDiary(p);assert.match(await p.locator('#diary-history-results').innerText(),/Registro fictício/);
+ await c.setOffline(true);await p.goto(url+'?confirmar=1');await openDiary(p);await p.waitForTimeout(800);assert.match(await p.locator('#diary-history-results').innerText(),/Registro fictício/);
  await c.setOffline(false);
  const legacy=await c.newPage();await legacy.goto(other);await legacy.waitForFunction(()=>!!navigator.serviceWorker.controller);
  assert.equal((await generations(p,BUILD)).length,0);
