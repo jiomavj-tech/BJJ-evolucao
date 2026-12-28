@@ -1,0 +1,39 @@
+name: BJJ validation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/*.test.mjs
+      - run: node --check app.mjs && node --check sw.js && node --check media.mjs
+      - run: npm install --no-save playwright @axe-core/playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 >/tmp/bjj-http.log 2>&1 &
+          trap 'kill $!' EXIT
+          node tests/browser-check.mjs
+          node tests/browser-data-update.mjs
+          node tests/browser-plan.mjs
+          node tests/browser-recovery.mjs
+          node tests/browser-a11y.mjs
+          node tests/browser-tabs.mjs
+          node tests/browser-draft.mjs
+          node tests/browser-history.mjs
+          node tests/browser-audit-extremes.mjs
+          node tests/browser-backup-guards.mjs
+          node tests/browser-invalid.mjs
+          node tests/browser-migration.mjs
+          node tests/browser-visuals.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bjj-auditoria-esquemas-originais
+          path: visual-audit/*.png
+          retention-days: 7

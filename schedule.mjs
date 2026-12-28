@@ -1,3 +1,4 @@
+import {icsText,formatIcs} from './ics-utils.mjs';
 /** Plano de treinos com horários (1 dia, 1 semana, 1 mês ou 3 meses): ocorrências, cobrança,
  * cumprimento e exportação para a agenda do celular. Funções puras. */
 
@@ -55,7 +56,7 @@ export function statuses(plan, history, now = new Date(), from = plan?.start, to
 
 export function pendingList(plan, history, now = new Date(), maxDays = 14) {
   if (!plan) return [];
-  const from = addDays(iso(now), -maxDays);
+  const from = maxDays == null ? plan.start : addDays(iso(now), -maxDays);
   return statuses(plan, history, now, from, iso(now)).filter(o => o.status === 'pendente');
 }
 
@@ -70,7 +71,6 @@ export function adherence(plan, history, now = new Date()) {
 export const planActive = (plan, now = new Date()) => !!plan && iso(now) <= plan.end;
 
 // ── Agenda do celular ─────────────────────────────────────────
-const icsText = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 const stamp = (date, time) => date.replace(/-/g, '') + 'T' + time.replace(':', '') + '00';
 function firstDate(plan, slot) {
   for (let d = plan.start; d <= plan.end; d = addDays(d, 1)) if (plan.length === 'dia' || slot.days.includes(D(d).getDay())) return d;
@@ -86,14 +86,14 @@ export function planIcs(plan, appUrl, now = new Date()) {
   const dtstamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   for (const s of plan.slots) {
     const first = firstDate(plan, s); if (!first) continue;
-    lines.push('BEGIN:VEVENT', `UID:${s.id}-${plan.id}@bjj-evolucao`, `DTSTAMP:${dtstamp}`, `DTSTART:${stamp(first, s.start)}`, `DTEND:${endStamp(first, s)}`,
+    lines.push('BEGIN:VEVENT', `UID:${encodeURIComponent(s.id)}-${encodeURIComponent(plan.id)}@bjj-evolucao`, `DTSTAMP:${dtstamp}`, `DTSTART:${stamp(first, s.start)}`, `DTEND:${endStamp(first, s)}`,
       `SUMMARY:${icsText(titleOf(s))}`, `DESCRIPTION:${icsText(`Plano ${plan.name}. Depois do treino, confirme no app: ${appUrl}?confirmar=1`)}`, `URL:${appUrl}?confirmar=1`);
     if (plan.length !== 'dia') lines.push(`RRULE:FREQ=WEEKLY;BYDAY=${s.days.map(d => ICS_DAYS[d]).join(',')};UNTIL=${plan.end.replace(/-/g, '')}T235959`);
     lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(titleOf(s) + ' em 15 minutos')}`, 'TRIGGER:-PT15M', 'END:VALARM',
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText('Confirme o treino no app BJJ Evolução')}`, 'TRIGGER;RELATED=END:PT5M', 'END:VALARM', 'END:VEVENT');
   }
   lines.push('END:VCALENDAR');
-  return lines.join('\r\n') + '\r\n';
+  return formatIcs(lines);
 }
 
 /** Link "adicionar à Google Agenda" para um horário, já com repetição semanal até o fim do plano. */
@@ -106,18 +106,18 @@ export function googleCalendarUrl(plan, slot, appUrl) {
 }
 
 // ── Validação de backup ───────────────────────────────────────
-const vDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d);
+const vDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(D(d).valueOf()) && iso(D(d))===d;
 const vTime = t => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 export function validSlot(s) {
-  return s && typeof s.id === 'string' && s.id.length <= 60 && s.kind in SLOT_KINDS && vTime(s.start) && vTime(s.end) && s.start !== s.end &&
+  return s && typeof s.id === 'string' && s.id.length <= 60 && Object.hasOwn(SLOT_KINDS,s.kind) && vTime(s.start) && vTime(s.end) && s.start !== s.end &&
     Array.isArray(s.days) && s.days.length <= 7 && s.days.every(d => Number.isInteger(d) && d >= 0 && d <= 6) &&
     (s.label === undefined || (typeof s.label === 'string' && s.label.length <= 40));
 }
 export function validPlan(p) {
   if (p === undefined || p === null) return true;
-  return typeof p === 'object' && typeof p.id === 'string' && typeof p.name === 'string' && p.name.length <= 60 && p.length in PLAN_LENGTHS &&
-    vDate(p.start) && vDate(p.end) && p.end >= p.start && Array.isArray(p.slots) && p.slots.length >= 1 && p.slots.length <= 20 && p.slots.every(validSlot) &&
-    (p.log === undefined || (typeof p.log === 'object' && !Array.isArray(p.log) && Object.keys(p.log).length <= 2000 &&
+  return typeof p === 'object' && typeof p.id === 'string' && typeof p.name === 'string' && p.name.length <= 60 && Object.hasOwn(PLAN_LENGTHS,p.length) &&
+    vDate(p.start) && vDate(p.end) && p.end >= p.start && (D(p.end)-D(p.start))/864e5<=100 && Array.isArray(p.slots) && p.slots.length >= 1 && p.slots.length <= 20 && p.slots.every(validSlot) &&
+    (p.log === undefined || (!!p.log && typeof p.log === 'object' && !Array.isArray(p.log) && Object.keys(p.log).length <= 2000 &&
       Object.entries(p.log).every(([k, v]) => /^\d{4}-\d\d-\d\d\|.{1,60}$/.test(k) && v && (v.s === 'feito' || v.s === 'nao') && (v.r === undefined || v.r in REASONS) && (v.id === undefined || typeof v.id === 'string'))));
 }
 export function validPlanHistory(h) {

@@ -20,6 +20,12 @@ test('app renderiza trilhas e registra evolução preservando chave v0.1',async(
  assert.match(base.innerHTML,/Sua faixa/);
  assert.match(base.innerHTML,/Você ainda não fez backup/);
  assert.match(base.innerHTML,/Testador/);
+ // O IndexedDB indisponível não pode gerar backup parcial nem marcar sucesso.
+ globalThis.indexedDB={open(){throw new Error('Indisponível');}};
+ callbacks.click({target:{closest(){return {dataset:{action:'export'}};}}});
+ await new Promise(r=>setImmediate(r));
+ assert.equal(store.has('bjj_evolucao_ultimo_backup'),false);
+ assert.match(elements.get('toast').textContent,/Backup completo não gerado/);
  const click=(action,id,to)=>callbacks.click({target:{closest(){return {dataset:{action,id,to}};}}});
  click('navigate',null,'habilidades'); assert.match(base.innerHTML,/Progrida com/);
  click('skillView','flexoes'); assert.match(base.innerHTML,/Força de empurrar/);

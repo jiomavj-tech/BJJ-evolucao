@@ -11,18 +11,19 @@ export const BELTS = {
 
 /** Tempo mínimo na faixa (adulto, 18+) pelo Sistema Geral de Graduação da IBJJF.
  *  Referência: ibjjf.com — Sistema Geral de Graduação, art. 3. A academia pode ter critérios próprios. */
+// Referência geral art. 3.1.3, nov/2026 (adultos e masters). Art. 3.2.1: conta da inscrição da faixa na IBJJF; o app acompanha data pessoal, não elegibilidade. Há exceções. https://ibjjf.com/graduation-system
 export const IBJJF_MIN_MONTHS = { branca: 0, azul: 24, roxa: 18, marrom: 12 };
 
 export const DEFAULT_BELT_STATE = Object.freeze({ promotions: [], goals: [], monthlyGoal: 12 });
 
 const DAY = 864e5;
-const parse = d => new Date(d + 'T12:00:00');
-const validDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(parse(d).valueOf());
+const localDay=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const validDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
 
 export function normalizeBelt(obj) {
   const b = obj && typeof obj === 'object' ? obj : {};
   return {
-    promotions: Array.isArray(b.promotions) ? b.promotions.filter(p => p && BELTS[p.belt] && validDate(p.date)) : [],
+    promotions: Array.isArray(b.promotions) ? b.promotions.filter(p => p && Object.hasOwn(BELTS,p.belt) && validDate(p.date)) : [],
     goals: Array.isArray(b.goals) ? b.goals : [],
     monthlyGoal: Number.isInteger(b.monthlyGoal) && b.monthlyGoal >= 0 && b.monthlyGoal <= 31 ? b.monthlyGoal : 12
   };
@@ -36,7 +37,7 @@ function BELT_ORDER(b) { return Object.keys(BELTS).indexOf(b); }
 /** Faixa atual = graduação registrada mais recente. Sem registros, usa a faixa do perfil. */
 export function currentBelt(beltState, profileBelt = 'branca') {
   const list = sortedPromotions(beltState);
-  if (!list.length) return { belt: BELTS[profileBelt] ? profileBelt : 'branca', degrees: 0, beltSince: null, degreeSince: null };
+  if (!list.length) return { belt: Object.hasOwn(BELTS,profileBelt) ? profileBelt : 'branca', degrees: 0, beltSince: null, degreeSince: null };
   const last = list[list.length - 1];
   let beltSince = last.date;
   for (let i = list.length - 1; i >= 0 && list[i].belt === last.belt; i--) beltSince = list[i].date;
@@ -45,7 +46,7 @@ export function currentBelt(beltState, profileBelt = 'branca') {
 
 export function beltStats(beltState, history, profileBelt, now = new Date()) {
   const cur = currentBelt(beltState, profileBelt);
-  const days = since => since ? Math.max(0, Math.floor((now - parse(since)) / DAY)) : null;
+  const days = since => since ? Math.max(0, Math.floor((Date.parse(localDay(now)) - Date.parse(since)) / DAY)) : null;
   const bjj = (history || []).filter(s => s.type === 'bjj');
   const after = since => since ? bjj.filter(s => s.date >= since) : bjj;
   const sinceDegree = after(cur.degreeSince), inBelt = after(cur.beltSince);
@@ -77,12 +78,13 @@ export function formatDuration(days) {
 
 function inWindow(history, days, now) {
   const start = new Date(now); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - (days - 1));
-  return (history || []).filter(s => s.type === 'bjj' && parse(s.date) >= start && parse(s.date) <= new Date(now.getTime() + DAY));
+  const first=localDay(start),last=localDay(now);
+  return (history || []).filter(s => s.type === 'bjj' && s.date >= first && s.date <= last);
 }
 function tally(list) {
-  const m = {};
-  for (const id of list) m[id] = (m[id] || 0) + 1;
-  return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ id, n }));
+  const m = new Map();
+  for (const id of list) m.set(id,(m.get(id)||0)+1);
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ id, n }));
 }
 
 /** Estatísticas técnicas do diário numa janela de dias. */
@@ -122,9 +124,9 @@ export function partnerStats(history, days = 90, now = new Date()) {
   const rolls = inWindow(history, days, now).flatMap(s => s.partners || []);
   const byBelt = {};
   for (const r of rolls) { const b = byBelt[r.belt] ||= { rolls: 0, fin: 0, tap: 0, emp: 0 }; b.rolls++; b[r.out]++; }
-  const names = {};
-  for (const r of rolls) { const k = r.name.trim().toLocaleLowerCase('pt-BR'); const n = names[k] ||= { name: r.name.trim(), belt: r.belt, rolls: 0, fin: 0, tap: 0, emp: 0 }; n.rolls++; n[r.out]++; n.belt = r.belt; }
-  return { total: rolls.length, byBelt, partners: Object.values(names).sort((a, b) => b.rolls - a.rolls).slice(0, 8) };
+  const names = new Map();
+  for (const r of rolls) { const k = r.name.trim().toLocaleLowerCase('pt-BR'); if(!names.has(k))names.set(k,{ name:r.name.trim(),belt:r.belt,rolls:0,fin:0,tap:0,emp:0 }); const n=names.get(k); n.rolls++; n[r.out]++; n.belt = r.belt; }
+  return { total: rolls.length, byBelt, partners: [...names.values()].sort((a, b) => b.rolls - a.rolls).slice(0, 8) };
 }
 export function knownPartners(history) {
   const m = new Map();
@@ -132,19 +134,19 @@ export function knownPartners(history) {
   return [...m.values()];
 }
 
-export function techName(id) { return TECH_BY_ID[id]?.name || (id === 'outra' ? 'Outra finalização' : id); }
+export function techName(id) { return Object.hasOwn(TECH_BY_ID,id)?TECH_BY_ID[id].name:(id==='outra'?'Outra finalização':id); }
 
 // ── Validação de backup ──────────────────────────────────────
 const idList = (v, max) => v === undefined || (Array.isArray(v) && v.length <= max && v.every(x => typeof x === 'string' && x.length <= 40));
 const smallInt = (v, max) => v === undefined || (Number.isInteger(v) && v >= 0 && v <= max);
 
 export const PARTNER_OUT = { fin: 'Finalizei', tap: 'Fui finalizado', emp: 'Sem finalização' };
-const validPartners = v => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every(p => p && typeof p.name === 'string' && p.name.trim().length >= 1 && p.name.length <= 40 && (p.belt in BELTS || p.belt === 'nao_sei') && p.out in PARTNER_OUT));
+const validPartners = v => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every(p => p && typeof p.name === 'string' && p.name.trim().length >= 1 && p.name.length <= 40 && (Object.hasOwn(BELTS,p.belt) || p.belt === 'nao_sei') && Object.hasOwn(PARTNER_OUT,p.out)));
 
 export function validBjjSession(s) {
   return validPartners(s.partners) && idList(s.given, 30) && idList(s.taken, 30) && idList(s.worked, 30) &&
-    (s.trouble === undefined || (Array.isArray(s.trouble) && s.trouble.length <= 10 && s.trouble.every(k => k in TROUBLE_SPOTS))) &&
-    (s.kind === undefined || s.kind in SESSION_KINDS) &&
+    (s.trouble === undefined || (Array.isArray(s.trouble) && s.trouble.length <= 10 && s.trouble.every(k => Object.hasOwn(TROUBLE_SPOTS,k)))) &&
+    (s.kind === undefined || Object.hasOwn(SESSION_KINDS,s.kind)) &&
     smallInt(s.sweeps, 50) && smallInt(s.passes, 50) && smallInt(s.takedowns, 50);
 }
 
@@ -152,7 +154,7 @@ export function validBeltState(b) {
   if (b === undefined) return true;
   if (!b || typeof b !== 'object' || Array.isArray(b)) return false;
   if (!Array.isArray(b.promotions) || b.promotions.length > 60) return false;
-  if (!b.promotions.every(p => p && validDate(p.date) && BELTS[p.belt] && Number.isInteger(p.degrees) && p.degrees >= 0 && p.degrees <= BELTS[p.belt].maxDegrees && (p.note === undefined || (typeof p.note === 'string' && p.note.length <= 200)))) return false;
+  if (!b.promotions.every(p => p && validDate(p.date) && Object.hasOwn(BELTS,p.belt) && Number.isInteger(p.degrees) && p.degrees >= 0 && p.degrees <= BELTS[p.belt].maxDegrees && (p.note === undefined || (typeof p.note === 'string' && p.note.length <= 200)))) return false;
   if (!Array.isArray(b.goals) || b.goals.length > 30 || !b.goals.every(g => g && typeof g.text === 'string' && g.text.length <= 120 && typeof g.done === 'boolean')) return false;
   return b.monthlyGoal === undefined || (Number.isInteger(b.monthlyGoal) && b.monthlyGoal >= 0 && b.monthlyGoal <= 31);
 }

@@ -127,16 +127,543 @@ export function techniqueSummary(techState) {
   return { counts, total: TECHNIQUES.length, focus };
 }
 
+// Vocabulário de busca bilíngue; não altera a técnica nem significa legalidade.
+// IBJJF Rule Book v6.0 nov/2026 e terminologia das notícias oficiais.
+const EN_ALIASES={
+  "g-fechada": [
+    "closed guard"
+  ],
+  "g-meia": [
+    "half guard"
+  ],
+  "g-laco": [
+    "lasso guard"
+  ],
+  "c-lateral": [
+    "side control"
+  ],
+  "c-montada": [
+    "mount",
+    "full mount"
+  ],
+  "c-joelho-barriga": [
+    "knee on belly"
+  ],
+  "c-costas": [
+    "back control",
+    "seatbelt grip"
+  ],
+  "c-norte-sul": [
+    "north south control"
+  ],
+  "p-joelho": [
+    "knee cut",
+    "knee slice"
+  ],
+  "r-pendulo": [
+    "pendulum sweep",
+    "flower sweep"
+  ],
+  "f-armlock-guarda": [
+    "armbar"
+  ],
+  "f-armlock-montada": [
+    "armbar"
+  ],
+  "d-armlock": [
+    "armbar defense",
+    "armbar escape"
+  ],
+  "f-mata-leao": [
+    "rear naked choke"
+  ],
+  "d-mata-leao": [
+    "rear naked choke defense"
+  ],
+  "f-gola-costas": [
+    "bow and arrow choke"
+  ],
+  "f-chave-pe": [
+    "straight ankle lock",
+    "straight foot lock"
+  ],
+  "f-arm-triangle": [
+    "arm triangle",
+    "kata gatame",
+    "head and arm choke"
+  ],
+  "q-baiana": [
+    "double leg",
+    "double leg takedown"
+  ],
+  "g-borboleta": [
+    "butterfly guard"
+  ],
+  "g-dlr": [
+    "de la riva guard"
+  ],
+  "g-aranha": [
+    "spider guard"
+  ],
+  "g-x": [
+    "x guard"
+  ],
+  "r-tesoura": [
+    "scissor sweep"
+  ],
+  "r-quadril": [
+    "hip bump sweep"
+  ],
+  "r-borboleta": [
+    "butterfly sweep"
+  ],
+  "r-tripe": [
+    "tripod sweep"
+  ],
+  "r-x": [
+    "x guard sweep"
+  ],
+  "p-abertura": [
+    "open the guard"
+  ],
+  "p-toreando": [
+    "torreando",
+    "bullfighter pass"
+  ],
+  "p-sobre-baixo": [
+    "over under pass"
+  ],
+  "p-pressao": [
+    "smash pass"
+  ],
+  "p-leg-drag": [
+    "leg drag pass"
+  ],
+  "p-meia": [
+    "half guard pass"
+  ],
+  "c-transicao-montada": [
+    "mount from side control"
+  ],
+  "f-triangulo": [
+    "triangle choke"
+  ],
+  "f-cruzado": [
+    "cross choke"
+  ],
+  "f-ezequiel": [
+    "ezekiel choke"
+  ],
+  "f-guilhotina": [
+    "guillotine"
+  ],
+  "d-upa": [
+    "upa escape",
+    "bridge and roll"
+  ],
+  "d-cotovelo-joelho": [
+    "elbow escape",
+    "knee elbow"
+  ],
+  "d-lateral": [
+    "side control escape",
+    "guard recovery"
+  ],
+  "d-costas": [
+    "back escape"
+  ],
+  "d-triangulo": [
+    "triangle defense"
+  ],
+  "d-guilhotina": [
+    "guillotine escape"
+  ],
+  "q-puxada": [
+    "guard pull",
+    "pull guard"
+  ],
+  "q-single": [
+    "single leg takedown"
+  ],
+  "q-sprawl": [
+    "sprawl"
+  ],
+  "r-meia-underhook": [
+    "underhook sweep from half guard"
+  ]
+};
+const EN_CATEGORY={guarda:'guard',raspagem:'sweep',passagem:'guard pass',controle:'control',finalizacao:'submission',fuga:'escape defense',queda:'takedown'};
+export const aliasesFor=id=>Object.hasOwn(EN_ALIASES,id)?EN_ALIASES[id]:[];
+
+// Links de consulta: nomes, contextos e variações. Não são validação de execução.
+// Academia: a página do catálogo é pública; vídeos completos podem exigir pagamento.
+// Nenhuma página ou mídia é baixada automaticamente; abre somente por ação do usuário.
+const STUDY_SOURCES={
+  "roger": [
+    "IBJJF · Mundial 2009",
+    "https://ibjjf.com/news/world-championship-rewind-roger-wins-double-gold-submitt",
+    "relato"
+  ],
+  "dlr": [
+    "IBJJF · seminário Gutemberg Pereira",
+    "https://ibjjf.com/news/gutemberg-pereira-jiu-jitsu-con-seminar-technique",
+    "artigo"
+  ],
+  "crown": [
+    "IBJJF · Erich Munis, Crown 2026",
+    "https://ibjjf.com/news/2026-crown-erich-munis-is-back",
+    "relato"
+  ],
+  "gp": [
+    "IBJJF · Grand Prix 2026",
+    "https://ibjjf.com/news/absolute-grand-prix-superfight-recap",
+    "relato"
+  ],
+  "hip": [
+    "Gracie Barra · estudo de guarda",
+    "https://institute.graciebarra.com/blog/the-fundamentals-guard-guard-gb1-by-master-carlos-gracie-jr",
+    "artigo"
+  ],
+  "scissor": [
+    "Gracie Barra · catálogo de raspagens",
+    "https://online.graciebarra.com/programs/collection-scissor-sweep-basics-and-beyond",
+    "catálogo (vídeos podem ser pagos)"
+  ],
+  "week5": [
+    "Gracie Barra · catálogo semana 5",
+    "https://online.graciebarra.com/programs/collection-weekly-training-plan-week-5",
+    "catálogo (vídeos podem ser pagos)"
+  ],
+  "week7": [
+    "Gracie Barra · catálogo semana 7",
+    "https://online.graciebarra.com/programs/collection-weekly-training-plan-week-7",
+    "catálogo (vídeos podem ser pagos)"
+  ],
+  "week2": [
+    "Gracie Barra · catálogo semana 2",
+    "https://online.graciebarra.com/programs/collection-weekly-training-plan-week-2",
+    "catálogo (vídeos podem ser pagos)"
+  ],
+  "week12": [
+    "Gracie Barra · catálogo semana 12",
+    "https://online.graciebarra.com/programs/collection-weekly-training-plan-week-12",
+    "catálogo (vídeos podem ser pagos)"
+  ],
+  "butterfly": [
+    "Gracie Barra · estudo de raspagem com gancho",
+    "https://institute.graciebarra.com/blog/butterfly-sweep-grip-with-prof-flavio-almeida",
+    "artigo"
+  ],
+  "chicago": [
+    "IBJJF · Chicago Open",
+    "https://ibjjf.com/news/chicago-spring-international-open-results-jt-torres-retu",
+    "relato"
+  ],
+  "atlanta": [
+    "IBJJF · Atlanta Open",
+    "https://ibjjf.com/news/2023-atlanta-winter-international-open-results-ronaldo-j",
+    "relato"
+  ],
+  "phoenix": [
+    "IBJJF · Phoenix Open",
+    "https://ibjjf.com/news/phoenix-international-open-results-fellipe-andrew-wins-g",
+    "relato"
+  ],
+  "br26": [
+    "IBJJF · Brasileiro 2026",
+    "https://ibjjf.com/news/brown-belts-shine-at-the-2026-brasileiro",
+    "relato"
+  ],
+  "masters": [
+    "IBJJF · Mundial Masters 2022",
+    "https://ibjjf.com/news/top-submission-artists-of-the-2022-world-masters",
+    "relato"
+  ],
+  "sul": [
+    "IBJJF · Sul-Americano 2022",
+    "https://ibjjf.com/news/sul-americano-results-gutemberg-pereira-and-gabrieli-pes",
+    "relato"
+  ],
+  "world22": [
+    "IBJJF · Mundial 2022",
+    "https://ibjjf.com/news/2022-ibjjf-world-championships-recap",
+    "relato"
+  ],
+  "finishes": [
+    "IBJJF · vocabulário de finalizações",
+    "https://ibjjf.com/news/the-most-effective-submissions-in-jiu-jitsu",
+    "artigo"
+  ],
+  "world24": [
+    "IBJJF · Mundial 2024",
+    "https://ibjjf.com/news/2024-ibjjf-world-championship-submission-breakdown",
+    "relato"
+  ],
+  "guillotine": [
+    "IBJJF · entrevista Pedro Rocha",
+    "https://ibjjf.com/news/pedro-rocha-on-the-2022-world-no-gi-jiu-jitsu-championships",
+    "relato"
+  ],
+  "backescape": [
+    "Gracie Barra · fundamentos defensivos",
+    "https://graciebarra.com/oceania/news/essential-bjj-blue-belt-requirements-and-technical-standards/",
+    "artigo (critérios próprios da academia)"
+  ],
+  "escapes": [
+    "Gracie Barra · catálogo de fugas",
+    "https://online.graciebarra.com/programs/escapes-and-exits-essential-escapes-for-high-pressure-situations-12-days-of-playlists-day-8",
+    "catálogo (vídeos podem ser pagos)"
+  ],
+  "sideescape": [
+    "Gracie Barra · catálogo de fugas da lateral",
+    "https://online.graciebarra.com/programs/side-control-escapes-and-transitions-system-by-joelson-joe",
+    "catálogo (vídeos podem ser pagos)"
+  ],
+  "kodokan": [
+    "Kodokan · nomenclatura do judô",
+    "https://www.kodokan.org/en/techniques/names-of-judo-techniques/",
+    "referência de outra modalidade, não regra BJJ"
+  ],
+  "olympic": [
+    "United World Wrestling · Ásia 2026",
+    "https://uww.org/articles/unheralded-gharehdaghi-stuns-olympic-champ-jamalov",
+    "relato de luta olímpica, não regra BJJ"
+  ],
+  "rules27": [
+    "CBJJ · atualização 2027",
+    "https://cbjj.com.br/mudancas-de-regras-2027",
+    "regulamento, vigente a partir de 1º/1/2027"
+  ],
+  "single": [
+    "IBJJF · Pedro Marinho",
+    "https://ibjjf.com/news/pedro-marinho-joins-ibjjf-absolute-grand-prix-contention",
+    "relato"
+  ],
+  "mata": [
+    "VR Jiu-Jitsu · catálogo de defesa das costas",
+    "https://www.vrjiujitsu.online/products/vr-jiu-jitsu-fundamentals",
+    "catálogo (vídeos podem ser pagos)"
+  ],
+  "cross": [
+    "IBJJF · estudo de estrangulamento cruzado",
+    "https://ibjjf.com/news/andre-galvao-teaches-kaynan-the-cross-choke-from-mount",
+    "artigo"
+  ],
+  "underhook": [
+    "VR Jiu-Jitsu · catálogo de meia-guarda",
+    "https://www.vrjiujitsu.online/videos/fundamentals-halfguard-sweep",
+    "catálogo (vídeos podem ser pagos)"
+  ],
+  "flower": [
+    "GMA Brazilian Jiu-Jitsu · terminologia de raspagens",
+    "https://www.gmabrazilianjiujitsu.com/blog/bjj-sweeps",
+    "artigo de academia"
+  ]
+};
+const TECH_STUDY={
+  "g-fechada": [
+    "roger"
+  ],
+  "g-meia": [
+    "roger"
+  ],
+  "g-borboleta": [
+    "roger"
+  ],
+  "g-dlr": [
+    "dlr"
+  ],
+  "g-aranha": [
+    "roger"
+  ],
+  "g-laco": [
+    "crown"
+  ],
+  "g-x": [
+    "gp"
+  ],
+  "r-tesoura": [
+    "scissor"
+  ],
+  "r-quadril": [
+    "hip"
+  ],
+  "r-pendulo": [
+    "br26",
+    "flower"
+  ],
+  "r-borboleta": [
+    "butterfly"
+  ],
+  "r-meia-underhook": [
+    "underhook"
+  ],
+  "r-tripe": [
+    "week5"
+  ],
+  "r-x": [
+    "gp"
+  ],
+  "p-abertura": [
+    "week7"
+  ],
+  "p-toreando": [
+    "week7",
+    "masters"
+  ],
+  "p-joelho": [
+    "phoenix",
+    "week7"
+  ],
+  "p-sobre-baixo": [
+    "masters"
+  ],
+  "p-pressao": [
+    "sul"
+  ],
+  "p-leg-drag": [
+    "world22"
+  ],
+  "p-meia": [
+    "week7"
+  ],
+  "c-lateral": [
+    "roger"
+  ],
+  "c-montada": [
+    "chicago"
+  ],
+  "c-joelho-barriga": [
+    "chicago"
+  ],
+  "c-costas": [
+    "chicago",
+    "week12"
+  ],
+  "c-norte-sul": [
+    "gp"
+  ],
+  "c-transicao-montada": [
+    "roger",
+    "week2"
+  ],
+  "f-armlock-guarda": [
+    "finishes"
+  ],
+  "f-armlock-montada": [
+    "finishes",
+    "phoenix"
+  ],
+  "f-triangulo": [
+    "finishes"
+  ],
+  "f-kimura": [
+    "finishes"
+  ],
+  "f-americana": [
+    "week2"
+  ],
+  "f-mata-leao": [
+    "finishes"
+  ],
+  "f-cruzado": [
+    "cross",
+    "roger"
+  ],
+  "f-ezequiel": [
+    "world24"
+  ],
+  "f-guilhotina": [
+    "guillotine"
+  ],
+  "f-arm-triangle": [
+    "world24"
+  ],
+  "f-omoplata": [
+    "finishes"
+  ],
+  "f-gola-costas": [
+    "atlanta"
+  ],
+  "f-chave-pe": [
+    "phoenix",
+    "rules27"
+  ],
+  "d-upa": [
+    "backescape"
+  ],
+  "d-cotovelo-joelho": [
+    "backescape"
+  ],
+  "d-lateral": [
+    "sideescape",
+    "backescape"
+  ],
+  "d-costas": [
+    "week12"
+  ],
+  "d-armlock": [
+    "escapes"
+  ],
+  "d-triangulo": [
+    "week7"
+  ],
+  "d-guilhotina": [
+    "week2"
+  ],
+  "d-mata-leao": [
+    "mata"
+  ],
+  "q-puxada": [
+    "rules27"
+  ],
+  "q-baiana": [
+    "world22"
+  ],
+  "q-single": [
+    "single"
+  ],
+  "q-osoto": [
+    "kodokan"
+  ],
+  "q-sprawl": [
+    "olympic"
+  ]
+};
+export function techniqueSources(id){
+ return (Object.hasOwn(TECH_STUDY,id)?TECH_STUDY[id]:[]).map(k=>{
+  const [label,url,kind]=STUDY_SOURCES[k];return {label,url,kind};
+ });
+}
+
+
 export function filterTechniques({ q = '', cat = 'todas', status = 'todos' } = {}, techState = {}) {
-  const query = q.trim().toLocaleLowerCase('pt-BR');
+  const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const words=norm(q.trim()).split(/\s+/).filter(Boolean);
   return TECHNIQUES.filter(t =>
     (cat === 'todas' || t.cat === cat) &&
     (status === 'todos' || (status === 'foco' ? !!techState[t.id]?.focus : techniqueStatus(techState, t.id) === Number(status))) &&
-    (!query || t.name.toLocaleLowerCase('pt-BR').includes(query) || t.from.toLocaleLowerCase('pt-BR').includes(query))
+    words.every(word=>norm([t.name,t.from,TECH_CATEGORIES[t.cat],TECH_GI[t.gi],EN_CATEGORY[t.cat],...aliasesFor(t.id)].join(' ')).includes(word))
   );
 }
 
-/** Valida o objeto de técnicas vindo de backup. Campos extras são rejeitados. */
+/** Lista de estudo: usa somente o que o usuário marcou ou registrou no diário.
+ * Sete dias é um intervalo organizacional, não prescrição; marcar revisão não altera domínio. */
+export function techniqueReviewQueue(techState={},history=[],today){
+ const day=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+ const lastPractice=new Map();
+ for(const s of history||[]){if(s.type!=='bjj'||!day(s.date)||s.date>today)continue;
+  for(const id of [...(s.worked||[]),...(s.given||[])])if(!lastPractice.has(id)||s.date>lastPractice.get(id))lastPractice.set(id,s.date);
+ }
+ return TECHNIQUES.map(t=>{const st=techState[t.id]||{},practiced=lastPractice.get(t.id)||null,reviewed=day(st.reviewed)&&st.reviewed<=today?st.reviewed:null;
+   const last=[practiced,reviewed].filter(Boolean).sort().at(-1)||null;
+   const elapsed=last?Math.floor((Date.parse(today)-Date.parse(last))/864e5):null;
+   return {technique:t,focus:!!st.focus,status:techniqueStatus(techState,t.id),practiced,reviewed,last,elapsed};
+ }).filter(v=>(v.focus||v.status>0||v.practiced)&&(v.elapsed===null||v.elapsed>=7))
+   .sort((a,b)=>Number(b.focus)-Number(a.focus)||(a.last||'').localeCompare(b.last||'')||a.technique.name.localeCompare(b.technique.name,'pt-BR'));
+}
+
+/** Valida o objeto de técnicas vindo de backup. */
 export function validTechState(obj) {
   if (obj === undefined) return true;
   if (!obj || typeof obj !== 'object' || Array.isArray(obj) || Object.keys(obj).length > 300) return false;
@@ -145,5 +672,6 @@ export function validTechState(obj) {
     Number.isInteger(v.status) && v.status >= 0 && v.status <= 3 &&
     (v.note === undefined || (typeof v.note === 'string' && v.note.length <= 500)) &&
     (v.focus === undefined || typeof v.focus === 'boolean') &&
-    (v.updated === undefined || (typeof v.updated === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.updated))));
+    (v.updated === undefined || (typeof v.updated === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.updated))) &&
+    (v.reviewed === undefined || (typeof v.reviewed === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.reviewed))));
 }

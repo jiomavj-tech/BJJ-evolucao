@@ -1,8 +1,33 @@
-# BJJ Evolução — v1.0 (PWA)
+# BJJ Evolução — v1.2 (PWA)
 
 Aplicativo gratuito para acompanhar a evolução no jiu-jitsu: técnicas, faixa, diário de treino e preparação física (calistenia e musculação). Funciona no celular Android pelo GitHub Pages, sem login: os dados ficam no aparelho. Código sob licença MIT.
 
 App publicado: https://jiomavj-tech.github.io/BJJ-evolucao/
+
+## Revisão v1.2 — 28/12/2026 (candidata até publicação)
+
+- Diário BJJ: busca sem acentos (data, tema, técnica, parceiro e anotações), tipo de aula e paginação. Preserva o formulário enquanto filtra e carrega fotos em segundo plano.
+- Graduação: referências gerais oficiais IBJJF 11/2026 e regra de contagem a partir do registro federativo; comparação pessoal não é elegibilidade. Links oficiais de regras por modalidade, idade e faixa.
+- Ilustrações: retirados 49 JPGs históricos de licenciamento não confirmado após revisão da [fonte Free Exercise DB](https://github.com/yuhonas/free-exercise-db#license--attribution), que aplica Unlicense ao JSON, não às imagens. Substituídos por 26 esquemas originais fora de escala (11 anteriores e 15 novos) e 13 cartões locais explicitamente sem demonstração; todos 39 recursos principais offline. Referências externas RepDB Free Tier permanecem atribuídas, sem redistribuir acervo; fotos próprias do usuário continuam privadas.
+- Biblioteca: fila de revisão de técnicas baseada no diário e nas marcações locais; registra estudo sem alterar domínio nem criar treino. Busca sem acentos, vocabulário bilíngue de 63 termos em 49 fichas e 62 vínculos a 32 fontes externas nas 53 fichas originais, organizados por categoria e sem validar a execução.
+- Resumo mensal: relatório HTML imprimível com minutos por modalidade, dias, rolas, esforço médio documentado e técnicas anotadas, sem nomes/notas de parceiros.
+- Evolução: histórico completo de BJJ e treino físico sem limite de 100, busca, filtro de data/modalidade, paginação e exportação CSV apenas da seleção, com neutralização de fórmulas.
+- Plano: confira pendências de todo o plano, inclusive as anteriores a 14 dias; alerta antes de arquivar sem confirmar.
+- Gravação: detecta edição stale entre abas e mantém cópia de emergência sem sobrescrever os dados da outra aba. Use apenas uma aba do app; não há sincronização entre dispositivos ou garantia de gravações simultâneas.
+- Backups completos: falha de leitura de uma foto não gera backup parcial; contagem de treinos e quadros de fotos, limite compatível com restauração e identificação da versão. O JSON é privado, não criptografado. Conclua o treino ativo antes de exportar.
+- Restauração de fotos: conversão prévia e troca em uma transação IndexedDB; concorrência de quadros tratada. Backups antigos sem fotos preservam fotos locais. Um diário temporário local permite recuperar a troca de fotos interrompida antes ou depois da gravação do histórico; se houver falha ou edição concorrente, a restauração permanece pendente e o app não sobrescreve automaticamente dados divergentes.
+- Agenda: arquivos ICS dobrados em UTF-8 e horário recorrente local (inclusive 23h), com aviso de que importar não sincroniza edições. Referência oficial [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html). Testado como arquivo, não importação em agenda real.
+- PWA: cache exclusivo BJJ com conjunto coerente de arquivos; atualizações aguardam fechar todas as abas após salvar; não apagam cache de outros apps.
+- Testes unitários e navegador Chromium real: 360/390/1280 px, carga offline, fotos sintéticas, importação/exportação, migração real da revisão v11 e restauração de seu backup sintético, busca e plano. Não representam teste em Android físico. Pré-cache com cobertura do grafo de módulos/fotos e teto de 2 MiB. Auditoria automatizada axe WCAG A/AA em dez estados principais e de estudo; não substitui testes humanos de acessibilidade.
+
+
+## Atualização privada (Android)
+1. Na versão que já está instalada, conclua e salve qualquer sessão ativa. Feche abas duplicadas e confira histórico, faixa e suas fotos no aparelho correto.
+2. Em Ajustes → **Baixar backup JSON**, confira em Downloads se o arquivo foi criado. Guarde-o em local pessoal (não envie ao repositório, nem cole conteúdo do JSON no chat). O arquivo não é criptografado; contém dados de treino/anotações e pode conter fotos.
+3. Na v1.2, confira a contagem informada de treinos e quadros de fotos e o arquivo baixado. No app anterior, se houver fotos próprias, confirme que o JSON inclui `media` e que há os quadros esperados; versões anteriores podiam gerar uma cópia incompleta sem aviso. **Não restaure só para testar.** Se as fotos esperadas estiverem ausentes, não apague nada e não prossiga com atualização.
+4. Somente depois de confirmar o backup, publicar a candidata e conferir o endereço oficial. Abra o app com internet, salve qualquer ajuste e feche **todas** as abas/janelas antigas do BJJ para ativar os arquivos novos. Reabra no mesmo navegador/perfil; confira versão v1.2, histórico, graduação e fotos. Não limpe cache/dados do navegador nem desinstale o app.
+5. Se aparecer erro de armazenamento, conflito ou restauração pendente, não substitua seus backups antigos. Faça uma cópia de emergência do que está só na memória quando disponível, mantenha os arquivos privados e use uma única aba. A restauração de arquivo com `media: {}` substitui fotos por zero fotos; backups antigos sem campo `media` mantêm fotos locais. Leia o aviso com contagens antes de confirmar. Evite restaurar em duas abas ao mesmo tempo.
+6. Nenhum passo sincroniza dados entre aparelhos. A validação física do Android e as contagens privadas são do dono; testes automatizados são sintéticos.
 
 ## O que há na v1.0
 
@@ -27,7 +52,7 @@ App publicado: https://jiomavj-tech.github.io/BJJ-evolucao/
 
 ## O que há na v0.7
 
-- **Todos os 39 exercícios têm imagem, e todas funcionam offline:** 28 com fotos (início e fim alternando, como gif) e 11 com desenhos animados próprios (rotação torácica, respiração, aperto de toalha, remada isométrica, sprawl, polichinelo sem salto, bird dog, troca de quadril 90/90, shrimp, levantada técnica e troca de base).
+- **Na versão histórica, 39 exercícios tinham representação visual offline:** 28 com fotos históricas (desde v1.2, substituídas) e 11 com desenhos animados próprios (rotação torácica, respiração, aperto de toalha, remada isométrica, sprawl, polichinelo sem salto, bird dog, troca de quadril 90/90, shrimp, levantada técnica e troca de base).
 - Quando a foto é de uma variação (outro equipamento), a legenda avisa. Ex.: "na foto, com halteres".
 - Em bird dog e troca de quadril 90/90, a foto do RepDB continua aparecendo como referência extra, guardada no celular depois da primeira vez.
 
@@ -36,7 +61,7 @@ App publicado: https://jiomavj-tech.github.io/BJJ-evolucao/
 - **Treino por tempo:** em "Meu plano", escolha 15 a 60 minutos e o descanso entre séries. O app monta a sessão a partir do seu plano (aquecimento, principais, desaquecimento), mostra a estimativa de tempo e deixa trocar, remover ou adicionar exercícios.
 - **Descanso automático:** na sessão, marcar uma série inicia o descanso, com um painel grande fixo no topo (+15 s, pular). Quando o descanso acaba, o celular apita três vezes e vibra. A tela fica ligada durante o treino, nos navegadores que permitem.
 - **Cronômetro com dois modos** no Diário: Jiu-jitsu (rounds) e Calistenia (séries e descanso).
-- **Fotos offline:** 21 exercícios têm duas fotos (início e fim) que alternam como um gif, incluídas no app (Free Exercise DB, domínio público). As fotos do RepDB ficam guardadas no celular depois da primeira visualização.
+- **Fotos offline:** 21 exercícios tinham fotos (início e fim) na versão histórica. Essas fotos não integram mais a candidata v1.2 por licenciamento não confirmado. As fotos do RepDB ficam guardadas no celular depois da primeira visualização.
 - **Desenhos das posições de BJJ:** 10 posições (guardas, montada, cem quilos, joelho na barriga, norte-sul, costas, em pé), desenhadas para o projeto. Cada técnica mostra a posição de partida, com você em verde e o parceiro em laranja.
 
 ## O que há na v0.5
@@ -65,7 +90,7 @@ Referências e licenças dos projetos consultados: [REFERENCIAS.md](REFERENCIAS.
 
 ## Instruções para atualizar a versão instalada
 
-1. **Crie um backup JSON em Ajustes** antes de enviar arquivos novos.
+1. **Crie um backup JSON em Ajustes** antes de enviar arquivos novos. Conclua qualquer treino em andamento, confirme se o arquivo existe em Downloads e guarde uma cópia privada. Se houver fotos no app, confira que o arquivo contém o campo `media` com as fotos esperadas; backups anteriores não exibiam a contagem. Não restaure nem limpe dados no app principal para verificar.
 2. Envie os arquivos do ZIP de atualização para a **raiz** do repositório `jiomavj-tech/BJJ-evolucao`, preservando a pasta `assets` e sem enviar o ZIP fechado.
 3. Confirme o commit e verifique o resultado do GitHub Pages.
 4. Abra `https://jiomavj-tech.github.io/BJJ-evolucao/` com internet e feche/abra a PWA pelo ícone na tela inicial. Se a versão antiga continuar no cache, abra novamente com internet.
@@ -78,7 +103,7 @@ Referências e licenças dos projetos consultados: [REFERENCIAS.md](REFERENCIAS.
 
 - **Sem push em segundo plano.** A PWA sozinha, estando encerrada, não pode garantir notificações horárias; a opção de Google Agenda usa alertas gerenciados pelo próprio calendário. Push nativo exigiria assinatura, serviço backend, consentimento e configuração adicionais.
 - **Sem sincronização remota.** Registros ficam no dispositivo, não no GitHub; backups JSON não estão criptografados.
-- **Imagens da biblioteca têm conexão necessária na primeira visualização** e podem ficar indisponíveis se o provedor bloquear o recurso; quando visitadas com conexão, o service worker tenta armazená-las em cache offline.
+- **Referências externas RepDB são opcionais e exigem conexão na primeira visualização**; quando visitadas com conexão, o service worker tenta armazená-las em cache. Os 26 esquemas e 13 cartões principais são locais.
 - **Não copie nem redistribua o catálogo de imagens.** A licença do RepDB autoriza exibição em aplicativos com atribuição visível, não hospedagem de um dataset ou uso em geração de IA. Crédito mostrado: *Exercise data by RepDB (repdb.co)*.
 - **Nem todos os exercícios têm fotos.** Os drills de BJJ precisam de demonstrações verificadas; os atuais esquemas não são substitutos de instrução presencial.
 - Treinos e alertas de carga são educativos, não prescrição clínica. Dor, tontura e fadiga incomum justificam interromper o treino.
@@ -111,7 +136,7 @@ Para testar a PWA localmente, abra `http://localhost:8080/`. A instalação exig
 - `gameplan.mjs` mapa de jogo (ataques, destinos e emendas por posição);
 - `injuries.mjs` lesões e exercícios que carregam cada região;
 - `media.mjs` fotos do usuário guardadas no celular (IndexedDB) e backup delas;
-- `assets/ex/` fotos dos exercícios (Free Exercise DB, domínio público);
+- `assets/` ícones do app (os JPGs históricos de exercícios foram retirados da candidata v1.2);
 - `styles.css`, `index.html`, `manifest.webmanifest`, `sw.js`, ícones em `assets/`;
 - `tests/` verificações automatizadas.
 

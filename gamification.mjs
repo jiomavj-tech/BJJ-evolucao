@@ -1,3 +1,4 @@
+import {icsText,formatIcs} from './ics-utils.mjs';
 /** v0.3 — regras de XP e agenda; sem dependências nem chamadas à rede. */
 export const DEFAULT_REMINDERS={enabled:false,time:'18:00',days:[1,3,5],duration:35,water:false,waterInterval:180,notify:false,lastWorkout:'',lastWater:''};
 export function normalizeReminders(input){
@@ -23,11 +24,12 @@ const weekKey=d=>{const x=monday(d);return [x.getFullYear(),String(x.getMonth()+
 const validDay=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&!Number.isNaN(new Date(s+'T12:00:00').valueOf());
 export function gamification(history=[],skills={},goal=2,now=new Date()){
  const sessions=Array.isArray(history)?history.filter(s=>s&&validDay(s.date)&&['bjj','fisico'].includes(s.type)):[];
+ const todayNoon=new Date(now.getFullYear(),now.getMonth(),now.getDate(),12);
  const grouped=new Map(),dates=new Set(),bjjDates=new Set(),weekly=new Map();let xp=0,sets=0,bjj=0,eligibleSessions=0;
  for(const s of sessions){
   const key=s.date+'|'+s.type;const count=grouped.get(key)||0;grouped.set(key,count+1);
   if(count>=2)continue; // evita inflação por múltiplos registros iguais em um dia
-  const date=new Date(s.date+'T12:00:00');if(date>now)continue;
+  const date=new Date(s.date+'T12:00:00');if(date>todayNoon)continue;
   eligibleSessions++;dates.add(s.date);const wk=weekKey(date);weekly.set(wk,(weekly.get(wk)||new Set()).add(s.date));
   if(s.type==='bjj'){bjj++;bjjDates.add(s.date);xp+=20;}
   else{
@@ -75,7 +77,6 @@ export function calendarIcs(rem,now=new Date()){
  const days=['SU','MO','TU','WE','TH','FR','SA'];const by=(rem.days||[]).filter(n=>Number.isInteger(n)&&n>=0&&n<=6).map(n=>days[n]).join(',');
  const uid='calistenia-bjj-'+localFormat(start)+'@jiomavj-tech.github.io';
  const utc=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
- const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
- return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Calistenia BJJ//Calendario 0.3//PT-BR','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+utc(now),'DTSTART:'+utc(start),'DTEND:'+utc(end),'RRULE:FREQ=WEEKLY;BYDAY='+by,'SUMMARY:'+esc('Calistenia + BJJ | preparação física'),'DESCRIPTION:'+esc('Treino do app. Regule a intensidade conforme a recuperação. Ao importar, confirme as notificações no calendário.'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Horário do seu treino de calistenia + BJJ','TRIGGER:-PT15M','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
+ return formatIcs(['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Calistenia BJJ//Calendario 0.3//PT-BR','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+utc(now),'DTSTART:'+localFormat(start),'DTEND:'+localFormat(end),'RRULE:FREQ=WEEKLY;BYDAY='+by,'SUMMARY:'+icsText('Calistenia + BJJ | preparação física'),'DESCRIPTION:'+icsText('Treino do app. Regule a intensidade conforme a recuperação. Ao importar, confirme as notificações no calendário.'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Horário do seu treino de calistenia + BJJ','TRIGGER:-PT15M','END:VALARM','END:VEVENT','END:VCALENDAR']);
 }
 export function inQuietTime(h){return h<8||h>=22;}

@@ -49,7 +49,7 @@ test('cobrança: treino do diário conta sozinho; o resto fica pendente só depo
 });
 
 test('agenda do celular: .ics com repetição semanal, avisos e link; Google Agenda com recur', () => {
-  const ics = planIcs(plan, 'https://x.github.io/app/', new Date('2026-11-20T10:00:00Z'));
+  const ics = planIcs(plan, 'https://x.github.io/app/', new Date('2026-11-20T10:00:00Z')).replace(/\r\n[ \t]/g,'');
   assert.ok(ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.endsWith('END:VCALENDAR\r\n'));
   assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 3);
   assert.match(ics, /DTSTART:20261120T070000/);
@@ -88,4 +88,21 @@ test('gráficos: semanas de segunda a domingo e somas por período', () => {
   const svg = stackedBars({ id: 't', data: b, series: [{ metric: 'bjj', color: '#000' }, { metric: 'fisico', color: '#111' }], selected: 3 });
   assert.equal((svg.match(/data-action="chartPick"/g) || []).length, 4);
   assert.match(svg, /class="sel"/);
+});
+
+test('backup rejeita plano com datas impossíveis, duração excessiva ou log nulo',()=>{
+ assert.equal(validPlan({...plan,start:'2026-02-30'}),false);
+ assert.equal(validPlan({...plan,end:'2099-01-01'}),false);
+ assert.equal(validPlan({...plan,log:null}),false);
+ assert.equal(validPlan({...plan,length:'toString'}),false);
+ assert.equal(validPlan({...plan,slots:[{...plan.slots[0],kind:'__proto__'}]}),false);
+});
+
+test('revisão completa permite confirmar ocorrências pendentes há mais de 14 dias',()=>{
+ const p={...plan,start:'2026-10-01',end:'2026-11-26',length:'tri'};
+ const now=new Date('2026-11-25T23:00:00');
+ const old=pendingList(p,[],now),all=pendingList(p,[],now,null);
+ assert.ok(all.length>old.length);
+ assert.equal(all[0].date,'2026-10-01');
+ assert.equal(all.length,adherence(p,[],now).pending);
 });

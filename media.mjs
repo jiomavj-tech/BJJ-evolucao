@@ -2,27 +2,52 @@
  * Chaves: "ex:<id>", "pos:<posição>", "tec:<id>". Cada chave tem 1 ou 2 quadros (início/fim). */
 
 const DB = 'bjj-evolucao-midia', STORE = 'fotos', MAX_SIDE = 900;
+const JOURNAL_KEY='__bjj_restore_pending__';
+const MAX_DATA_URL=4_000_000,MAX_BACKUP_MEDIA=80_000_000;
+const restoreFlag=()=>{try{return typeof localStorage!=='undefined'&&!!localStorage.getItem('bjj_evolucao_restauracao_pendente');}catch{return false;}};
 const KEY_RE = /^(ex|pos|tec):[a-z0-9_-]{1,40}$/;
 export const validKey = k => typeof k === 'string' && KEY_RE.test(k);
 
 let dbp = null;
 function db() {
-  if (!dbp) dbp = new Promise((res, rej) => {
-    const r = indexedDB.open(DB, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
-  });
+  if (!dbp) {
+    const opening = new Promise((res, rej) => {
+      const r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+      r.onsuccess = () => {const d=r.result; d.onversionchange=()=>{d.close();if(dbp===opening)dbp=null;};res(d);};
+      r.onerror = () => rej(r.error);
+    });
+    dbp=opening;
+    opening.catch(()=>{if(dbp===opening)dbp=null;});
+  }
   return dbp;
 }
-async function tx(mode, fn) {
+async function readRecords() {
   const d = await db();
-  return new Promise((res, rej) => {
-    const t = d.transaction(STORE, mode), st = t.objectStore(STORE);
-    const out = fn(st);
-    t.oncomplete = () => res(out && 'result' in out ? out.result : undefined);
-    t.onerror = () => rej(t.error);
-    t.onabort = () => rej(t.error || new Error('Operação cancelada'));
+  return new Promise((resolve,reject)=>{
+    const t=d.transaction(STORE,'readonly'),st=t.objectStore(STORE);
+    const values=st.getAll(),keys=st.getAllKeys();
+    t.oncomplete=()=>resolve(keys.result.map((k,i)=>[k,values.result[i]]));
+    t.onerror=t.onabort=()=>reject(t.error||new Error('Falha na leitura das fotos'));
+  });
+}
+// Read-modify-write na mesma transação, evitando concorrência entre quadros.
+async function changeFrames(key, change) {
+  const d=await db();
+  return new Promise((resolve,reject)=>{
+    const t=d.transaction(STORE,'readwrite'),st=t.objectStore(STORE);
+    t.oncomplete=resolve;
+    t.onerror=t.onabort=()=>reject(t.error||new Error('Operação cancelada'));
+    const guard=st.get(JOURNAL_KEY);
+    guard.onsuccess=()=>{if(guard.result||restoreFlag()){try{t.abort();}catch{}reject(Error('Restauração pendente'));return;}
+    const req=st.get(key);
+    req.onsuccess=()=>{
+      try{
+        if(restoreFlag())throw Error('Restauração pendente');const next=change(req.result);
+        if(next===null)st.delete(key);
+        else if(next!==undefined)st.put(next,key);
+      } catch(err){try{t.abort();}catch{}reject(err);}
+    };};
   });
 }
 
@@ -40,46 +65,40 @@ export async function shrink(file) {
 /** Carrega tudo como URLs de objeto: { chave: { urls:[...], updated } }. */
 export async function loadAllMedia() {
   const out = {};
-  const all = await tx('readonly', st => st.getAll());
-  const keys = await tx('readonly', st => st.getAllKeys());
-  (keys || []).forEach((k, i) => {
-    const v = all[i];
+  for(const [k,v] of await readRecords()) {
     if (validKey(k) && v && Array.isArray(v.frames)) out[k] = { urls: v.frames.map(b => b ? URL.createObjectURL(b) : null), updated: v.updated };
-  });
+  }
   return out;
 }
 
 export async function saveFrame(key, index, file, today) {
   if (!validKey(key) || ![0, 1].includes(index)) throw new Error('Chave inválida');
+  if(restoreFlag())throw Error('Restauração pendente');
   const blob = await shrink(file);
-  const cur = (await tx('readonly', st => st.get(key))) || { frames: [] };
-  const frames = [...(cur.frames || [])];
-  frames[index] = blob;
-  await tx('readwrite', st => st.put({ frames, updated: today }, key));
+  await changeFrames(key,cur=>{const frames=[...(cur?.frames||[])];frames[index]=blob;return {frames,updated:today};});
   try { await navigator.storage?.persist?.(); } catch {}
   return blob;
 }
 
 export async function removeFrame(key, index) {
-  const cur = await tx('readonly', st => st.get(key));
-  if (!cur) return;
-  const frames = [...cur.frames]; frames[index] = null;
-  if (frames.every(f => !f)) await tx('readwrite', st => st.delete(key));
-  else await tx('readwrite', st => st.put({ ...cur, frames }, key));
+  if (!validKey(key) || ![0,1].includes(index)) throw new Error('Chave inválida');
+  await changeFrames(key,cur=>{if(!cur)return undefined;const frames=[...cur.frames];frames[index]=null;return frames.every(f=>!f)?null:{...cur,frames};});
 }
 
 const toDataUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
-async function fromDataUrl(u) { return (await fetch(u)).blob(); }
+async function verifyPhotoBlob(blob){if(!(blob instanceof Blob)||!blob.size||!/^image\/(jpeg|png|webp)$/.test(blob.type)||Math.ceil(blob.size/3)*4+('data:'+blob.type+';base64,').length>MAX_DATA_URL)throw Error('Foto inválida');if(typeof createImageBitmap==='function'){const image=await createImageBitmap(blob);image.close?.();}return blob;}
+async function fromDataUrl(u) { const response=await fetch(u);if(!response.ok)throw Error('Foto inválida');return verifyPhotoBlob(await response.blob()); }
 
 /** Para o backup: { chave: [dataURL|null, dataURL|null] }. */
 export async function exportMedia() {
-  const out = {};
-  const all = await tx('readonly', st => st.getAll());
-  const keys = await tx('readonly', st => st.getAllKeys());
-  for (let i = 0; i < (keys || []).length; i++) {
-    if (!validKey(keys[i])) continue;
-    out[keys[i]] = await Promise.all((all[i].frames || []).map(b => b ? toDataUrl(b) : null));
+  const out = {};let total=0;
+  const records = await readRecords();
+  for (const [key, value] of records) {
+    if (!validKey(key) || !Array.isArray(value?.frames)||value.frames.length<1||value.frames.length>2||!value.frames.some(Boolean)) throw new Error('Registro de foto inválido');
+    for(const b of value.frames)if(b!==null&&b!==undefined){if(!(b instanceof Blob))throw Error('Foto inválida');total+=Math.ceil(b.size/3)*4+('data:'+b.type+';base64,').length;if(total>MAX_BACKUP_MEDIA)throw Error('Fotos acima do limite de backup');await verifyPhotoBlob(b);}
+    out[key] = await Promise.all(Array.from(value.frames,b=>b?toDataUrl(b):null));
   }
+  if (!validMedia(out)) throw new Error('Backup de fotos inválido');
   return out;
 }
 
@@ -89,17 +108,64 @@ export function validMedia(m) {
   if (!m || typeof m !== 'object' || Array.isArray(m)) return false;
   const entries = Object.entries(m);
   if (entries.length > 300) return false;
+  let total=0;
   return entries.every(([k, v]) => validKey(k) && Array.isArray(v) && v.length >= 1 && v.length <= 2 &&
-    v.some(Boolean) && v.every(u => u === null || (typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u) && u.length <= 4_000_000)));
+    v.some(Boolean) && v.every(u=>{if(u===null)return true;if(typeof u!=='string'||u.length>MAX_DATA_URL)return false;total+=u.length;if(total>MAX_BACKUP_MEDIA)return false;const match=/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(u);if(!match)return false;const data=match[2];return data.length%4!==1&&(!data.endsWith('=')||data.length%4===0);}));
 }
 
-export async function importMedia(m, today) {
-  if (!m || !validMedia(m)) return 0;
-  await tx('readwrite', st => st.clear());
-  let n = 0;
-  for (const [k, urls] of Object.entries(m)) {
+async function prepareMedia(m,today) {
+  if (!validMedia(m) || m === undefined) throw new Error('Fotos inválidas');
+  // Converta todos os arquivos antes de tocar o banco. Uma única transação
+  // substitui as fotos; qualquer falha aborta e preserva os registros anteriores.
+  const prepared = [];
+  for (const [key, urls] of Object.entries(m)) {
     const frames = await Promise.all(urls.map(u => u ? fromDataUrl(u) : null));
-    await tx('readwrite', st => st.put({ frames, updated: today }, k)); n++;
+    prepared.push([key, { frames, updated: today }]);
   }
-  return n;
+  return prepared;
+}
+export async function importMedia(m,today) {
+  const prepared=await prepareMedia(m,today);
+  const d = await db();
+  await new Promise((resolve, reject) => {
+    const t = d.transaction(STORE, 'readwrite'), st = t.objectStore(STORE);
+    t.oncomplete = resolve;
+    t.onerror = t.onabort = () => reject(t.error || new Error('Importação cancelada'));
+    try {
+      st.clear();
+      for (const [key, value] of prepared) st.put(value, key);
+    } catch (err) {
+      try { t.abort(); } catch {}
+      reject(err);
+    }
+  });
+  return prepared.length;
+}
+
+/** Diário temporário no mesmo IndexedDB; fotos antigas permanecem até commit. */
+export async function stageRestore(id,m,today,previousRaw,targetRaw){
+  const prepared=await prepareMedia(m,today), d=await db();
+  await new Promise((resolve,reject)=>{
+    const t=d.transaction(STORE,'readwrite'),st=t.objectStore(STORE);
+    t.oncomplete=resolve;t.onerror=t.onabort=()=>reject(t.error||new Error('Restauração não preparada'));
+    const q=st.get(JOURNAL_KEY);
+    q.onsuccess=()=>{try{if(q.result)throw Error('Já existe restauração pendente');st.put({id,previousRaw,targetRaw,prepared},JOURNAL_KEY);}catch(e){try{t.abort();}catch{}reject(e);}};
+  });
+}
+export async function stagedRestore(id){
+  const d=await db();
+  return new Promise((resolve,reject)=>{
+    const t=d.transaction(STORE,'readonly'),q=t.objectStore(STORE).get(JOURNAL_KEY);
+    t.oncomplete=()=>{if(q.result&&q.result.id!==id)reject(Error('Restauração pendente diferente'));else resolve(q.result||null);};
+    t.onerror=t.onabort=()=>reject(t.error||Error('Falha ao consultar restauração'));
+  });
+}
+export async function settleRestore(id,apply){
+  const d=await db();
+  return new Promise((resolve,reject)=>{
+    const t=d.transaction(STORE,'readwrite'),st=t.objectStore(STORE);let n=0;
+    t.oncomplete=()=>resolve(n);t.onerror=t.onabort=()=>reject(t.error||Error('Falha ao concluir restauração'));
+    const q=st.get(JOURNAL_KEY);
+    q.onsuccess=()=>{try{const j=q.result;if(!j||j.id!==id)throw Error('Restauração não encontrada');if(apply){st.clear();for(const [k,v] of j.prepared)st.put(v,k);n=j.prepared.length;}else st.delete(JOURNAL_KEY);}catch(e){try{t.abort();}catch{}reject(e);}};
+  });
 }

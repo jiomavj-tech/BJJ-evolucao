@@ -83,3 +83,8 @@ fieldset.plain{border:0;padding:0;margin:0;min-width:0}fieldset.plain legend{fon
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;font-weight:700;color:#d2e2d5}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .bucket{margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:12px;background:#18251f}.bucket-row{padding:9px 0;border-top:1px solid var(--border)}.bucket-row .tiny{margin-top:3px}
 .table-view{margin-top:10px}.table-view summary,.more>summary{cursor:pointer;color:var(--accent);font-weight:800;font-size:13px;padding:6px 0}.more>summary{font-size:14px;padding:12px 4px}
+
+/* Biblioteca: busca primeiro, revisão e domínio recolhíveis. */
+.tech-study{margin-top:13px;border-top:1px solid var(--border)}
+.tech-study-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:4px 0 12px}.tech-study-grid .stat{padding:12px}.tech-study-review .card{padding:12px;box-shadow:none}.tech-study>summary,#tech-glossary>summary{min-height:44px;display:list-item}.settings-jump{margin:-8px 0 15px}.jump-target{scroll-margin-top:90px}.diary-title{margin:0 0 12px}.diary-title .section-title{margin:0}.diary-title .btn{min-height:44px}
+@media(max-width:720px){.tech-study-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -38,13 +38,13 @@ test('toda técnica tem desenho de posição e todo desenho é válido', () => {
   for (const k of POSITION_KEYS) assert.match(positionSvg(k, 'a'), /^<svg[\s\S]*<\/svg>$/);
 });
 
-test('fotos locais existem no repositório', () => {
-  let local = 0;
-  for (const ex of EXERCISES) {
-    const m = remoteImages(ex);
-    if (m?.offline && m.photos) { local++; for (const f of m.photos) assert.ok(existsSync(new URL('../' + f.slice(2), import.meta.url)), f); }
-  }
-  assert.ok(local >= 27, `fotos offline: ${local}`);
+test('acervo principal local não contém fotografias de licença incerta', () => {
+  let esquemas=0,cartoes=0;
+  for(const ex of EXERCISES){const m=remoteImages(ex);assert.ok(m?.offline&&m.svg,'visual principal local: '+ex.id);assert.ok(!m.photos);if(m.neutral){cartoes++;assert.match(m.svg,/não mostra execução/);}else esquemas++;}
+  assert.equal(esquemas+cartoes,EXERCISES.length);
+  assert.ok(esquemas>=25,'esquemas originais: '+esquemas);
+  assert.ok(cartoes>0&&cartoes<=14,'cartões neutros: '+cartoes);
+  assert.equal(existsSync(new URL('../assets/ex/',import.meta.url)),false,'JPGs de origem incerta fora da árvore');
 });
 
 test('todo exercício tem imagem: foto, desenho ou guia de drill', async () => {
