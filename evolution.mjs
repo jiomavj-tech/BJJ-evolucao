@@ -51,7 +51,7 @@ export function weeklyLoad(history,now=new Date()){
  const high=minutes>=240||hard>=3||bjj.length>=5;
  return {bjj:bjj.length,physical:phys.length,minutes,hard,status:high?'alta':bjj.length>=2||minutes>=120?'moderada':'leve',high};
 }
-export function recordedSets(history,exerciseId){return (Array.isArray(history)?history:[]).filter(s=>s.type==='fisico').reduce((n,s)=>n+(s.items||[]).filter(i=>i.id===exerciseId).reduce((a,i)=>a+(Number(i.done)||0),0),0);}
+export function recordedSets(history,exerciseId,now=new Date()){const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;return (Array.isArray(history)?history:[]).filter(s=>s.type==='fisico'&&s.date<=today).reduce((n,s)=>n+(s.items||[]).filter(i=>i.id===exerciseId).reduce((a,i)=>a+(Number(i.done)||0),0),0);}
 
 // Diagramas originais simplificados: guias de postura, não vídeos ou análise de técnica.
 const people={
