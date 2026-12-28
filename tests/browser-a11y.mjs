@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 const browser=await chromium.launch({headless:true});
 try{
  const c=await browser.newContext({viewport:{width:390,height:844}});
- const seed={schema:1,profile:{name:'Teste acessibilidade',belt:'azul',style:'guarda',goal:'forca',level:'iniciante',equipment:'corpo',days:2,readiness:3,caution:false},history:[{id:'demo',type:'bjj',date:'2026-11-17',duration:45,rounds:2,rpe:5,title:'Aula sintética'}],workout:null};
+ const seed={schema:1,profile:{name:'Teste acessibilidade',belt:'azul',style:'guarda',goal:'forca',level:'iniciante',equipment:'corpo',days:2,readiness:3,caution:false},history:[{id:'demo',type:'bjj',date:'2026-11-17',duration:45,rounds:2,rpe:5,title:'Aula sintética'}],workout:null,belt:{promotions:[{id:'belt1',date:'2026-01-01',belt:'azul',degrees:0}],goals:[],monthlyGoal:0}};
  await c.addInitScript(s=>{if(!localStorage.getItem('calistenia_bjj_v1'))localStorage.setItem('calistenia_bjj_v1',JSON.stringify(s));},seed);
  const p=await c.newPage();await p.goto('http://127.0.0.1:8765/');
  await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
@@ -14,5 +14,18 @@ try{
    console.log('AXE',screen,JSON.stringify(r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))));
    assert.equal(r.violations.length,0,'WCAG automatizado: '+screen);
  }
+ await p.locator('[data-tab="evolucao"]').click();
+ await p.locator('[data-action="navigate"][data-to="faixa"]').click();
+ assert.match(await p.locator('#content').innerText(),/não é cálculo de elegibilidade IBJJF/);
+ assert.match(await p.locator('#content').innerText(),/registro da faixa na federação/);
+ assert.equal(await p.locator('a[href="https://ibjjf.com/graduation-system"]').count(),1);
+ const belt=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+ console.log('AXE faixa',JSON.stringify(belt.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))));
+ assert.equal(belt.violations.length,0);
+ await p.locator('[data-tab="exercicios"]').click();await p.locator('[data-action="techView"]').first().click();
+ assert.equal(await p.locator('a[href="https://ibjjf.com/books-videos"]').count(),1);
+ const tech=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+ console.log('AXE tecnica',JSON.stringify(tech.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))));
+ assert.equal(tech.violations.length,0);
  await c.close();
 }finally{await browser.close();}

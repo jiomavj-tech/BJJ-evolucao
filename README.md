@@ -7,6 +7,7 @@ App publicado: https://jiomavj-tech.github.io/BJJ-evolucao/
 ## Revisão v1.2 — 28/12/2026 (candidata até publicação)
 
 - Diário BJJ: busca sem acentos (data, tema, técnica, parceiro e anotações), tipo de aula e paginação. Preserva o formulário enquanto filtra e carrega fotos em segundo plano.
+- Graduação: referências gerais oficiais IBJJF 11/2026 e regra de contagem a partir do registro federativo; comparação pessoal não é elegibilidade. Links oficiais de regras por modalidade, idade e faixa.
 - Biblioteca: fila de revisão de técnicas baseada no diário e nas marcações locais; registra estudo sem alterar domínio nem criar treino. Busca sem acentos.
 - Resumo mensal: relatório HTML imprimível com minutos por modalidade, dias, rolas, esforço médio documentado e técnicas anotadas, sem nomes/notas de parceiros.
 - Evolução: histórico completo de BJJ e treino físico sem limite de 100, busca, filtro de data/modalidade, paginação e exportação CSV apenas da seleção, com neutralização de fórmulas.

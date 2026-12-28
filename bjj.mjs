@@ -11,6 +11,7 @@ export const BELTS = {
 
 /** Tempo mínimo na faixa (adulto, 18+) pelo Sistema Geral de Graduação da IBJJF.
  *  Referência: ibjjf.com — Sistema Geral de Graduação, art. 3. A academia pode ter critérios próprios. */
+// Referência geral art. 3.1.3, nov/2026 (adultos e masters). Art. 3.2.1: conta da inscrição da faixa na IBJJF; o app acompanha data pessoal, não elegibilidade. Há exceções. https://ibjjf.com/graduation-system
 export const IBJJF_MIN_MONTHS = { branca: 0, azul: 24, roxa: 18, marrom: 12 };
 
 export const DEFAULT_BELT_STATE = Object.freeze({ promotions: [], goals: [], monthlyGoal: 12 });
