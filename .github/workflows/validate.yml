@@ -32,6 +32,9 @@ jobs:
           node tests/browser-backup-guards.mjs
           node tests/browser-metrics-experiment.mjs
           node tests/browser-month-comparison.mjs
+          mkdir -p draft-proof-original
+          git archive 46b63a4437cafd2d8f1c394d6fd2f4a35ad61908 | tar -x -C draft-proof-original
+          node tests/browser-local-draft-experiment.mjs
           node tests/browser-invalid.mjs
           node tests/browser-migration.mjs
           node tests/browser-visuals.mjs

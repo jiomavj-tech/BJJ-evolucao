@@ -1,6 +1,6 @@
 /* Cache estático local: sem rastreamento, sem APIs remotas. */
 const CACHE='bjj-evolucao-static-v12';
-const ASSETS=['./','./index.html','./styles.css','./app.mjs','./reports.mjs','./core.mjs','./evolution.mjs','./gamification.mjs','./visuals.mjs','./techniques.mjs','./bjj.mjs','./positions.mjs','./quick.mjs','./drawings.mjs','./media.mjs','./gameplan.mjs','./injuries.mjs','./schedule.mjs','./ics-utils.mjs','./charts.mjs','./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png'];
+const ASSETS=['./','./index.html','./styles.css','./app.mjs','./diary-draft.mjs','./reports.mjs','./core.mjs','./evolution.mjs','./gamification.mjs','./visuals.mjs','./techniques.mjs','./bjj.mjs','./positions.mjs','./quick.mjs','./drawings.mjs','./media.mjs','./gameplan.mjs','./injuries.mjs','./schedule.mjs','./ics-utils.mjs','./charts.mjs','./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png'];
 self.addEventListener('install', event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(asset=>new Request(new URL(asset,self.registration.scope),{cache:'reload'})))));
 });

@@ -1,0 +1,9 @@
+# Demonstração de compatibilidade P1/P2 + rascunho (não release)
+Base métrica e comparação: 244b31050be472de07ccfab86d9bc6c0ac1b8f9e; experimento rascunho: 66ebd000cb8e878891ba04da3a89a2cf5acf95f9. Candidata de publicação 46b63a44 e branches originais intocadas. Adesão/arquivo permanece isolado.
+## Matriz de sobreposição
+- app.mjs: alterações adjacentes de imports e submissão do formulário. A composição preserva serialização P1 (ausente, parcial, confirmado), P2 (comparação) e fechamento do rascunho só após salvamento. Sem conflitos textuais de linhas propriamente ditos.
+- Conflito semântico comprovável: lista de campos do rascunho anterior não incluía submissionsRecorded; ao retomar, formulário podia usar padrão parcial ou valor do registro original, perdendo escolha. Demo aceita schema 1 anterior sem chave como desconhecido (campo vazio), captura as três opções de P1; cópia antiga só é equivalente a campo vazio, nunca a 0/1. Fingerprint continua sensível à flag e alterações noutra aba.
+- SW adiciona módulo de rascunho ao precache; workflow combina testes originais e regressão cruzada. Backup inclui campos confirmados no histórico, jamais rascunho; P1 não reclassifica registros anteriores. Sem migração automática de armazenamento.
+## Ordem recomendada
+1. Publicar a candidata estável apenas após backup BJJ no dispositivo. 2. Decidir semântica métrica de ausência/zero e dados legados antes de promover P1. 3. P2 depende de P1; comparar períodos sem inferir descanso. 4. Rascunho pode integrar depois, somente com captura da flag de P1 e compatibilidade local testada; validar migração e versão/cache novos antes de qualquer lançamento. 5. Aderência histórica exige projeto separado.
+Este ramo não é instalação recomendada, não é publicado e mantém o número antigo deliberadamente. Cache real não deve ser trocado por uma demonstração.
