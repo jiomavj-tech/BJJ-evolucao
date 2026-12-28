@@ -1,3 +1,4 @@
+import { monthReport, monthReportHtml, validMonth } from './reports.mjs';
 import { VERSION, DEFAULT_PROFILE, EXERCISES, BY_ID, LABELS, makePlan, isoLocalDate, summarize, validateImport, validateSession } from './core.mjs';
 import { TRACKS, skillIndex, skillCompleted, stageAllowed, recordedSets, weeklyLoad, visualGuide } from './evolution.mjs';
 import { DEFAULT_REMINDERS, normalizeReminders, AWARDS, gamification, calendarUrl, calendarIcs, inQuietTime } from './gamification.mjs';
@@ -31,6 +32,7 @@ let libMode='tecnicas',techQuery='',techCat='todas',techStatusFilter='todos',sel
 let diaryDraft={given:[],taken:[],worked:[],partners:[]};
 let diaryQuery='',diaryKind='todos',diaryLimit=12;
 let historyQuery='',historyType='todos',historyFrom='',historyTo='',historyLimit=24,progressMoreOpen=false;
+let reportMonth=isoLocalDate().slice(0,7);
 let editingId=null,editReturn='evolucao';
 let userMedia={},mediaReady=false,mapPos='guarda_fechada';
 let planDraft=null,confirmKey=null,missKey=null,pendingLimit=6,chartPeriod='12s',chartSel={};
@@ -150,10 +152,13 @@ function weeksChart(){
  for(let i=5;i>=0;i--){const start=new Date(now);start.setDate(start.getDate()-i*7);const end=new Date(start);end.setDate(end.getDate()+7);const total=state.history.filter(s=>{const d=new Date(s.date+'T12:00:00');return d>=start && d<end;}).reduce((a,s)=>a+(Number(s.duration)||0),0);weeks.push({label:fmtDate(isoLocalDate(start)),total});}
  const max=Math.max(30,...weeks.map(x=>x.total));return `<div class="bar-plot">${weeks.map(w=>`<div class="bar-col"><span class="tiny muted">${w.total?`${w.total}m`:''}</span><div class="bar" style="height:${Math.max(3,(w.total/max)*117)}px" title="${w.total} minutos"></div><small>${w.label}</small></div>`).join('')}</div>`;
 }
+function monthlyPreview(){const r=monthReport(state.history,reportMonth);return `<p class="small muted" role="status">${r.total} registros em ${r.days} dias · ${r.minutes} min · ${r.bjj} BJJ / ${r.physical} físicos.</p><button class="btn secondary small-btn" data-action="downloadMonthReport">Baixar resumo HTML (imprimível)</button>`;}
+function monthlyReportCard(){return section('Resumo mensal privado',`<p class="small muted">Crie um resumo dos registros, sem nomes de parceiros ou anotações. O arquivo fica no aparelho e pode ser impresso pelo navegador.</p><div class="field"><label for="report-month">Mês</label><input id="report-month" type="month" value="${esc(reportMonth)}"></div><div id="report-preview">${monthlyPreview()}</div>`);}
 function renderProgress(){const stats=summarize(state.history),week=recent(7);const p=state.profile;const physical=state.history.filter(s=>s.type==='fisico');const completed=physical.reduce((n,s)=>n+(s.items||[]).reduce((k,item)=>k+(Number(item.done)||0),0),0);
  return `${header('Acompanhe sua jornada','Evolução <span>sem achismo.</span>','Gráficos do que você registrou. Toque numa barra para ver os treinos do período.')}
  <div class="grid"><div class="span-12"><section class="card"><div class="shortcut-row"><button class="btn secondary small-btn" data-action="openMap">Mapa de jogo</button><button class="btn secondary small-btn" data-action="navigate" data-to="plano">Plano de treinos</button><button class="btn secondary small-btn" data-action="navigate" data-to="lesoes">Lesões${active(injs()).length?' · '+active(injs()).length+' ativa'+(active(injs()).length>1?'s':''):''}</button><button class="btn secondary small-btn" data-action="navigate" data-to="fotos">📷 Minhas fotos · ${photoCount().done}/${photoCount().total}</button><button class="btn secondary small-btn" data-action="navigate" data-to="faixa">Faixa e graus</button><button class="btn secondary small-btn" data-action="navigate" data-to="habilidades">Progressões físicas · ${skillCompleted(state.skills)} ${skillCompleted(state.skills)===1?'etapa':'etapas'}</button><button class="btn secondary small-btn" data-action="navigate" data-to="rotina">Lembretes</button><button class="btn secondary small-btn" data-action="navigate" data-to="ajustes">Perfil: ${esc(LABELS.style[p.style])} · ${esc(LABELS.level[p.level])}</button></div></section></div>
  ${chartsSection()}
+ <div class="span-12">${monthlyReportCard()}</div>
  <div class="span-12">${section('Treinos recentes',latestHistory(6,true))}</div>
  <div class="span-12"><details class="more" id="progress-more" ${progressMoreOpen?'open':''}><summary>Mais números: pontos, técnica, parceiros e histórico completo</summary><div class="grid" style="margin-top:12px"><div class="span-12">${gamificationCard()}</div><div class="span-3"><div class="stat"><div class="kpi">${stats.bjj}</div><div class="kpi-label">Treinos BJJ · 30 dias</div></div></div><div class="span-3"><div class="stat"><div class="kpi">${stats.physical}</div><div class="kpi-label">Treinos físicos · 30 dias</div></div></div><div class="span-3"><div class="stat"><div class="kpi">${stats.minutes}</div><div class="kpi-label">Minutos · 30 dias</div></div></div><div class="span-3"><div class="stat"><div class="kpi">${stats.rounds}</div><div class="kpi-label">Rolas · 30 dias</div></div></div>
  <div class="span-12">${section('Resumo da prática',`<div class="row" style="gap:24px"><div><div class="muted small">Séries físicas registradas</div><strong style="font-size:24px">${completed}</strong></div><div><div class="muted small">Dias com treino nos últimos 7 dias</div><strong style="font-size:24px">${new Set(week.map(s=>s.date)).size}</strong></div></div>`)}</div>
@@ -503,6 +508,7 @@ content.addEventListener('input',e=>{
  if(e.target.id==='work-duration')e.target.dataset.userEdited='true';
 });
 content.addEventListener('change',e=>{
+ if(e.target.id==='report-month'){if(validMonth(e.target.value)){reportMonth=e.target.value;document.getElementById('report-preview').innerHTML=monthlyPreview();}else{notify('Escolha um mês válido.');e.target.value=reportMonth;}return;}
  if(['history-type','history-from','history-to'].includes(e.target.id)){if(e.target.id==='history-type')historyType=e.target.value;else if(e.target.id==='history-from')historyFrom=e.target.value;else historyTo=e.target.value;historyLimit=24;refreshFullHistory();return;}
  if(e.target.id==='diary-kind'){diaryKind=e.target.value;diaryLimit=12;refreshDiaryHistory();return;}
  if(e.target.dataset?.mediaKey&&e.target.files?.[0]){const k=e.target.dataset.mediaKey,i=Number(e.target.dataset.frame),f=e.target.files[0];if(!/^image\//.test(f.type)){notify('Escolha uma imagem.');return;}notify('Salvando foto…');saveFrame(k,i,f,isoLocalDate()).then(refreshMedia).then(()=>notify('Foto salva neste celular. Lembre de fazer backup.')).catch(()=>notify('Não foi possível salvar a foto. Tente outra imagem.'));return;}
@@ -680,6 +686,7 @@ content.addEventListener('click',e=>{
  }
  if(action==='export'){backupJson().then(({json,summary})=>{download(backupName(),json,'application/json');markBackup(summary);notify(`Backup gerado · ${backupSummaryText(summary)}. Confira Downloads.`);render();}).catch(backupFailed);return;}
  if(action==='csv'){download(`calistenia-bjj-historico-${isoLocalDate()}.csv`,serializeHistoryCsv(state.history),'text/csv;charset=utf-8');notify('Histórico CSV gerado.');return;}
+ if(action==='downloadMonthReport'){download(`bjj-evolucao-resumo-${reportMonth}.html`,monthReportHtml(monthReport(state.history,reportMonth)),'text/html;charset=utf-8');notify('Resumo mensal privado gerado. Confira Downloads.');return;}
  if(action==='historyMore'){historyLimit+=24;refreshFullHistory();return;}
  if(action==='historyCsv'){const rows=fullHistoryMatches();if(!rows.length)return;download(`bjj-evolucao-selecao-${isoLocalDate()}.csv`,serializeHistoryCsv(rows),'text/csv;charset=utf-8');notify(`CSV gerado com ${rows.length} registros selecionados.`);return;}
  if(action==='clear'){if(confirm('Apagar TODOS os registros e o perfil deste navegador? Essa ação não pode ser desfeita sem backup.')){state=freshState();save();notifySaved('Dados apagados neste navegador.');go('inicio');}return;}
