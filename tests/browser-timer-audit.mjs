@@ -28,12 +28,12 @@ try{
  assert.equal((await state(p)).history.length,1);assert.equal(await xp(p),initialXp);
  assert.equal((await state(p)).workout.completed[0],1);
  // Move wall clock backwards then forward while running; previous implementation uses Date.now, not monotonic clock.
- await p.clock.setSystemTime(new Date(now-3600000));await p.clock.runFor(300);
+ await p.clock.setSystemTime(new Date(now-3600000));await p.clock.runFor(1500);
  const back=await p.locator('#work-clock').innerText();
- await p.clock.setSystemTime(new Date(now+7200000));await p.clock.runFor(300);
+ await p.clock.setSystemTime(new Date(now+7200000));await p.clock.runFor(1500);
  const forward=Number(await p.locator('#work-duration').inputValue());
- assert.ok(forward>=120,'forward wall clock inflates display');assert.equal((await state(p)).history.length,1);assert.equal(await xp(p),initialXp);
- await p.clock.setSystemTime(new Date(now));await p.clock.runFor(300);
+ assert.ok(forward>=120,'forward wall clock inflates display: '+forward);assert.equal((await state(p)).history.length,1);assert.equal(await xp(p),initialXp);
+ await p.clock.setSystemTime(new Date(now));await p.clock.runFor(1500);
  await p.locator('[data-action="workPause"]').click();
  const afterClock=await state(p);assert.ok(afterClock.workout.elapsedMs<180000);assert.equal(afterClock.history.length,1);
  // Another tab sees active session. Explicit finalization by first tab, stale finish must not duplicate durable record.
