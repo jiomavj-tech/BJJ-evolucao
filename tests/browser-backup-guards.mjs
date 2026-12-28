@@ -14,7 +14,7 @@ try{
    const photo=await new Promise(r=>canvas.toBlob(r,'image/jpeg'));
    await (await import('/media.mjs')).saveFrame('ex:flexao',1,photo,'2026-12-28');
  });
- const exportJson=async page=>{await page.locator('#settings-shortcut').click();const event=page.waitForEvent('download');await page.locator('[data-action="export"]').click();const file=await event;return {name:file.suggestedFilename(),data:JSON.parse(await readFile(await file.path(),'utf8'))};};
+ const exportJson=async page=>{await page.locator('#settings-shortcut').click();const event=page.waitForEvent('download');await page.getByRole('button',{name:'Baixar backup JSON',exact:true}).click();const file=await event;return {name:file.suggestedFilename(),data:JSON.parse(await readFile(await file.path(),'utf8'))};};
  const first=await exportJson(p);
  assert.equal(first.data.media['ex:flexao'][0],null);assert.match(first.data.media['ex:flexao'][1],/^data:image\/jpeg;base64,/);
  await p.evaluate(k=>localStorage.setItem(k,'2026-11-01'),backupKey);
