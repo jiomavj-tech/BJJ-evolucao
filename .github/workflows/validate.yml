@@ -31,6 +31,7 @@ jobs:
           node tests/browser-recovery.mjs
           node tests/browser-a11y.mjs
           node tests/browser-a11y-mobile-audit.mjs
+          TOUCH_BASE=6f1e72e30172f4725b1d55f99609d28faadb0dc1 node tests/browser-touch-targets.mjs
           node tests/browser-tabs.mjs
           node tests/browser-draft.mjs
           node tests/browser-history.mjs
@@ -65,6 +66,7 @@ jobs:
           MIGRATION_BASE=b43b92234b33487d0fbf87628188a39423f997cc MIGRATION_CACHE=bjj-evolucao-static-v30-repair-21fd758af87c954f4dddbcc1 node tests/browser-migration.mjs
           MIGRATION_BASE=f6ce013b8474c2ac10da5d1fd3d5e2d8ef0c41d0 MIGRATION_CACHE=bjj-evolucao-static-v31-repair-ea20c87c2a8c9da10e61ba37 node tests/browser-migration.mjs
           MIGRATION_BASE=bfc41a09288e86da996885b0ba148697af3cc152 MIGRATION_CACHE=bjj-evolucao-static-v32-repair-2c6115036fe586374a69b7fe node tests/browser-migration.mjs
+          MIGRATION_BASE=6f1e72e30172f4725b1d55f99609d28faadb0dc1 MIGRATION_CACHE=bjj-evolucao-static-v33-repair-c53d1efdc170c481cb4ad50e node tests/browser-migration.mjs
           node tests/browser-workout-clock.mjs
           node tests/browser-timers.mjs
           node tests/browser-public-share.mjs

@@ -8,6 +8,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -27,3 +29,4 @@ jobs:
           BROWSER=webkit node tests/browser-rules-study.mjs
           BROWSER=webkit node tests/browser-demo.mjs
           BROWSER=webkit node tests/browser-photo-copy.mjs
+          BROWSER=webkit TOUCH_BASE=6f1e72e30172f4725b1d55f99609d28faadb0dc1 node tests/browser-touch-targets.mjs
