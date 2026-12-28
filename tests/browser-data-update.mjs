@@ -52,12 +52,17 @@ try {
  assert.equal(await page.locator('#bjj-note').inputValue(),'Rascunho que não pode sumir');
  assert.equal(await page.locator('meta[name="test-release"]').count(),0);
  const before=await page.evaluate(()=>localStorage.getItem('calistenia_bjj_v1'));
+ const nextCache=await page.evaluate(async()=>{const c=await caches.open('bjj-evolucao-static-test-next');const r=await c.match('/index.html');return r?.text();});
+ assert.ok(nextCache?.includes('test-release'), 'worker em espera deve ter HTML novo');
  await page.close();
+ // Dê tempo ao worker para ativar sem nenhum cliente antigo.
+ await new Promise(r=>setTimeout(r,1500));
  page=await context.newPage();
  await page.goto('http://127.0.0.1:8765/');
  // A primeira navegação pode chegar antes da ativação; recarregue após claim.
- await page.waitForFunction(async()=>!!navigator.serviceWorker.controller&&!(await navigator.serviceWorker.getRegistration())?.waiting);
+ await page.waitForFunction(async()=>!!navigator.serviceWorker.controller&&!(await navigator.serviceWorker.getRegistration())?.waiting&&!(await caches.keys()).includes('bjj-evolucao-static-v12'));
  await page.reload();
+ console.log('Caches após ativação:', await page.evaluate(()=>caches.keys()));
  await page.waitForFunction(()=>!!document.querySelector('meta[name="test-release"]'));
  await context.setOffline(true);
  await page.reload();
