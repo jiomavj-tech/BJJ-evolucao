@@ -42,7 +42,7 @@ let calTimer={rest:60,until:0,sets:0,alerted:true};
 function alarm(){beep();setTimeout(beep,260);setTimeout(beep,520);try{navigator.vibrate?.([260,120,260,120,260]);}catch{}}
 async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock&&document.visibilityState==='visible'){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener?.('release',()=>{wakeLock=null;});}else if(!on&&wakeLock){await wakeLock.release();wakeLock=null;}}catch{wakeLock=null;}}
 const BACKUP_KEY='bjj_evolucao_ultimo_backup',BACKUP_SUMMARY_KEY='bjj_evolucao_ultimo_backup_resumo';
-const APP_BUILD='1.6 · revisão 28/12/2026';
+const APP_BUILD='1.7 · revisão 28/12/2026';
 function newId(){return crypto.randomUUID?.()||String(Date.now())+Math.random().toString(16).slice(2);}
 function withIds(h){return (h||[]).map(s=>s&&s.id?s:{...s,id:newId()});}
 function currentPlan(){const plan=makePlan(state.profile);const load=weeklyLoad(state.history);if(load.high&&!plan.recovery){plan.days=plan.days.slice(0,2);plan.why+=' Foram registrados vários treinos de BJJ nesta semana: considere reduzir volume e inserir recuperação.';}return plan;}

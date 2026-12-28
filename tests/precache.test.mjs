@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
+import {FILES,generateWorker} from '../scripts/generate-worker.mjs';
 import {readFileSync,existsSync,statSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {EXERCISES} from '../core.mjs';
 import {remoteImages} from '../visuals.mjs';
-test('todos os módulos e fotos offline existem no pacote cacheado; tamanho cabe no orçamento',()=>{
- const ctx={self:{addEventListener(){}},URL};
- vm.runInNewContext(readFileSync('sw.js','utf8')+'\nglobalThis.assetList=ASSETS;',ctx);
- const list=Array.from(ctx.assetList);
+test('todos os módulos e fotos offline existem no pacote cacheado; tamanho cabe no orçamento',async()=>{
+ const generated=await generateWorker('.');
+ assert.equal(readFileSync('sw.js','utf8'),generated.source,'sw.js gerado e rastreável deve corresponder a todos bytes da release');
+ const list=Array.from(FILES,p=>'./'+p);
  assert.equal(new Set(list).size,list.length,'sem pré-cache duplicado');
  for(const p of list)assert.ok(existsSync(p),'ausente: '+p);
  for(const p of list.filter(p=>p.endsWith('.mjs'))){

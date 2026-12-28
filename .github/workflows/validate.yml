@@ -37,6 +37,8 @@ jobs:
           MIGRATION_BASE=165900eb5f0b0d90a69ea207345c164412a0dac9 MIGRATION_CACHE=bjj-evolucao-static-v13 node tests/browser-migration.mjs
           MIGRATION_BASE=f58721d4266867175d879b8642ebbf13b3f1c442 MIGRATION_CACHE=bjj-evolucao-static-v14 node tests/browser-migration.mjs
           MIGRATION_BASE=4019b28fea6cad279793d1923ef32936c8ea8b25 MIGRATION_CACHE=bjj-evolucao-static-v15 node tests/browser-migration.mjs
+          MIGRATION_BASE=1b2ca2721fa8fdb62525ae518e7464a178a40490 MIGRATION_CACHE=bjj-evolucao-static-v16 node tests/browser-migration.mjs
+          node tests/browser-offline-repair.mjs
           node tests/browser-metrics-experiment.mjs
           node tests/browser-privacy.mjs
           node tests/browser-flashcards.mjs
