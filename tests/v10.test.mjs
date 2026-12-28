@@ -89,3 +89,11 @@ test('gráficos: semanas de segunda a domingo e somas por período', () => {
   assert.equal((svg.match(/data-action="chartPick"/g) || []).length, 4);
   assert.match(svg, /class="sel"/);
 });
+
+test('backup rejeita plano com datas impossíveis, duração excessiva ou log nulo',()=>{
+ assert.equal(validPlan({...plan,start:'2026-02-30'}),false);
+ assert.equal(validPlan({...plan,end:'2099-01-01'}),false);
+ assert.equal(validPlan({...plan,log:null}),false);
+ assert.equal(validPlan({...plan,length:'toString'}),false);
+ assert.equal(validPlan({...plan,slots:[{...plan.slots[0],kind:'__proto__'}]}),false);
+});

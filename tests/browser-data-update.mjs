@@ -18,7 +18,7 @@ try {
    const c=document.createElement('canvas');c.width=c.height=20;c.getContext('2d').fillRect(0,0,20,20);
    const photo=await new Promise(r=>c.toBlob(r,'image/jpeg'));
    const m=await import('/media.mjs');
-   await m.saveFrame('ex:flexao',0,photo,'2026-11-17');
+   await Promise.all([m.saveFrame('ex:flexao',0,photo,'2026-11-17'),m.saveFrame('ex:flexao',1,photo,'2026-11-17')]);
  });
  await page.locator('#settings-shortcut').click();
  const dl=page.waitForEvent('download');
@@ -27,6 +27,7 @@ try {
  const backup=JSON.parse(await readFile(await file.path(),'utf8'));
  assert.equal(backup.history[0].id,'demo');
  assert.match(backup.media['ex:flexao'][0],/^data:image\/jpeg;base64,/);
+ assert.match(backup.media['ex:flexao'][1],/^data:image\/jpeg;base64,/);
  assert.ok(await page.evaluate(()=>localStorage.getItem('bjj_evolucao_ultimo_backup')));
  // Um backup antigo sem campo media não remove as fotos atuais.
  const {media,...oldBackup}=backup;

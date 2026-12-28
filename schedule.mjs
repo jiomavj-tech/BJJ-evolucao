@@ -106,18 +106,18 @@ export function googleCalendarUrl(plan, slot, appUrl) {
 }
 
 // ── Validação de backup ───────────────────────────────────────
-const vDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d);
+const vDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(D(d).valueOf()) && iso(D(d))===d;
 const vTime = t => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 export function validSlot(s) {
-  return s && typeof s.id === 'string' && s.id.length <= 60 && s.kind in SLOT_KINDS && vTime(s.start) && vTime(s.end) && s.start !== s.end &&
+  return s && typeof s.id === 'string' && s.id.length <= 60 && Object.hasOwn(SLOT_KINDS,s.kind) && vTime(s.start) && vTime(s.end) && s.start !== s.end &&
     Array.isArray(s.days) && s.days.length <= 7 && s.days.every(d => Number.isInteger(d) && d >= 0 && d <= 6) &&
     (s.label === undefined || (typeof s.label === 'string' && s.label.length <= 40));
 }
 export function validPlan(p) {
   if (p === undefined || p === null) return true;
-  return typeof p === 'object' && typeof p.id === 'string' && typeof p.name === 'string' && p.name.length <= 60 && p.length in PLAN_LENGTHS &&
-    vDate(p.start) && vDate(p.end) && p.end >= p.start && Array.isArray(p.slots) && p.slots.length >= 1 && p.slots.length <= 20 && p.slots.every(validSlot) &&
-    (p.log === undefined || (typeof p.log === 'object' && !Array.isArray(p.log) && Object.keys(p.log).length <= 2000 &&
+  return typeof p === 'object' && typeof p.id === 'string' && typeof p.name === 'string' && p.name.length <= 60 && Object.hasOwn(PLAN_LENGTHS,p.length) &&
+    vDate(p.start) && vDate(p.end) && p.end >= p.start && (D(p.end)-D(p.start))/864e5<=100 && Array.isArray(p.slots) && p.slots.length >= 1 && p.slots.length <= 20 && p.slots.every(validSlot) &&
+    (p.log === undefined || (!!p.log && typeof p.log === 'object' && !Array.isArray(p.log) && Object.keys(p.log).length <= 2000 &&
       Object.entries(p.log).every(([k, v]) => /^\d{4}-\d\d-\d\d\|.{1,60}$/.test(k) && v && (v.s === 'feito' || v.s === 'nao') && (v.r === undefined || v.r in REASONS) && (v.id === undefined || typeof v.id === 'string'))));
 }
 export function validPlanHistory(h) {

@@ -7,22 +7,42 @@ export const validKey = k => typeof k === 'string' && KEY_RE.test(k);
 
 let dbp = null;
 function db() {
-  if (!dbp) dbp = new Promise((res, rej) => {
-    const r = indexedDB.open(DB, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
-  });
+  if (!dbp) {
+    const opening = new Promise((res, rej) => {
+      const r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+      r.onsuccess = () => {const d=r.result; d.onversionchange=()=>{d.close();if(dbp===opening)dbp=null;};res(d);};
+      r.onerror = () => rej(r.error);
+    });
+    dbp=opening;
+    opening.catch(()=>{if(dbp===opening)dbp=null;});
+  }
   return dbp;
 }
-async function tx(mode, fn) {
+async function readRecords() {
   const d = await db();
-  return new Promise((res, rej) => {
-    const t = d.transaction(STORE, mode), st = t.objectStore(STORE);
-    const out = fn(st);
-    t.oncomplete = () => res(out && 'result' in out ? out.result : undefined);
-    t.onerror = () => rej(t.error);
-    t.onabort = () => rej(t.error || new Error('Operação cancelada'));
+  return new Promise((resolve,reject)=>{
+    const t=d.transaction(STORE,'readonly'),st=t.objectStore(STORE);
+    const values=st.getAll(),keys=st.getAllKeys();
+    t.oncomplete=()=>resolve(keys.result.map((k,i)=>[k,values.result[i]]));
+    t.onerror=t.onabort=()=>reject(t.error||new Error('Falha na leitura das fotos'));
+  });
+}
+// Read-modify-write na mesma transação, evitando concorrência entre quadros.
+async function changeFrames(key, change) {
+  const d=await db();
+  return new Promise((resolve,reject)=>{
+    const t=d.transaction(STORE,'readwrite'),st=t.objectStore(STORE);
+    t.oncomplete=resolve;
+    t.onerror=t.onabort=()=>reject(t.error||new Error('Operação cancelada'));
+    const req=st.get(key);
+    req.onsuccess=()=>{
+      try{
+        const next=change(req.result);
+        if(next===null)st.delete(key);
+        else if(next!==undefined)st.put(next,key);
+      } catch(err){try{t.abort();}catch{}reject(err);}
+    };
   });
 }
 
@@ -40,32 +60,23 @@ export async function shrink(file) {
 /** Carrega tudo como URLs de objeto: { chave: { urls:[...], updated } }. */
 export async function loadAllMedia() {
   const out = {};
-  const all = await tx('readonly', st => st.getAll());
-  const keys = await tx('readonly', st => st.getAllKeys());
-  (keys || []).forEach((k, i) => {
-    const v = all[i];
+  for(const [k,v] of await readRecords()) {
     if (validKey(k) && v && Array.isArray(v.frames)) out[k] = { urls: v.frames.map(b => b ? URL.createObjectURL(b) : null), updated: v.updated };
-  });
+  }
   return out;
 }
 
 export async function saveFrame(key, index, file, today) {
   if (!validKey(key) || ![0, 1].includes(index)) throw new Error('Chave inválida');
   const blob = await shrink(file);
-  const cur = (await tx('readonly', st => st.get(key))) || { frames: [] };
-  const frames = [...(cur.frames || [])];
-  frames[index] = blob;
-  await tx('readwrite', st => st.put({ frames, updated: today }, key));
+  await changeFrames(key,cur=>{const frames=[...(cur?.frames||[])];frames[index]=blob;return {frames,updated:today};});
   try { await navigator.storage?.persist?.(); } catch {}
   return blob;
 }
 
 export async function removeFrame(key, index) {
-  const cur = await tx('readonly', st => st.get(key));
-  if (!cur) return;
-  const frames = [...cur.frames]; frames[index] = null;
-  if (frames.every(f => !f)) await tx('readwrite', st => st.delete(key));
-  else await tx('readwrite', st => st.put({ ...cur, frames }, key));
+  if (!validKey(key) || ![0,1].includes(index)) throw new Error('Chave inválida');
+  await changeFrames(key,cur=>{if(!cur)return undefined;const frames=[...cur.frames];frames[index]=null;return frames.every(f=>!f)?null:{...cur,frames};});
 }
 
 const toDataUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
@@ -74,13 +85,7 @@ async function fromDataUrl(u) { return (await fetch(u)).blob(); }
 /** Para o backup: { chave: [dataURL|null, dataURL|null] }. */
 export async function exportMedia() {
   const out = {};
-  const d = await db();
-  const records = await new Promise((resolve, reject) => {
-    const t = d.transaction(STORE, 'readonly'), st = t.objectStore(STORE);
-    const values = st.getAll(), keys = st.getAllKeys();
-    t.oncomplete = () => resolve(keys.result.map((k, i) => [k, values.result[i]]));
-    t.onerror = t.onabort = () => reject(t.error || new Error('Falha na leitura das fotos'));
-  });
+  const records = await readRecords();
   for (const [key, value] of records) {
     if (!validKey(key) || !Array.isArray(value?.frames)) throw new Error('Registro de foto inválido');
     out[key] = await Promise.all(value.frames.map(b => b ? toDataUrl(b) : null));
