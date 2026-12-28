@@ -298,3 +298,7 @@ A Evolução agora também agrupa os 12 meses civis recentes, com mês atual obs
 ### v4.1 — seletor de fotos e retorno acessíveis
 
 A escolha/troca de foto usa botão nativo com nome e foco visíveis e abre o seletor somente por ação explícita. Enquanto a leitura inicial das fotos está pendente, pede aguardar; não abre um seletor que poderia perder o elemento durante a atualização. Cancelar ou falhar não apaga a foto. A atualização de miniaturas mantém itens de foto expandidos e foco do controle correspondente quando possível; “Ver ficha” fica dentro da seção expandida, sem botão aninhado no summary. Mesma validação, Blob, IndexedDB e backup, sem alteração do formato.
+
+### v4.2 — seletor de restauração acessível
+
+“Restaurar backup” usa botão nativo com foco visível, abre o arquivo escolhido somente por ação explícita e permite selecionar novamente o mesmo arquivo depois de cancelar. Parser, mensagem de confirmação, validação, transação e marcadores permanecem iguais. O teste cancela o seletor e a confirmação com dados/foto sintéticos, sem restaurar, e verifica foco, erro de JSON e reflow.
