@@ -26,3 +26,4 @@ jobs:
           BROWSER=webkit node tests/browser-history-search.mjs
           BROWSER=webkit node tests/browser-rules-study.mjs
           BROWSER=webkit node tests/browser-demo.mjs
+          BROWSER=webkit node tests/browser-photo-copy.mjs

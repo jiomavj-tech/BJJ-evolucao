@@ -14,6 +14,7 @@ import {auditPlan,linkExisting,unlinkInvalid} from './plan-audit.mjs';
 import {findHistory,parseQuery,exerciseName} from './history-search.mjs';
 import {optionalInteger,knownCount,countCoverage} from './count-coverage.mjs';
 import {originStorageInfo,storageDiagnostic,formatStorageBytes} from './storage-diagnostics.mjs';
+import {copySelectedPhoto} from './photo-copy.mjs';
 import { COLORS, PERIODS, buckets, stackedBars, legend, dataTable, METRICS } from './charts.mjs';
 import { loadAllMedia, saveFrame, removeFrame, exportMedia, importMedia, validMedia, stageRestore, stagedRestore, settleRestore, inspectLocalMediaFootprint } from './media.mjs';
 import { buildQuick, totalMinutes, estimateSeconds, swapOptions, restFor, eligible, REST_OPTIONS } from './quick.mjs';
@@ -54,7 +55,7 @@ const clockWarning=r=>r==='oculto'?'Pausado quando a página ficou oculta. Retom
 function alarm(){beep();setTimeout(beep,260);setTimeout(beep,520);try{navigator.vibrate?.([260,120,260,120,260]);}catch{}}
 async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock&&document.visibilityState==='visible'){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener?.('release',()=>{wakeLock=null;});}else if(!on&&wakeLock){await wakeLock.release();wakeLock=null;}}catch{wakeLock=null;}}
 const BACKUP_KEY='bjj_evolucao_ultimo_backup',BACKUP_SUMMARY_KEY='bjj_evolucao_ultimo_backup_resumo';
-const APP_BUILD='3.2 · revisão 28/12/2026';
+const APP_BUILD='3.3 · revisão 28/12/2026';
 function newId(){return crypto.randomUUID?.()||String(Date.now())+Math.random().toString(16).slice(2);}
 function withIds(h){return (h||[]).map(s=>s&&s.id?s:{...s,id:newId()});}
 function currentPlan(){const plan=makePlan(state.profile);const load=weeklyLoad(state.history);if(load.high&&!plan.recovery){plan.days=plan.days.slice(0,2);plan.why+=' Foram registrados vários treinos de BJJ nesta semana: considere reduzir volume e inserir recuperação.';}return plan;}
@@ -268,7 +269,7 @@ function storageDiagnosticHtml(){
  <dl><dt>Chave local do BJJ (JSON UTF-8)</dt><dd>${d.storedPresent===false?'Nenhum JSON salvo (0 B)':bytes(d.storedBytes)}</dd><dt>JSON atual para backup, sem treino ativo e sem fotos</dt><dd>${bytes(d.jsonBytes)}</dd>
  <dt>Fotos armazenadas (metadados dos blobs)</dt><dd>${d.photos===null?'Não foi possível confirmar as fotos.':d.photos+' arquivo(s) · '+bytes(d.photoBytes)}</dd><dt>Parte de fotos codificada em base64</dt><dd>${bytes(d.base64Bytes)}</dd><dt>Piso aproximado das partes do backup, sem overhead</dt><dd>${bytes(d.backupMinimum)}</dd></dl>
  <p class="tiny muted">O tamanho UTF-8 não é o espaço real em disco. Formulários não salvos e rascunho não entram no backup. Metadados não garantem integridade de imagem nem que o backup possa ser gerado.</p>
- ${d.overEstimate?'<p class="note warn">As partes estimadas já alcançam 80 MB, limite atual do backup completo. O exportador pode falhar. Não apague nada sem conferir outra cópia.</p>':d.nearLimit?'<p class="note warn">As partes estimadas estão perto do limite de 80 MB; o backup completo pode não caber. Não apague nada sem outra cópia.</p>':''}
+ ${d.overEstimate?'<p class="note warn">As partes estimadas já alcançam 80 MB, limite atual do backup completo. O exportador pode falhar. Não apague nada sem conferir outra cópia. Em Minhas fotos, é possível baixar cada foto própria; isso não substitui backup completo.</p>':d.nearLimit?'<p class="note warn">As partes estimadas estão perto do limite de 80 MB; o backup completo pode não caber. Não apague nada sem outra cópia. Em Minhas fotos, é possível baixar cada foto própria; isso não substitui backup completo.</p>':''}
  ${d.mediaStatus==='pending'?'<p class="note warn">Há restauração pendente; não foi calculado o total de fotos.</p>':''}
  <div class="divider"></div><strong>Origem compartilhada do navegador</strong><p>Uso estimado: ${bytes(d.origin.usage)} · quota estimada: ${bytes(d.origin.quota)}.</p><p class="tiny muted">Pode incluir outros aplicativos no mesmo domínio. Não é espaço reservado ao BJJ nem garantia de espaço livre. ${esc(persist)} Backup particular continua necessário.</p>
  ${d.memoryOnly||d.conflict?'<p class="note warn">A cópia em memória pode divergir do JSON salvo. O diagnóstico não reconcilia nem grava; preserve os backups anteriores.</p>':''}</div>`;
@@ -520,7 +521,15 @@ function exVideoCard(ex){
  const recommended=found&&hasNet?'<a class="btn secondary" href="'+found.url+'" target="_blank" rel="noopener noreferrer">▶ '+esc(found.title)+' ↗</a> ':'';
  return '<div class="note" style="margin:14px 0"><strong>🎬 Como fazer — vídeo e imagem</strong>'+status+(hasNet?recommended+'<a class="btn ghost" href="'+exVideoUrl(ex)+'" target="_blank" rel="noopener noreferrer">Pesquisar no YouTube ↗</a>':'')+'<p class="tiny muted">Dica: resultados de pesquisa não são vídeos previamente aprovados; confira a variação e os cuidados antes de executar.</p></div>';
 }
-function photoSlots(key,hint=''){const m=userMedia[key];const slot=i=>{const u=m?.urls?.[i];return `<div class="slot">${u?`<img src="${u}" alt="Sua foto ${i?'do fim':'do início'}">`:`<div class="slot-empty">${i?'Fim do movimento':'Início do movimento'}</div>`}<div class="row" style="gap:6px;justify-content:center;margin-top:6px"><label class="btn ${u?'ghost':'secondary'} small-btn file-btn">📷 ${u?'Trocar':(i?'Foto do fim':'Foto do início')}<input type="file" accept="image/*" data-media-key="${key}" data-frame="${i}"></label>${u?`<button class="linklike danger-link" data-action="mediaRemove" data-key="${key}" data-frame="${i}">Apagar</button>`:''}</div></div>`;};
+async function downloadOwnPhoto(key,index){
+ try{
+  const file=await copySelectedPhoto(key,index,()=>Object.hasOwn(userMedia,key)?userMedia[key]?.urls?.[index]:null);
+  if(restoreLock||pendingRestore()){notify('Restauração pendente. Reabra a foto após concluir.');return;}
+  download(file.name,file.blob,file.blob.type);
+  notify('Cópia individual solicitada ao navegador. Confira Downloads. Não é backup completo.');
+ }catch(e){notify(e?.message==='Foto mudou durante a leitura'?'A foto mudou durante a leitura. Reabra a ficha e tente novamente.':'Não foi possível ler esta foto exibida. Reabra a ficha e tente novamente; nenhum outro arquivo foi baixado.');}
+}
+function photoSlots(key,hint=''){const m=userMedia[key];const slot=i=>{const u=m?.urls?.[i];return `<div class="slot">${u?`<img src="${u}" alt="Sua foto ${i?'do fim':'do início'}">`:`<div class="slot-empty">${i?'Fim do movimento':'Início do movimento'}</div>`}<div class="row wrap" style="gap:6px;justify-content:center;margin-top:6px"><label class="btn ${u?'ghost':'secondary'} small-btn file-btn">📷 ${u?'Trocar':(i?'Foto do fim':'Foto do início')}<input type="file" accept="image/*" data-media-key="${key}" data-frame="${i}"></label>${u?`<button class="btn ghost small-btn" data-action="mediaDownload" data-key="${key}" data-frame="${i}" aria-label="Baixar foto ${i?'do fim':'do início'}">Baixar</button><button class="linklike danger-link" data-action="mediaRemove" data-key="${key}" data-frame="${i}">Apagar</button>`:''}</div></div>`;};
  return `<div class="slots">${slot(0)}${slot(1)}</div>${hint?`<p class="tiny muted" style="margin-top:8px">${hint}</p>`:''}`;}
 const PHOTO_TIP='Celular na horizontal, de lado para você, corpo inteiro na foto e fundo sem bagunça. Foto 1 no início do movimento e foto 2 no fim. Se tirar só uma, ela já aparece.';
 const POS_TIP='Peça a alguém para fotografar de lado, com os dois corpos inteiros na foto. Você por cima ou por baixo, como na técnica.';
@@ -541,7 +550,7 @@ function photoPlan(){
  ];}
 function photoCount(){const all=photoPlan().slice(0,3).flatMap(g=>g.items);return {done:all.filter(i=>userMedia[i.key]).length,total:all.length};}
 function renderPhotos(){const groups=photoPlan(),c=photoCount();
- return `${header('Minhas fotos','Suas fotos, <span>seu jeito.</span>','Lista do que fotografar para o app mostrar você fazendo. As fotos ficam só neste celular, funcionam sem internet e entram no backup.')}
+ return `${header('Minhas fotos','Suas fotos, <span>seu jeito.</span>','Lista do que fotografar para o app mostrar você fazendo. As fotos ficam só neste celular, funcionam sem internet e entram no backup. Baixar uma foto solicita apenas uma cópia individual, sem marcar backup completo.')}
  <section class="card"><div class="row between"><strong>${c.done} de ${c.total} itens já fotografados</strong><span class="badge">${Math.round(100*c.done/Math.max(1,c.total))}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${Math.round(100*c.done/Math.max(1,c.total))}%"></div></div><div class="note" style="margin-top:12px"><strong>Como tirar:</strong> ${PHOTO_TIP}</div></section>
  ${groups.map((g,gi)=>`<section class="card" style="margin-top:15px"><h2 class="section-title">${g.title}</h2><p class="small muted">${g.sub}</p>${g.items.map(it=>{const done=!!userMedia[it.key];return `<details class="photo-item ${done?'done':''}"><summary><span class="check">${done?'✓':'○'}</span><span class="pname">${esc(it.name)}</span>${it.ex?`<button class="linklike" data-action="exercise" data-id="${it.ex.id}">Ver</button>`:''}</summary>${it.ex?`<div class="row" style="gap:10px;margin:8px 0">${remoteImages(it.ex)?animatedPhoto(remoteImages(it.ex),'mini'):''}<a class="linklike" href="${exVideoUrl(it.ex)}" target="_blank" rel="noopener noreferrer">Vídeos no YouTube ↗</a></div>`:''}${photoSlots(it.key,it.tip||'')}</details>`;}).join('')}</section>`).join('')}`;}
 
@@ -784,6 +793,7 @@ content.addEventListener('click',e=>{
  if(action==='resumeLocalDraft'){resumeLocalDiaryDraft(btn.dataset.draftId);return;}
  if(action==='discardLocalDraft'){discardLocalDiaryDraft(btn.dataset.draftId);return;}
  if(action==='storageDiagnostic'){checkLocalStorageDiagnostic();return;}
+ if(action==='mediaDownload'){downloadOwnPhoto(btn.dataset.key,Number(btn.dataset.frame));return;}
  if(action==='sharePublicApp'){sharePublicApp();return;}
  if(action==='loadExternalImages'){const gallery=btn.parentElement.querySelector('[data-external-gallery]');if(!gallery)return;for(const img of gallery.querySelectorAll('img[data-external-src]')){const url=img.dataset.externalSrc;if(url.startsWith('https://exercise-dataset.com/images/flat/'))img.src=url;}gallery.hidden=false;btn.textContent='Ilustrações solicitadas';btn.disabled=true;return;}
  if(action==='diaryClearFilters'){diaryQuery='';diaryKind='todos';diaryLimit=12;document.getElementById('diary-search').value='';document.getElementById('diary-kind').value='todos';refreshDiaryHistory();document.getElementById('diary-search').focus();return;}

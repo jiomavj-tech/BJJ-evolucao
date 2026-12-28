@@ -141,3 +141,6 @@ fieldset.plain{border:0;padding:0;margin:0;min-width:0}fieldset.plain legend{fon
 .storage-diagnostic dl{margin:10px 0}
 .storage-diagnostic dt{font-weight:700;color:var(--muted);overflow-wrap:anywhere}
 .storage-diagnostic dd{margin:2px 0 9px;overflow-wrap:anywhere}
+
+/* Cópia explícita de fotos próprias: controles não comprimem as duas colunas. */
+.slots{grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}.slot{min-width:0}.slot [data-action="mediaDownload"]{min-height:44px;overflow-wrap:anywhere}
