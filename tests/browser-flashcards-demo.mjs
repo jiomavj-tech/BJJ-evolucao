@@ -18,7 +18,7 @@ try{
  const q=await c.newPage();await q.goto(url);await q.locator('#persist').check();await q.locator('#direction').selectOption('pt');await q.locator('#query').fill('guarda fechada');await q.locator('#show').click();await q.locator('#remember').click();
  await p.waitForFunction(()=>!document.querySelector('#persist').checked&&document.querySelector('#progress').innerText.includes('Outra aba'));assert.equal(JSON.parse(await q.evaluate(k=>localStorage.getItem(k),KEY)).marks['pt:g-fechada'],'lembrei');
  assert.equal(await p.evaluate(k=>localStorage.getItem(k),STATE),raw);assert.equal(await q.evaluate(k=>localStorage.getItem(k),STATE),raw);
- await q.evaluate(k=>localStorage.setItem(k,'{"schema":999,"marks":{}}'),KEY);await q.reload();await q.locator('#persist').check();assert.equal(await q.locator('#persist').isChecked(),false);assert.equal(await q.evaluate(k=>localStorage.getItem(k),KEY),'{"schema":999,"marks":{}}');
+ await q.evaluate(k=>localStorage.setItem(k,'{"schema":999,"marks":{}}'),KEY);await q.reload();await q.locator('#persist').click();assert.equal(await q.locator('#persist').isChecked(),false);assert.equal(await q.evaluate(k=>localStorage.getItem(k),KEY),'{"schema":999,"marks":{}}');
  console.log('FLASHCARDS: '+JSON.stringify({width,offline:true,ambiguity:true,keyboard:true,axe:0,localOptional:true,conflictPreserved:true,legacyInvalidPreserved:true,appStateUntouched:true}));await c.close();
  }
 }finally{await browser.close();}
