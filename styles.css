@@ -172,3 +172,7 @@ button.linklike{min-height:24px;min-width:24px}
 .chart-data-table th,.chart-data-table td{overflow-wrap:anywhere;word-break:normal}
 .chart-data-table tbody th[scope="row"]{font-size:inherit;color:var(--text);font-weight:700;padding:8px 4px;border-top:1px solid var(--border);vertical-align:middle}
 @media(max-width:480px){.seg[aria-label="Período dos gráficos"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.slot [data-action="mediaPick"],.photo-item [data-action="exercise"]{min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.photo-item summary .pname{min-width:0;overflow-wrap:anywhere}
+.photo-item .photo-reference{flex-wrap:wrap;min-width:0}
