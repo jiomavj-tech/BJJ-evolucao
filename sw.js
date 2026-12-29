@@ -2,7 +2,7 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v47-repair-dd936f8e6c8aef18d5fc182c';
+const BUILD='v47-repair-34bba84cdef1d6678689b9ef';
 const MANIFEST={
   "index.html": "69986cb6294f7da95775b1534f80cdd7fef4e4e2cd11664b8d4161d099138ac3",
   "privacidade.html": "e468982a70b52dc528b6809c13941942bd0daef75db1f386018cea8425a6897f",
@@ -33,7 +33,7 @@ const MANIFEST={
   "positions.mjs": "4cdff66e4ecbe939394c190901c2d25f20038c73e8493680505fb0ce526115de",
   "quick.mjs": "71349bc0b4c5e6ecd9bae4bc2d67601ba51ac3f9e19f71719550dc91b13f4638",
   "illu-engine.mjs": "663be0dd7c413ac9c588fc2122528972224f0c21eee8302556f69a9a64f2fa9b",
-  "illu-data.mjs": "3e992e3961cf5551a6d45ba15896ad6c8d5424d618b1a528dddad85245c4c7a9",
+  "illu-data.mjs": "e0a411ee7e9c52ba41e116fceb502f95b82e1558e3d93e2a7c0fe2ec9f6f6c67",
   "media.mjs": "f5e8d3bb38ba0af1c4cad8972b7f32917a5ed66b407f151239c01181c9059e35",
   "backup-inspection.mjs": "7740980526603cd37a3ea84973b20891ad91d883eedfbe5fa4fec79863c50a8d",
   "raw-recovery-copy.mjs": "5691db9f8bab3cd107b9ca8a77073668c54bffe104aa777a9f5c73eaa1a74bda",

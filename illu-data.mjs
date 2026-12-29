@@ -286,9 +286,9 @@ export const ILLU = {
   barra: {
     title: 'Barra fixa assistida', scene: bar(-6) + chair(212), zoom: [180, 100, 0.86],
     keys: [
-      { label: 'Segure a barra com os pés apoiados numa cadeira firme, braços esticados', pose: { x: 172, t: -82, f: 1, pin: ['handA', 186, -6], A: [-90, -90], B: [-88, -88], P: [60, 10, 0], Q: [58, 12, 0] } },
-      { label: 'Puxe os cotovelos para baixo até o queixo passar da barra', pose: { x: 172, t: -82, f: 1, pin: ['handA', 186, -6], A: [80, -98], B: [82, -96], P: [52, 32, 0], Q: [50, 34, 0] }, arrows: [[120, 60, 120, 20]], hold: 600 },
-      { label: 'Desça devagar até esticar os braços', pose: { x: 172, t: -82, f: 1, pin: ['handA', 186, -6], A: [-90, -90], B: [-88, -88], P: [60, 10, 0], Q: [58, 12, 0] }, move: 1800 }
+      { label: 'Segure a barra com os pés apoiados numa cadeira firme, braços esticados', pose: { x: 170, y: 112, t: -84, f: 1, A: { to: [186, -4], bend: 1 }, B: { to: [182, -4], bend: 1 }, P: { to: [228, 144], bend: 1, foot: 0 }, Q: { to: [224, 144], bend: 1, foot: 0 } } },
+      { label: 'Puxe os cotovelos para baixo até o queixo passar da barra; as pernas só ajudam', pose: { x: 168, y: 80, t: -86, f: 1, hd: -10, A: { to: [186, -4], bend: -1 }, B: { to: [182, -4], bend: -1 }, P: { to: [228, 144], bend: 1, foot: 0 }, Q: { to: [224, 144], bend: 1, foot: 0 } }, arrows: [[120, 70, 120, 30]], hold: 600 },
+      { label: 'Desça devagar até esticar os braços', pose: { x: 170, y: 112, t: -84, f: 1, A: { to: [186, -4], bend: 1 }, B: { to: [182, -4], bend: 1 }, P: { to: [228, 144], bend: 1, foot: 0 }, Q: { to: [224, 144], bend: 1, foot: 0 } }, move: 1800 }
     ],
     tips: ['O apoio dos pés tira parte do peso. Use só o necessário para fazer com controle.'],
     mat: 'Força de puxar com pegada: trazer o adversário para perto, subir nas costas, segurar a pegada do kimono.'
