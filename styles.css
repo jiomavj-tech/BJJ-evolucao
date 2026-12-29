@@ -179,3 +179,31 @@ button.linklike{min-height:24px;min-width:24px}
 
 #tech-extra-filters>summary{min-height:44px;overflow-wrap:anywhere}
 [data-action="techClearFilters"]{min-height:44px;text-align:left}
+/* v4.7 — animações próprias dos exercícios, passo a passo e ilustrações RepDB locais */
+.illu{margin:12px 0;padding:12px;background:#18261f;border:1px solid #3b5444;border-radius:16px}
+.illu-stage{position:relative;border-radius:12px;overflow:hidden;background:#14231c}
+.illu-svg{display:block;width:100%;height:auto;aspect-ratio:360/230}
+.illu-badge{position:absolute;top:8px;left:8px;background:rgba(12,21,19,.82);color:var(--text);font-weight:800;font-size:13px;padding:3px 9px;border-radius:999px}
+.illu-view{position:absolute;top:8px;right:8px;background:rgba(12,21,19,.82);color:var(--orange);font-size:12px;padding:3px 9px;border-radius:999px}
+.illu-cap{display:flex;gap:10px;align-items:flex-start;margin:10px 2px 6px;font-size:17px;font-weight:700;line-height:1.35;min-height:48px}
+.illu-cap-num,.illu-num{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#101a12;font-weight:900;font-size:15px}
+.illu-ctrl{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}.illu-ctrl .btn{min-height:44px;flex:1 1 auto}
+.illu-steps{list-style:none;margin:6px 0 4px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.illu-step{background:#14211d;border:2px solid transparent;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:6px}
+.illu-step.on{border-color:var(--accent)}
+.illu-step-btn{position:relative;display:block;width:100%;padding:0;border:0;background:none;border-radius:9px;overflow:hidden;min-height:44px}
+.illu-step-btn svg{display:block;width:100%;height:auto}
+.illu-step-btn .illu-num{position:absolute;top:5px;left:5px;width:24px;height:24px;font-size:13px}
+.illu-step-txt{font-size:14px;line-height:1.35}
+.illu-tips{margin:8px 0;padding-left:20px;color:var(--muted);font-size:14px}
+.illu-mistake{display:grid;grid-template-columns:minmax(110px,40%) 1fr;gap:10px;align-items:center;margin:10px 0;padding:10px;border:1px solid #7a3f3f;background:#2a1a1a;border-radius:12px}
+.illu-mistake-fig{position:relative;border-radius:9px;overflow:hidden}.illu-mistake-fig svg{display:block;width:100%;height:auto}
+.illu-x{position:absolute;top:2px;right:6px;color:#ff7a7a;font-size:26px;font-weight:900;line-height:1}
+.illu-mistake p{margin:4px 0;font-size:14px}.illu-fix{color:#cfe8c0}
+.illu-mat{display:flex;gap:10px;align-items:flex-start;margin:10px 0;padding:11px 12px;border-radius:12px;background:#22301f;border:1px solid #5b7a3e}
+.illu-mat span{font-size:22px;line-height:1}.illu-mat p{margin:3px 0 0;font-size:15px}
+.rep-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.rep-pair.one{grid-template-columns:minmax(0,320px)}
+.rep-frame{margin:0;background:#fff;border-radius:10px;overflow:hidden}.rep-frame img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain}
+.rep-frame figcaption{display:flex;gap:6px;align-items:center;padding:6px 8px;background:#1b2a25;color:var(--text);font-size:14px;font-weight:700}
+.rep-more>summary{min-height:44px;display:flex;align-items:center}
+@media (max-width:420px){.illu{padding:9px}.illu-cap{font-size:16px}.illu-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.illu-mistake{grid-template-columns:1fr}}

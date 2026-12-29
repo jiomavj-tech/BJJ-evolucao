@@ -15,8 +15,8 @@ try{
  }
  await p.locator('[data-action="libMode"][data-mode="tecnicas"]').click();await p.locator('#tech-list button[data-action="techView"]').first().click();await p.locator('[data-action="techBack"]').click();
  await p.locator('[data-action="libMode"][data-mode="exercicios"]').click();await p.locator('[data-action="exercise"][data-id="bird-dog"]').click();
- assert.equal(hits.length,0);await p.locator('[data-action="loadExternalImages"]').click();await p.locator('[data-external-gallery]').scrollIntoViewIfNeeded();await p.waitForFunction(()=>Array.from(document.querySelectorAll('[data-external-gallery] img[src]')).length===2);
- for(let i=0;i<30&&hits.length<2;i++)await p.waitForTimeout(100);assert.equal(hits.length,2);
+ await p.locator('figure.illu svg.illu-svg').waitFor();await p.locator('.rep-more summary').click();await p.waitForFunction(()=>Array.from(document.querySelectorAll('.rep-more img')).filter(i=>i.complete&&i.naturalWidth>0).length===2);
+ await p.waitForTimeout(200);assert.equal(hits.length,0,'ilustrações locais, sem servidor externo');
  await p.locator('#settings-shortcut').click();
  const dlPromise=p.waitForEvent('download');await p.locator('[data-action="export"]').click();const dl=await dlPromise;assert.match(dl.suggestedFilename(),/\.json$/);
  await p.waitForTimeout(150);assert.deepEqual(await p.evaluate(()=>window.cspViolations),[],'nenhuma violação no uso normal');
@@ -46,5 +46,5 @@ try{
  for(const route of ['demonstracao.html','regras.html','flashcards.html','privacidade.html']){
   await q.goto(root+route);await q.locator('h1').waitFor();assert.deepEqual(await q.evaluate(()=>window.cspViolations),[]);
  }
- await offline.close();console.log('CSP: uso normal 5 páginas sem violações; 20 probes bloqueados antes da rede; RepDB opt-in e offline preservados.');
+ await offline.close();console.log('CSP: uso normal 5 páginas sem violações; 20 probes bloqueados antes da rede; ilustrações locais sem rede externa e offline preservados.');
 }finally{await browser.close();}

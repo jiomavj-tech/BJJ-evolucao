@@ -6,7 +6,7 @@ test('política CSP antecede recursos e não permite scripts externos ou inline'
   const policy=Object.fromEntries(match[1].split(';').map(p=>p.trim().split(/\s+/)).map(([k,...v])=>[k,v]));
   assert.deepEqual(policy['script-src'],["'self'"]);assert.deepEqual(policy['object-src'],["'none'"]);assert.deepEqual(policy['base-uri'],["'none'"]);assert.deepEqual(policy['worker-src'],["'self'"]);
   assert.deepEqual(policy['connect-src'],name==='index.html'?["'self'",'blob:','data:']:["'self'",'blob:']);
-  assert.deepEqual(policy['img-src'],name==='index.html'?["'self'",'data:','blob:','https://exercise-dataset.com']:["'self'",'data:','blob:']);
+  assert.deepEqual(policy['img-src'],["'self'",'data:','blob:'],'imagens só do próprio app em '+name);
   assert.ok(match.index<s.indexOf('<link')||s.indexOf('<link')===-1);
   assert.ok(!/\bon\w+="[^"]+"/.test(s));assert.ok([...s.matchAll(/<script([^>]*)>/g)].every(m=>/src="\.\/[\w.-]+\.mjs"/.test(m[1])));
  }
