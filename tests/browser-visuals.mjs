@@ -27,10 +27,9 @@ try {
     const fig = p.locator('figure.illu').first();
     if (await fig.count()) {
       animated++;
-      const before = await fig.locator('.illu-dyn').innerHTML();
-      await p.waitForTimeout(2600);
-      const after = await fig.locator('.illu-dyn').innerHTML();
-      assert.notEqual(before, after, 'a animação anda sozinha: ' + id);
+      const seen = new Set();
+      for (let i = 0; i < 8; i++) { seen.add(await fig.locator('.illu-dyn').innerHTML()); await p.waitForTimeout(330); }
+      assert.ok(seen.size >= 3, 'a animação anda sozinha: ' + id);
       const steps = await fig.locator('.illu-step-btn').count();
       assert.ok(steps >= 2, id);
       await fig.locator('.illu-step-btn').nth(1).click();
