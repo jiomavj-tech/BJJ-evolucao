@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';import {createServer} from 'node:http';import {readFile,mkdtemp,rm} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';import {chromium,webkit} from 'playwright';import {FILES} from '../scripts/generate-worker.mjs';
 const allowed=new Set([...FILES,'sw.js']),prefix='/BJJ-evolucao/',misses=[];
-const mime=f=>f.endsWith('.mjs')||f.endsWith('.js')?'text/javascript':f.endsWith('.html')?'text/html':f.endsWith('.css')?'text/css':f.endsWith('.png')?'image/png':f.endsWith('.webmanifest')?'application/manifest+json':'application/octet-stream';
+const mime=f=>f.endsWith('.mjs')||f.endsWith('.js')?'text/javascript':f.endsWith('.html')?'text/html':f.endsWith('.css')?'text/css':f.endsWith('.png')?'image/png':f.endsWith('.webp')?'image/webp':f.endsWith('.webmanifest')?'application/manifest+json':'application/octet-stream';
 const server=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://fixture').pathname;
  if(path==='/other-app/'){res.writeHead(200,{'Content-Type':'text/html'});return res.end('<!doctype html><p>Outro projeto fictício</p>');}

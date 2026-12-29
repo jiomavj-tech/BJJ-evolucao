@@ -2,7 +2,7 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v47-repair-c6ff64d8c05314500049bd48';
+const BUILD='v47-repair-dd936f8e6c8aef18d5fc182c';
 const MANIFEST={
   "index.html": "69986cb6294f7da95775b1534f80cdd7fef4e4e2cd11664b8d4161d099138ac3",
   "privacidade.html": "e468982a70b52dc528b6809c13941942bd0daef75db1f386018cea8425a6897f",
@@ -106,7 +106,7 @@ const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).joi
 async function authentic(response,path,manifest=MANIFEST){
  if(!response?.ok)return false;
  const mime=(response.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
- const expected=path.endsWith('.mjs')?['text/javascript','application/javascript']:path.endsWith('.html')?['text/html']:path.endsWith('.css')?['text/css']:path.endsWith('.png')?['image/png']:path.endsWith('.webmanifest')?['application/manifest+json','application/json']:[];
+ const expected=path.endsWith('.mjs')?['text/javascript','application/javascript']:path.endsWith('.html')?['text/html']:path.endsWith('.css')?['text/css']:path.endsWith('.png')?['image/png']:path.endsWith('.webp')?['image/webp']:path.endsWith('.webmanifest')?['application/manifest+json','application/json']:[];
  if(!expected.includes(mime))return false;
  try{return hex(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer()))===manifest[path];}catch{return false;}
 }
@@ -155,7 +155,7 @@ async function inspectHistorical(name){
   const metadata=await marker.json();if(metadata?.build!==m[1]||!metadata.manifest||typeof metadata.manifest!=='object'||Array.isArray(metadata.manifest))return null;
   const entries=Object.entries(metadata.manifest),scope=new URL(self.registration.scope);
   if(entries.length<2||entries.length>100||!Object.hasOwn(metadata.manifest,'index.html')||!Object.hasOwn(metadata.manifest,'app.mjs'))return null;
-  if(entries.some(([path,hash])=>!/^([a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(html|mjs|css|png|webmanifest)$/.test(path)||!(/^[a-f0-9]{64}$/.test(hash))||!key(path).startsWith(scope.href)))return null;
+  if(entries.some(([path,hash])=>!/^([a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(html|mjs|css|png|webp|webmanifest)$/.test(path)||!(/^[a-f0-9]{64}$/.test(hash))||!key(path).startsWith(scope.href)))return null;
   const actual=new Set((await cache.keys()).map(r=>r.url));
   if(entries.some(([p])=>!actual.has(key(p))))return null;
   if(!(await Promise.all(entries.map(async([p])=>authentic(await cache.match(key(p)),p,metadata.manifest)))).every(Boolean))return null;
