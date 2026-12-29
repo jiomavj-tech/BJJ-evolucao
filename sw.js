@@ -2,10 +2,10 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v46-repair-f8c8510c55e13ddf0609f898';
+const BUILD='v47-repair-34bba84cdef1d6678689b9ef';
 const MANIFEST={
-  "index.html": "576c2af33a7f97e2dcb17f339d0b5711137acebd6bedea14aa219396e936bacb",
-  "privacidade.html": "1062b60aa10a24a1c03e6d7bbb18b59b8e39545b6615465d0972e3c2afa6f681",
+  "index.html": "69986cb6294f7da95775b1534f80cdd7fef4e4e2cd11664b8d4161d099138ac3",
+  "privacidade.html": "e468982a70b52dc528b6809c13941942bd0daef75db1f386018cea8425a6897f",
   "flashcards.html": "edadad40a7fbcc36adbca2bffac5a3d91570e97d498f1ab5d4193711820fb2ae",
   "flashcards.mjs": "784d162ed7382ff516bbb2f3f4e192bd08aa101e2cb06120b7e3422dae32ad44",
   "flashcards-page.mjs": "b52b345bc9bdab7dc962dbae6242aac3e67d4bbcaccd4fda30d2c946b2a2194f",
@@ -18,13 +18,13 @@ const MANIFEST={
   "timers.mjs": "25c3f5dab80ea5e7376e28713d976b3553f6454f980eb6a6635f05ed7c566780",
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
-  "styles.css": "a0ece9c5e16e9ed4c8cccc61d0783ae8475b176b0416f32fb6ce54bb8516252c",
-  "app.mjs": "c4666ee608d0ac75d6300843b4bf8dc98de57d1e8220e0aff9fadc0c93ecfda2",
+  "styles.css": "2692c3c684d6dad35b6dc29916dfc2c2e35da87e2fc26dfc273abf9dea80fd2d",
+  "app.mjs": "08b31b116eb49ff76e87fbb4b1ad1c07ba27a8e6db56295595df47e1f4a10987",
   "reports.mjs": "8e7566f714b20a33186b48dd4fc1b33730f9b6e0bd7291e72a57c8da1b15749b",
   "core.mjs": "57342e9190db42737dce6e33a7ed4978d93b01ba6b54e88aa56404d6a6edd695",
   "evolution.mjs": "c06bdddf427353cac9b73c4e905791436a32b4b7d9b675163d5c2c61aa4445d1",
   "gamification.mjs": "f968d19a6da02f1fb90248f6aa18e44218d6eb1dde60c0080d0191d4aaa69683",
-  "visuals.mjs": "5f981290f32db897a65bf0cd8e8ec8877922b21cb697e9682417d7c3f0377a5a",
+  "visuals.mjs": "5d531de196389652a278d69591b02992de26ba8536a526843c878e5854a9cf2e",
   "techniques.mjs": "08ff7e32fb57d48991f5e5463901fe254d9f35ce18174889abc7f362e8683cf8",
   "study-paths.mjs": "714baaff0d1359e900caee868e0d94fb1a15795b7608b177e852993a7500c001",
   "navigation-memory.mjs": "cb918591f173207740e6aff7c23046b4371b66bc2f6c1470d69ec167206680a9",
@@ -32,7 +32,8 @@ const MANIFEST={
   "count-coverage.mjs": "7e555d8f913deeb7958eef930ce989845f7ba76875e15ee878e5f40fca27f8de",
   "positions.mjs": "4cdff66e4ecbe939394c190901c2d25f20038c73e8493680505fb0ce526115de",
   "quick.mjs": "71349bc0b4c5e6ecd9bae4bc2d67601ba51ac3f9e19f71719550dc91b13f4638",
-  "drawings.mjs": "e7a3ce3070bae4729ae7f01199f44c415bea3cc2b4782c7013713b4d7b8a6e73",
+  "illu-engine.mjs": "663be0dd7c413ac9c588fc2122528972224f0c21eee8302556f69a9a64f2fa9b",
+  "illu-data.mjs": "e0a411ee7e9c52ba41e116fceb502f95b82e1558e3d93e2a7c0fe2ec9f6f6c67",
   "media.mjs": "f5e8d3bb38ba0af1c4cad8972b7f32917a5ed66b407f151239c01181c9059e35",
   "backup-inspection.mjs": "7740980526603cd37a3ea84973b20891ad91d883eedfbe5fa4fec79863c50a8d",
   "raw-recovery-copy.mjs": "5691db9f8bab3cd107b9ca8a77073668c54bffe104aa777a9f5c73eaa1a74bda",
@@ -51,7 +52,50 @@ const MANIFEST={
   "manifest.webmanifest": "dc03dd1426cad019f67ad3478fbb1abc44cadde22cd391a4470addce8fdeb1b7",
   "assets/icon-180.png": "01aea1a3c7353283c5a351e79e88ff20234c70626a06ee491440b1c687d7a6d5",
   "assets/icon-192.png": "785ea8df7226d75155096fad81f3a31963717d5a5a2733190bc73c7f4a85a73d",
-  "assets/icon-512.png": "634834a09fbaff83463c672614b3eea242b6a1611af27d053d018be8ed21b84c"
+  "assets/icon-512.png": "634834a09fbaff83463c672614b3eea242b6a1611af27d053d018be8ed21b84c",
+  "assets/repdb/90-90-switch-peak.webp": "f32ce930baa5bb0ed056c72bc9951597bf5572c89ef94082444d9f353c9a1bec",
+  "assets/repdb/90-90-switch-start.webp": "26ba1456fd5d9387919d50e6c510bc18c98f98ca0654245d9599f50d35b27b9b",
+  "assets/repdb/band-assisted-pull-ups-peak.webp": "7d069ef83bc1542db7702f7b1d5453916787f2e7861934e02b8a724068201e49",
+  "assets/repdb/band-assisted-pull-ups-start.webp": "efb2625e1a6a691b442b1b8cc32ef91f5cea1e15e350abfd409e8d1fde0ea25f",
+  "assets/repdb/banded-pallof-press-peak.webp": "035fc270954ae447d0bbbcb019d71e52859a2e73ca657379d5545de4c1f79414",
+  "assets/repdb/banded-pallof-press-start.webp": "621cf743c6e399c7421513abd4f996a682ac4fe2c6483f512ae299b2e2a8a3db",
+  "assets/repdb/banded-standing-row-peak.webp": "7283e53373637e0aacdcf8e3fc0d6ded8920d342661c16774b8e5ce7c1d08cd4",
+  "assets/repdb/banded-standing-row-start.webp": "8d1d295d2e517be6b1f9d302eab88e13608a28744b86de74d7e4e452a698df9d",
+  "assets/repdb/bird-dog-peak.webp": "456923f6894e9737d927aae44261687f939c4f1a9d23d8018ace55bd9a9c8b5e",
+  "assets/repdb/bird-dog-start.webp": "ec53796fbd6c4eff423aea9f6d05faa5c0d88946f74a63da1daa45f73da6e591",
+  "assets/repdb/bodyweight-squat-peak.webp": "d06462ba7470ff34695e8dd3fc1a90a1ce4520a407e436433ed45f639d7e7a4d",
+  "assets/repdb/bodyweight-squat-start.webp": "4a60f7025c29ef528140ce86c74a96202ae5c700b7787cb06e891338081126ca",
+  "assets/repdb/box-squat-peak.webp": "f8adb0d892de1ed86ba3de91b74296811b21f7296b312120da49ad1f7370847e",
+  "assets/repdb/box-squat-start.webp": "091c1c220c3b62e638142c5c5e83dcf07409915e4274bf0ba74a39a3983d47fd",
+  "assets/repdb/cat-cow-main.webp": "04e1d17ecc2ce21c7ce5d8bbb6386d53dbc2aac89f14d9946158e6ef4960401e",
+  "assets/repdb/db-bench-press-peak.webp": "78b09b52d0232235dd317e4362a3743c06a057c74c555aa9e331c9292a05c62e",
+  "assets/repdb/db-bench-press-start.webp": "9cc699a60007158c7540cf6b24727be4c5abcaae8a47edfa4808025f7b6eacb0",
+  "assets/repdb/dead-bug-peak.webp": "cd83d2f7aec12bfc04eafbdf6b2067443dd7194f1a34bb53ed8f79e67ad3f187",
+  "assets/repdb/dead-bug-start.webp": "9fd217b722f1b49607903917c554e7532dfb77266f67543efc76ed416c3e434c",
+  "assets/repdb/dead-hang-main.webp": "53c4c2bdedba369e5c302bf58c69388fa89a223f4f30445a610b1ed1ae08420e",
+  "assets/repdb/dumbbell-farmers-walk-main.webp": "cdd955d354c705c639bdf0f7bd354e9518893bcb450f893882c8f7e8d0c86ba5",
+  "assets/repdb/dumbbell-romanian-deadlift-peak.webp": "b314c8ca72f445b5aa5c8b7697bc61ede6740ee58ef729311b3931eee0e45f48",
+  "assets/repdb/dumbbell-romanian-deadlift-start.webp": "89cc2f28aea4da32e2988c63f1f4369a328d900c40be3f5c641e9fffbffeef65",
+  "assets/repdb/glute-bridge-peak.webp": "e0f8f505ed78bb84f866c4d744abd9132795f0fdf7bba4547a85b8dbd24e3f92",
+  "assets/repdb/glute-bridge-start.webp": "34e09155d083bea5bb55e235cd5b9d61a13b302d6bc721fe01540304efc00e3d",
+  "assets/repdb/isometric-split-squat-main.webp": "9415d0f32bfdb38120f29a4580d6ff13f58a5671dd8a2ca30af160dd8c96fba2",
+  "assets/repdb/lat-pulldown-peak.webp": "5045afd713161db9944719f7168c492ca7d9a822bc54c9cd23b085b3c904810c",
+  "assets/repdb/lat-pulldown-start.webp": "4cb61a49bfacf947b81d86c8f6c51735bcf5e7c073297a3cb67e9a71d59292a6",
+  "assets/repdb/leg-press-peak.webp": "2115ffe5c1363ad8de2b4410ef20ce43aa4b4959dcd2fb77de1579772c9c49ae",
+  "assets/repdb/leg-press-start.webp": "68c7769b023cab2ffd3d5fd1877fc7d2b1d102f9a1b0412ae67f9cf412f38dd2",
+  "assets/repdb/plank-main.webp": "cfa10a00babd09bce62e5953007fc4b322757fda54d7379c3042acc27676263e",
+  "assets/repdb/push-up-peak.webp": "c11e6746ea723d9e5699f149eb8903172118a44c7d435a0d30551a4732a87ef3",
+  "assets/repdb/push-up-start.webp": "55e3ebf775129451c97ccfc191e50cfb2c0a51c016bcac401477f504624554e6",
+  "assets/repdb/seated-cable-row-peak.webp": "b6c89248754775244d474ca1c0920635048295e62943110673a283aa8f9408ea",
+  "assets/repdb/seated-cable-row-start.webp": "6da660d7da5d9cf216fe062d02c53a8b0331f3be0ea39176381653cd5eac2d0f",
+  "assets/repdb/single-leg-glute-bridge-peak.webp": "2bba31c84237c130a4ff69cee5ee338b76e03261db8d3416a60d3f427e6f4b39",
+  "assets/repdb/single-leg-glute-bridge-start.webp": "7b263aa9dac8599e31c3f9f79b5b53df9ab4cdcebe29df2fa5da0c72a622d925",
+  "assets/repdb/stationary-bike-main.webp": "0c3275ababdecb811035c7c8cbe8a98478f1628fdd03f9a504b323842e8cf364",
+  "assets/repdb/step-ups-peak.webp": "a696c485ddb70290d16670499724bbf938a812a79988911e31ac85d8aab19ed0",
+  "assets/repdb/step-ups-start.webp": "d11c9a89fd52b66b3cc1e8591253b7a8581ff9d42223d84cfda1d5c5e70304e5",
+  "assets/repdb/walking-main.webp": "3fa1fd7372b06fce3e007d98a789d18f0e3beb97d41211ddad6a7fc99c6462c7",
+  "assets/repdb/wall-push-ups-peak.webp": "bc6204c9884a7a42a125ddb461cc2bac9e8f14e7e444291a17005f0805d3d7a1",
+  "assets/repdb/wall-push-ups-start.webp": "53e1f042228c66a94ca3a59611bc4c7b7ab9b8d074151fae3665d39a967587ed"
 };
 const FILES=Object.keys(MANIFEST);
 const PREFIX='bjj-evolucao-static-'+BUILD+'-gen-';
@@ -62,7 +106,7 @@ const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).joi
 async function authentic(response,path,manifest=MANIFEST){
  if(!response?.ok)return false;
  const mime=(response.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
- const expected=path.endsWith('.mjs')?['text/javascript','application/javascript']:path.endsWith('.html')?['text/html']:path.endsWith('.css')?['text/css']:path.endsWith('.png')?['image/png']:path.endsWith('.webmanifest')?['application/manifest+json','application/json']:[];
+ const expected=path.endsWith('.mjs')?['text/javascript','application/javascript']:path.endsWith('.html')?['text/html']:path.endsWith('.css')?['text/css']:path.endsWith('.png')?['image/png']:path.endsWith('.webp')?['image/webp']:path.endsWith('.webmanifest')?['application/manifest+json','application/json']:[];
  if(!expected.includes(mime))return false;
  try{return hex(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer()))===manifest[path];}catch{return false;}
 }
@@ -111,7 +155,7 @@ async function inspectHistorical(name){
   const metadata=await marker.json();if(metadata?.build!==m[1]||!metadata.manifest||typeof metadata.manifest!=='object'||Array.isArray(metadata.manifest))return null;
   const entries=Object.entries(metadata.manifest),scope=new URL(self.registration.scope);
   if(entries.length<2||entries.length>100||!Object.hasOwn(metadata.manifest,'index.html')||!Object.hasOwn(metadata.manifest,'app.mjs'))return null;
-  if(entries.some(([path,hash])=>!/^([a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(html|mjs|css|png|webmanifest)$/.test(path)||!(/^[a-f0-9]{64}$/.test(hash))||!key(path).startsWith(scope.href)))return null;
+  if(entries.some(([path,hash])=>!/^([a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(html|mjs|css|png|webp|webmanifest)$/.test(path)||!(/^[a-f0-9]{64}$/.test(hash))||!key(path).startsWith(scope.href)))return null;
   const actual=new Set((await cache.keys()).map(r=>r.url));
   if(entries.some(([p])=>!actual.has(key(p))))return null;
   if(!(await Promise.all(entries.map(async([p])=>authentic(await cache.match(key(p)),p,metadata.manifest)))).every(Boolean))return null;

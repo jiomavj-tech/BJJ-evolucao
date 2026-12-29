@@ -1,8 +1,16 @@
-# BJJ Evolução — v3.2 (PWA)
+# BJJ Evolução — v4.7 (PWA)
 
 Aplicativo gratuito para acompanhar a evolução no jiu-jitsu: técnicas, faixa, diário de treino e preparação física (calistenia e musculação). Funciona no celular Android pelo GitHub Pages, sem login: os dados ficam no aparelho. Código sob licença MIT.
 
 App publicado: https://jiomavj-tech.github.io/BJJ-evolucao/
+
+## Revisão v4.7 — 29/12/2026
+
+- Exercícios com animação própria: 32 dos 39 exercícios ganharam uma figura de perfil (ou de frente, quando o movimento só aparece assim) que se move suavemente entre 2 e 5 posições, com o passo atual escrito embaixo, botões Anterior/Pausar/Próximo, quadros numerados para tocar, setas de direção, destaque da parte que trabalha (pegada, escápulas) e, nos principais, o erro comum em vermelho com a correção.
+- Cada exercício diz o que melhora no jiu-jitsu (bloco "No jiu-jitsu").
+- Ilustrações RepDB (licença Free Tier, uso em app com crédito) agora ficam guardadas no próprio app: aparecem sem botão, sem internet e sem consultar servidor externo. Nos 7 exercícios de academia/elástico sem animação própria, elas são a demonstração principal (início e fim lado a lado). A CSP deixou de liberar o servidor externo de imagens.
+- Os antigos bonequinhos de palito de 2 quadros (drawings.mjs) e os diagramas de 3 quadros foram substituídos. As animações foram desenhadas a partir dos passos do app, sem usar imagens de terceiros como referência.
+- Movimento reduzido: com "reduzir movimento" ligado no celular a figura fica parada e os passos avançam pelos botões.
 
 ## Revisão v3.2 — 28/12/2026
 
