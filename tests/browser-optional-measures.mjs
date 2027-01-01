@@ -3,15 +3,17 @@ import {readFile} from 'node:fs/promises';
 import {chromium,webkit} from 'playwright';
 const browser=await (process.env.BROWSER==='webkit'?webkit:chromium).launch({headless:true});
 try{
- const c=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
- const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
+ const c=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true,timezoneId:'UTC'});
+ // Six synthetic same-month records: freeze mid-month so Jan 1 / month boundaries do not change the intended coverage assertion.
+ const fixed=new Date('2027-01-15T12:00:00Z');
+ const day=n=>{const d=new Date(fixed);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
  const legacy={id:'legacy',type:'bjj',date:day(-2),title:'Aula legado',duration:45,note:'',plan:'referencia-legada'};
  const zero={id:'zero',type:'bjj',date:day(-1),title:'Aula zero',duration:40,rounds:0,sweeps:0,passes:0,takedowns:0,rpe:5,kind:'nogi',note:''};
  const sl=(id,start,end)=>({id,kind:'bjj',start,end,days:[0,1,2,3,4,5,6]});
  const plan={id:'p',name:'Confirmação opcional',start:day(-3),end:day(-3),length:'dia',slots:[sl('a','07:00','08:00'),sl('b','09:00','10:00')],log:{}};
  const s={schema:1,profile:{name:'Fixture medidas',belt:'azul',style:'guarda',goal:'forca',level:'iniciante',equipment:'corpo',days:2,readiness:3,caution:false},history:[legacy,zero],plan,workout:null};
  await c.addInitScript(s=>{if(!localStorage.getItem('calistenia_bjj_v1'))localStorage.setItem('calistenia_bjj_v1',JSON.stringify(s));},s);
- const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:8765/');
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.clock.setFixedTime(fixed);await p.goto('http://127.0.0.1:8765/');
  const raw=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('calistenia_bjj_v1')));
  const absent=(r,fields=['rounds','sweeps','passes','takedowns','rpe','kind'])=>{for(const k of fields)assert.equal(Object.hasOwn(r,k),false,k+' deve ficar ausente');};
  const fields=['rounds','sweeps','passes','takedowns'],blank=async()=>{for(const k of [...fields,'rpe','kind'])assert.equal(await p.locator('#bjj-'+k).inputValue(),'');};
