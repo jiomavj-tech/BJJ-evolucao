@@ -1,3 +1,7 @@
+## V4.8 — Demonstração interativa de treino
+
+A página de dados fictícios agora reutiliza o mesmo componente visual, motor de intervalos e sinais do treino físico. É possível testar trabalho/descanso, avanço automático, pausa, confirmação e salvamento simulados. Tudo fica em memória e não toca perfil, diário, XP ou histórico; os cartões de evolução anteriores permanecem.
+
 # BJJ Evolução — v3.2 (PWA)
 
 Aplicativo gratuito para acompanhar a evolução no jiu-jitsu: técnicas, faixa, diário de treino e preparação física (calistenia e musculação). Funciona no celular Android pelo GitHub Pages, sem login: os dados ficam no aparelho. Código sob licença MIT.
