@@ -9,8 +9,8 @@ async function init(ctx,fixture=null){
   if(fixture&&!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(fixture));
   const d=Date.now.bind(Date),m=performance.now.bind(performance);window.wallOffset=0;window.monoOffset=0;Date.now=()=>d()+wallOffset;Object.defineProperty(performance,'now',{configurable:true,value:()=>m()+monoOffset});
   // Count simple cue attempts and wake-lock release deterministically; no audible claims.
-  window.qaBeeps=0;window.qaWakeHeld=0;
-  class MockAudio{state='suspended';currentTime=0;destination={};resume(){this.state='running';return Promise.resolve()}createOscillator(){return {frequency:{value:0},connect(){},start(){window.qaBeeps++},stop(){}}}createGain(){return {gain:{value:0},connect(){}}}}
+  window.qaBeeps=0;window.qaTones=[];window.qaWakeHeld=0;
+  class MockAudio{state='suspended';currentTime=0;destination={};resume(){this.state='running';return Promise.resolve()}createOscillator(){return {frequency:{value:0},connect(){},start(at){window.qaBeeps++;window.qaTones.push({hz:this.frequency.value,at})},stop(){}}}createGain(){return {gain:{value:0},connect(){}}}}
   Object.defineProperty(window,'AudioContext',{configurable:true,value:MockAudio});
   Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async()=>{window.qaWakeHeld++;let released=false;return {addEventListener(){},release:async()=>{if(!released){released=true;window.qaWakeHeld--}}}}}});
   Object.defineProperty(navigator,'vibrate',{configurable:true,value:()=>true});
@@ -43,19 +43,19 @@ async function free(width){
   await p.locator('#interval-resume').click();await stage(p,'DESCANSO');await advance(p,30);await stage(p,'TRABALHO');
   await advance(p,30);await stage(p,'DESCANSO');await progress(p,2,3);
   await advance(p,30);await stage(p,'TRABALHO');await advance(p,30);await stage(p,'CONCLUÍDO');await progress(p,3,3);
-  assert.equal(await p.locator('#interval-face').innerText(),'00:00');assert.equal(await p.evaluate(()=>qaBeeps),5,'Five cues, no extra final rest');assert.equal(await p.evaluate(()=>qaWakeHeld),0);
+  assert.equal(await p.locator('#interval-face').innerText(),'00:00');assert.equal(await p.evaluate(()=>qaBeeps),7,'Five transition cues: single work/rest tones and triple end, no extra final rest');assert.deepEqual(await p.evaluate(()=>qaTones.map(x=>x.hz)),[440,900,440,900,900,660,900]);assert.deepEqual(await p.evaluate(()=>qaTones.slice(-3).map(x=>x.at)),[0,.19,.38]);assert.equal(await p.evaluate(()=>qaWakeHeld),0);
   assert.equal(await p.evaluate(()=>JSON.stringify({...localStorage})),before);
   await layout(p,width,'free-done');
   await p.locator('#interval-configure').click();await p.locator('#interval-work').selectOption('custom');await p.locator('#interval-custom').fill('7');await p.locator('#interval-rest').fill('0');await p.locator('#interval-sets').selectOption('2');
-  await p.locator('#interval-start').click();await stage(p,'TRABALHO');await advance(p,7);await progress(p,1,2);await stage(p,'TRABALHO');await advance(p,7);await stage(p,'CONCLUÍDO');assert.equal(await p.evaluate(()=>qaBeeps),7);
+  await p.locator('#interval-start').click();await stage(p,'TRABALHO');await advance(p,7);await progress(p,1,2);await stage(p,'TRABALHO');await advance(p,7);await stage(p,'CONCLUÍDO');assert.equal(await p.evaluate(()=>qaBeeps),11);
   await p.locator('#interval-configure').click();await p.locator('#interval-work').selectOption('30');await p.locator('#interval-rest').fill('30');await p.locator('#interval-start').click();
-  await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));});await stage(p,'PAUSADO');assert.match(await p.locator('#interval-warning').innerText(),/oculta/);await advance(p,90);assert.equal(await p.evaluate(()=>qaBeeps),7);
+  await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));});await stage(p,'PAUSADO');assert.match(await p.locator('#interval-warning').innerText(),/oculta/);await advance(p,90);assert.equal(await p.evaluate(()=>qaBeeps),11);
   await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'));});
   await p.locator('#interval-stop').click();await stage(p,'ENCERRADO');
   // Existing manual rest still works, no automatic or historical record.
   await p.locator('[data-action="timerMode"][data-mode="cal"]').click();await p.locator('#cal-set').click();assert.match(await p.locator('#cal-caption').innerText(),/Séries feitas: 1/);await p.locator('[data-action="calSkip"]').click();assert.equal(await p.evaluate(()=>JSON.stringify({...localStorage})),before);
   await p.waitForFunction(()=>!!navigator.serviceWorker?.controller,undefined,{timeout:30000});await ctx.setOffline(true);await p.reload({waitUntil:'domcontentloaded'});await p.locator('[data-tab="diario"]').click();await p.locator('[data-action="timerMode"][data-mode="interval"]').click();await p.locator('#interval-start').click();await stage(p,'TRABALHO');await p.locator('#interval-stop').click();assert.deepEqual(errors,[]);
-  console.log('Free '+width+'px: 3×30/30 with 5 cues, pause, 7s custom/zero rest, hidden interrupt, manual rest and offline; no storage writes.');
+  console.log('Free '+width+'px: 3×30/30 with 5 distinct transition cues, pause, 7s custom/zero rest, hidden interrupt, manual rest and offline; no storage writes.');
  }finally{await ctx.close()}
 }
 async function physical(width,reload=false){
@@ -72,7 +72,7 @@ async function physical(width,reload=false){
   }
   await p.locator('#interval-pause').click();await stage(p,'PAUSADO');const remaining=await p.locator('#interval-face').innerText();const observed=(await data(p)).workout.elapsedMs;await advance(p,10);assert.equal(await p.locator('#interval-face').innerText(),remaining);assert.equal((await data(p)).workout.elapsedMs,observed);
   await p.locator('#interval-resume').click();await stage(p,'TRABALHO');await advance(p,10);await stage(p,'DESCANSO');await progress(p,1,2);assert.match(await p.locator('#interval-exercise').innerText(),/Prancha/);
-  await advance(p,20);await stage(p,'TRABALHO');assert.match(await p.locator('#interval-exercise').innerText(),/Prancha/);await advance(p,15);await stage(p,'CONCLUÍDO');await progress(p,2,2);assert.equal(await p.evaluate(()=>qaBeeps),3);
+  await advance(p,20);await stage(p,'TRABALHO');assert.match(await p.locator('#interval-exercise').innerText(),/Prancha/);await advance(p,15);await stage(p,'CONCLUÍDO');await progress(p,2,2);assert.equal(await p.evaluate(()=>qaBeeps),5);assert.deepEqual(await p.evaluate(()=>qaTones.map(x=>x.hz)),[440,900,900,660,900]);
   const pre=await data(p);assert.deepEqual(pre.workout.completed,{});assert.deepEqual(pre.history,seed.history,'Timer may not create history');
   assert.ok(await p.locator('#interval-apply').isVisible());await layout(p,width,'plan-done');await p.locator('#interval-apply').click();
   assert.match(dialogs.at(-1),/Confirma que realizou fisicamente os 2 intervalos/);const post=await data(p);assert.deepEqual(post.workout.completed,{0:1,1:1});assert.deepEqual(post.history,seed.history);assert.equal(await p.locator('#interval-apply').isVisible(),false);

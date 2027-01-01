@@ -199,7 +199,7 @@ function intervalCard(mode){
  ${physical?'<button class="btn interval-apply" id="interval-apply" data-action="intervalApply" hidden>Confirmar intervalos realizados</button>':''}
  <p class="note warn small" id="interval-warning" role="status" hidden></p>
  <p class="small muted interval-technique">Movimentos contínuos no seu ritmo, com técnica e controle. Não sacrifique a postura por velocidade; pause se sentir desconforto.</p>
- <details class="interval-help"><summary>Como funciona</summary><p class="small muted">Trabalho → aviso sonoro → descanso → aviso sonoro → próxima série/exercício. Sem descanso após a última série. Os intervalos são tempo cronometrado, não repetições ou execução confirmada. ${physical?'Ao final confirme de uma vez somente se realmente executou as séries, ou ajuste o checklist manual.':'Neste timer livre não se registram treinos; use Meu plano para registrar.'} Ao ocultar a página ou perder o relógio observado, o timer pausa. Recarregar/fechar reinicia o timer; som e vibração dependem do navegador e do volume. Mantenha a tela ativa.</p></details>
+ <details class="interval-help"><summary>Como funciona</summary><p class="small muted">Trabalho → tom grave para descanso → tom agudo para próxima série/exercício. Três tons encerram a sequência; sem descanso após a última série. Os intervalos são tempo cronometrado, não repetições ou execução confirmada. ${physical?'Ao final confirme de uma vez somente se realmente executou as séries, ou ajuste o checklist manual.':'Neste timer livre não se registram treinos; use Meu plano para registrar.'} Ao ocultar a página ou perder o relógio observado, o timer pausa. Recarregar/fechar reinicia o timer; som e vibração dependem do navegador e do volume. Mantenha a tela ativa.</p></details>
  </section>`;
 }
 function updateIntervalConfig(el){
@@ -238,29 +238,47 @@ function syncIntervalUI(mode){
  by('interval-preview').textContent=Number.isInteger(total)&&total>0&&Number.isInteger(input.work)&&input.work>=5&&input.work<=300&&Number.isInteger(input.rest)&&input.rest>=0&&input.rest<=300?total+' intervalos · '+intervalClock((total*input.work+(total-1)*input.rest)*1000)+' de sequência':'Confira os tempos e as séries.';
  const warning=by('interval-warning'),msg=intervalWarning(mode,t);warning.hidden=!msg;if(warning.textContent!==msg)warning.textContent=msg;
 }
-function intervalSound(){if(document.hidden)return;if(audioCtx?.state==='running')beep();else{try{navigator.vibrate?.(100);}catch{}}}
+// Cues are short, distinct functional tones scheduled in one gesture-unlocked
+// WebAudio timeline. Never enqueue audio in a suspended AudioContext.
+let intervalAudioNodes=[];
+function cancelIntervalAudio(){for(const node of intervalAudioNodes){try{node.stop()}catch{}}intervalAudioNodes=[];try{navigator.vibrate?.(0);}catch{}}
+function intervalSound(signal){
+ if(document.hidden||!['work','rest','done'].includes(signal))return;
+ cancelIntervalAudio();
+ const pattern=signal==='rest'?[[440,.20,0]]:signal==='work'?[[900,.20,0]]:[[900,.12,0],[660,.12,.19],[900,.18,.38]];
+ if(audioCtx?.state==='running'){
+  try{const at=audioCtx.currentTime;for(const [hz,duration,offset] of pattern){
+   const tone=audioCtx.createOscillator(),gain=audioCtx.createGain();tone.type='sine';tone.frequency.value=hz;gain.gain.value=.05;
+   tone.connect(gain);gain.connect(audioCtx.destination);intervalAudioNodes.push(tone);
+   tone.onended=()=>{intervalAudioNodes=intervalAudioNodes.filter(n=>n!==tone);try{tone.disconnect?.();gain.disconnect?.()}catch{}};
+   tone.start(at+offset);tone.stop(at+offset+duration);
+  }}catch{cancelIntervalAudio()}
+ }
+ try{navigator.vibrate?.(signal==='rest'?80:signal==='work'?[80,70,80]:[80,70,80,70,80]);}catch{}
+}
 function placeIntervalCard(){const el=document.getElementById('interval-card');if(el){el.scrollIntoView({behavior:'instant',block:'start'});}}
 function pausePhysicalInterval(reason=null,uncertain=false){
  if(physicalIntervals?.status!=='running')return false;
- const now=observedClock();physicalIntervals=uncertain?interruptIntervals(physicalIntervals,reason):pauseIntervals(physicalIntervals,now,reason);
+ cancelIntervalAudio();const now=observedClock();physicalIntervals=uncertain?interruptIntervals(physicalIntervals,reason):pauseIntervals(physicalIntervals,now,reason);
  if(workoutClock?.running)workoutClock=pauseWorkoutClock(workoutClock,now);
  keepAwake(false);save();return true;
 }
 function pauseFreeInterval(reason=null,uncertain=false){
  if(freeIntervals?.status!=='running')return;
- freeIntervals=uncertain?interruptIntervals(freeIntervals,reason):pauseIntervals(freeIntervals,observedClock(),reason);keepAwake(false);syncIntervalUI('free');
+ cancelIntervalAudio();freeIntervals=uncertain?interruptIntervals(freeIntervals,reason):pauseIntervals(freeIntervals,observedClock(),reason);keepAwake(false);syncIntervalUI('free');
 }
 function pauseIntervalsForNavigation(next){
+ if(next!==tab)cancelIntervalAudio();
  if(next!=='plano')pausePhysicalInterval('modo');
  if(next!=='diario')pauseFreeInterval('modo');
 }
 function physicalIntervalTick(s,now){
  if(physicalIntervals?.status!=='running')return;
- if(s.pending||!s.running){physicalIntervals=interruptIntervals(physicalIntervals,'intervalo');keepAwake(false);return;}
- if(document.hidden){physicalIntervals=interruptIntervals(physicalIntervals,'oculto');keepAwake(false);return;}
+ if(s.pending||!s.running){cancelIntervalAudio();physicalIntervals=interruptIntervals(physicalIntervals,'intervalo');keepAwake(false);return;}
+ if(document.hidden){cancelIntervalAudio();physicalIntervals=interruptIntervals(physicalIntervals,'oculto');keepAwake(false);return;}
  if(tab!=='plano'){pausePhysicalInterval('modo');return;}
  const out=observeIntervals(physicalIntervals,now);physicalIntervals=out.timer;
- if(out.signal)intervalSound();
+ if(out.signal)intervalSound(out.signal);
  if(physicalIntervals.status!=='running'){
   workoutClock=pauseWorkoutClock(workoutClock,now);keepAwake(false);save();
  }
@@ -268,7 +286,7 @@ function physicalIntervalTick(s,now){
 function freeIntervalTick(){
  if(freeIntervals?.status!=='running')return;
  if(document.hidden||tab!=='diario'||timerMode!=='interval'){pauseFreeInterval(document.hidden?'oculto':'modo',document.hidden);return;}
- const out=observeIntervals(freeIntervals,observedClock());freeIntervals=out.timer;if(out.signal)intervalSound();
+ const out=observeIntervals(freeIntervals,observedClock());freeIntervals=out.timer;if(out.signal)intervalSound(out.signal);
  if(freeIntervals.status!=='running')keepAwake(false);syncIntervalUI('free');
 }
 function startAutomaticInterval(mode,resume=false){
@@ -293,10 +311,10 @@ function startAutomaticInterval(mode,resume=false){
 function configureNewInterval(mode){
  const t=intervalOf(mode);if(!t||activeInterval(t))return;
  if(mode==='physical'&&intervalCount(t)>0&&!intervalApplied&&!confirm('Configurar nova sequência sem confirmar os intervalos anteriores? Os registros manuais ficam preservados.'))return;
- putInterval(mode,null);if(mode==='physical'){intervalApplied=false;intervalBaseline=null;}syncIntervalUI(mode);placeIntervalCard();
+ cancelIntervalAudio();putInterval(mode,null);if(mode==='physical'){intervalApplied=false;intervalBaseline=null;}syncIntervalUI(mode);placeIntervalCard();
 }
 function stopAutomaticInterval(mode){
- const t=intervalOf(mode);if(!activeInterval(t))return;putInterval(mode,stopIntervals(t,observedClock()));keepAwake(false);
+ const t=intervalOf(mode);if(!activeInterval(t))return;cancelIntervalAudio();putInterval(mode,stopIntervals(t,observedClock()));keepAwake(false);
  if(mode==='physical'&&workoutClock?.running){workoutClock=pauseWorkoutClock(workoutClock,observedClock());save();}
  if(mode==='physical')sessionTick();else syncIntervalUI(mode);
 }
@@ -1148,7 +1166,7 @@ content.addEventListener('click',e=>{
  if(action==='quickRemove'){const q=quickDraft,i=Number(btn.dataset.index);if(!q)return;q.ids.splice(i,1);q.tried={};render();return;}
  if(action==='quickAdd'){const q=quickDraft,v=document.getElementById('quick-add')?.value;if(!q||!v||!BY_ID[v]||q.ids.includes(v))return;q.ids.splice(Math.max(1,q.ids.length-1),0,v);render();return;}
  if(action==='quickStart'){const q=quickDraft;if(!q||!q.ids.length)return;if(state.workout&&!confirm('Já existe um treino em andamento. Descartar e começar este?'))return;state.workout={index:-1,day:{title:`Treino de ${q.minutes} min`,ids:[...q.ids]},rest:q.rest,startedAt:Date.now(),resumeAt:Date.now(),elapsedMs:0,paused:false,restUntil:0,completed:{}};ensureWorkoutRuntime(true);quickDraft=null;quickVariant++;save();go('plano');return;}
- if(action==='timerMode'){const next=['cal','interval'].includes(btn.dataset.mode)?btn.dataset.mode:'bjj';if(next!==timerMode){if(timerMode==='bjj'&&timer.running)timer=pauseRounds(timer,observedClock(),'modo');if(timerMode==='cal'&&calTimer.running)calTimer=pauseRest(calTimer,observedClock(),'modo');if(timerMode==='interval')pauseFreeInterval('modo');}timerMode=next;const box=document.getElementById('timer-box');if(box)box.innerHTML=timerBox();if(timerMode==='bjj')syncTimerUI();else if(timerMode==='interval')syncIntervalUI('free');else calTick();return;}
+ if(action==='timerMode'){const next=['cal','interval'].includes(btn.dataset.mode)?btn.dataset.mode:'bjj';if(next!==timerMode){if(timerMode==='bjj'&&timer.running)timer=pauseRounds(timer,observedClock(),'modo');if(timerMode==='cal'&&calTimer.running)calTimer=pauseRest(calTimer,observedClock(),'modo');if(timerMode==='interval'){cancelIntervalAudio();pauseFreeInterval('modo');}}timerMode=next;const box=document.getElementById('timer-box');if(box)box.innerHTML=timerBox();if(timerMode==='bjj')syncTimerUI();else if(timerMode==='interval')syncIntervalUI('free');else calTick();return;}
  if(['intervalStart','intervalPause','intervalResume','intervalStop','intervalConfigure','intervalApply'].includes(action)){const mode=btn.closest('#interval-card')?.dataset.intervalMode;if(!['physical','free'].includes(mode))return;if(action==='intervalStart')startAutomaticInterval(mode);else if(action==='intervalResume')startAutomaticInterval(mode,true);else if(action==='intervalPause'){if(mode==='physical'){pausePhysicalInterval();sessionTick();}else pauseFreeInterval();}else if(action==='intervalStop')stopAutomaticInterval(mode);else if(action==='intervalConfigure')configureNewInterval(mode);else if(mode==='physical')confirmIntervalWork();return;}
  if(action==='calSet'){calTimer=beginRest(calTimer,observedClock());unlockTimerAudio();calTick();return;}
  if(action==='calResume'){calTimer=resumeRest(calTimer,observedClock());unlockTimerAudio();calTick();return;}
@@ -1236,8 +1254,8 @@ document.addEventListener('error',event=>{const img=event.target;if(img instance
 render();
 if(restoreLock)recoverRestore();
 window.addEventListener('focus',()=>{sessionTick();reminderCheck();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){interruptPhysicalForHidden();if(physicalIntervals?.status==='running'){physicalIntervals=interruptIntervals(physicalIntervals,'oculto');keepAwake(false);}pauseFreeInterval('oculto',true);if(timer.running)timer=pauseRounds(timer,observedClock(),'oculto');if(calTimer.running)calTimer=pauseRest(calTimer,observedClock(),'oculto');syncTimerUI();calTick();}else{const s=ensureWorkoutRuntime();if(s?.pending)workoutClock=refreshWorkoutEstimate(s,observedClock());sessionTick();reminderCheck();}});
-window.addEventListener('pagehide',()=>{interruptPhysicalForHidden();if(physicalIntervals?.status==='running')physicalIntervals=interruptIntervals(physicalIntervals,'oculto');pauseFreeInterval('oculto',true);keepAwake(false);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelIntervalAudio();interruptPhysicalForHidden();if(physicalIntervals?.status==='running'){physicalIntervals=interruptIntervals(physicalIntervals,'oculto');keepAwake(false);}pauseFreeInterval('oculto',true);if(timer.running)timer=pauseRounds(timer,observedClock(),'oculto');if(calTimer.running)calTimer=pauseRest(calTimer,observedClock(),'oculto');syncTimerUI();calTick();}else{const s=ensureWorkoutRuntime();if(s?.pending)workoutClock=refreshWorkoutEstimate(s,observedClock());sessionTick();reminderCheck();}});
+window.addEventListener('pagehide',()=>{cancelIntervalAudio();interruptPhysicalForHidden();if(physicalIntervals?.status==='running')physicalIntervals=interruptIntervals(physicalIntervals,'oculto');pauseFreeInterval('oculto',true);keepAwake(false);});
 
 // Experimento: foco por teclado não deve ficar sob cabeçalho/nav fixa; respeita reduce.
 document.addEventListener('focusin',event=>{const el=event.target;if(!(el instanceof HTMLElement)||!el.closest('#content')||!el.matches('button,a[href],input,select,textarea,summary,[tabindex="0"]')||!el.matches(':focus-visible'))return;requestAnimationFrame(()=>{if(document.activeElement!==el)return;const r=el.getBoundingClientRect(),top=(document.querySelector('.topbar')?.getBoundingClientRect().bottom||0)+8,bottom=(document.querySelector('.bottom-nav')?.getBoundingClientRect().top||innerHeight)-8;if(bottom<=top)return;const delta=r.height>bottom-top?r.top-top:r.bottom>bottom?r.bottom-bottom:r.top<top?r.top-top:0;if(delta)window.scrollBy({top:delta,behavior:'instant'});});});
