@@ -179,3 +179,21 @@ button.linklike{min-height:24px;min-width:24px}
 
 #tech-extra-filters>summary{min-height:44px;overflow-wrap:anywhere}
 [data-action="techClearFilters"]{min-height:44px;text-align:left}
+
+/* V4.7: compact time-based series, no overlay, native controls at least 44px. */
+.interval-card{margin:0 0 14px;scroll-margin-top:88px;min-width:0;overflow-wrap:anywhere}
+.interval-card .row.between{flex-wrap:wrap;gap:6px}.interval-card .section-title{margin:0}
+.interval-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:13px 0 5px}
+.interval-settings .field{min-width:0}.interval-settings input,.interval-settings select{min-width:0;min-height:44px}
+.interval-sets{grid-column:1/-1}.interval-custom{grid-column:1/-1}
+.interval-card [hidden]{display:none!important}
+.interval-face{font-size:clamp(54px,17vw,100px);line-height:1.08;margin:14px 0 8px;letter-spacing:-2px}
+.interval-caption{margin:5px 0 2px;line-height:1.35;overflow-wrap:anywhere}
+.interval-progress{text-align:center;margin:6px 0 12px}
+.interval-buttons{gap:7px}.interval-buttons .btn,.interval-apply{min-height:48px;flex:1 1 auto;min-width:0;text-align:center;padding:10px 12px}
+.interval-apply{width:100%;margin-top:8px}.interval-technique{margin:12px 0 2px}
+.interval-help{margin-top:8px;border-top:1px solid var(--border);padding-top:2px}
+.interval-help summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#d3dfd0;font-weight:650;font-size:13px}
+.interval-help summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg[aria-label="Tipo de cronômetro"] .seg-btn{min-height:44px;flex:1 1 auto}
+@media(max-width:360px){.interval-card{padding:14px}.interval-settings{gap:7px}.interval-settings input,.interval-settings select{padding:8px}.interval-buttons .btn{font-size:14px}.interval-face{font-size:58px}.interval-card .section-title{font-size:18px}}

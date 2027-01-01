@@ -1,4 +1,5 @@
 import {loadWorkoutClock,observeWorkoutClock,pauseWorkoutClock,interruptWorkoutClock,refreshWorkoutEstimate,resumeWorkoutClock,resolveWorkoutClock,workoutClockFields} from './workout-clock.mjs';
+import {makeIntervals,startIntervals,observeIntervals,pauseIntervals,interruptIntervals,stopIntervals,intervalCount,intervalSlot} from './interval-trainer.mjs';
 import {makeRounds,startRounds,observeRounds,pauseRounds,makeRest,beginRest,observeRest,pauseRest,resumeRest,extendRest,skipRest} from './timers.mjs';
 import { monthReport, monthReportHtml, validMonth, monthlyComparison,monthlyComparisonHtml,comparisonDescription,comparisonRows,comparisonPeriodLabel,COMPARISON_NOTE } from './reports.mjs';
 import { DRAFT_FIELDS,DRAFT_PENDING,readDiaryDraft,writeDiaryDraft,removeDiaryDraft,draftSourceHash,sameDraftContent } from './diary-draft.mjs';
@@ -72,9 +73,10 @@ let workoutClockOwner=null,workoutClock=null,physicalRest=null,restInterrupted=f
 const observedClock=()=>({mono:performance.now(),wall:Date.now()});
 const clockWarning=r=>r==='oculto'?'Pausado quando a página ficou oculta. Retome quando estiver pronto.':r==='modo'?'Pausado ao trocar de cronômetro. Retome quando quiser.':r?'Intervalo ou relógio não acompanhado. O trecho incerto não foi contado; retome quando estiver pronto.':'';
 function alarm(){beep();setTimeout(beep,260);setTimeout(beep,520);try{navigator.vibrate?.([260,120,260,120,260]);}catch{}}
-async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock&&document.visibilityState==='visible'){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener?.('release',()=>{wakeLock=null;});}else if(!on&&wakeLock){await wakeLock.release();wakeLock=null;}}catch{wakeLock=null;}}
+let wakeWanted=false,wakePending=null;
+async function keepAwake(on){wakeWanted=!!on&&document.visibilityState==='visible';if(!wakeWanted){const lock=wakeLock;wakeLock=null;try{await lock?.release()}catch{}return;}if(wakeLock||wakePending||!navigator.wakeLock)return;let request;try{request=navigator.wakeLock.request('screen');wakePending=request;const lock=await request;if(!wakeWanted||document.hidden){await lock.release();return;}wakeLock=lock;lock.addEventListener?.('release',()=>{if(wakeLock===lock)wakeLock=null;});}catch{}finally{if(wakePending===request)wakePending=null;}}
 const BACKUP_KEY='bjj_evolucao_ultimo_backup',BACKUP_SUMMARY_KEY='bjj_evolucao_ultimo_backup_resumo';
-const APP_BUILD='4.6 · revisão 28/12/2026';
+const APP_BUILD='4.7 · revisão 01/01/2027';
 function newId(){return crypto.randomUUID?.()||String(Date.now())+Math.random().toString(16).slice(2);}
 function withIds(h){return (h||[]).map(s=>s&&s.id?s:{...s,id:newId()});}
 function currentPlan(){const plan=makePlan(state.profile);const load=weeklyLoad(state.history);if(load.high&&!plan.recovery){plan.days=plan.days.slice(0,2);plan.why+=' Foram registrados vários treinos de BJJ nesta semana: considere reduzir volume e inserir recuperação.';}return plan;}
@@ -103,7 +105,7 @@ function returnFromDetail(origin,fallback){
  if(middle<top||middle>bottom)target.scrollIntoView({block:'center',behavior:'instant'});
 }
 
-function go(next){techniqueOrigin=null;exerciseOrigin=null;if(tab==='diario'&&activeDraftId){activeDraftId=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};}if(next!=='diario'&&next!=='editar'&&editingId){editingId=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};}tab=next;selectedExercise=null;selectedTech=null;render();content.focus?.({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
+function go(next){pauseIntervalsForNavigation(next);techniqueOrigin=null;exerciseOrigin=null;if(tab==='diario'&&activeDraftId){activeDraftId=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};}if(next!=='diario'&&next!=='editar'&&editingId){editingId=null;diaryDraft={given:[],taken:[],worked:[],partners:[]};}tab=next;selectedExercise=null;selectedTech=null;render();content.focus?.({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
 function header(eyebrow,title,subtitle=''){return `<header class="top-section"><div class="eyebrow">${esc(eyebrow)}</div><h1 class="headline">${title}</h1>${subtitle?`<p class="lead">${subtitle}</p>`:''}</header>`;}
 function section(title,body,classes=''){return `<section class="card ${classes}"><h2 class="section-title">${title}</h2>${body}</section>`;}
 function chip(value){return `<span class="chip">${esc(value)}</span>`;}
@@ -165,6 +167,154 @@ function activeWorkoutDay(){
  if(w.day&&Array.isArray(w.day.ids)){const items=w.day.ids.filter(id=>Object.hasOwn(BY_ID,id)).map(id=>BY_ID[id]);return items.length?{title:w.day.title,items}:null;}
  return currentPlan().days[w.index]||null;
 }
+// Cronômetro automático de séries: configurações e progresso vivem apenas na página.
+const intervalDefaults=mode=>({work:'30',custom:'30',rest:'30',sets:mode==='physical'?'plan':'3'});
+let intervalConfig={physical:intervalDefaults('physical'),free:intervalDefaults('free')};
+let physicalIntervals=null,freeIntervals=null,intervalBaseline=null,intervalApplied=false;
+function intervalOf(mode){return mode==='physical'?physicalIntervals:freeIntervals;}
+function putInterval(mode,t){if(mode==='physical')physicalIntervals=t;else freeIntervals=t;}
+const activeInterval=t=>!!t&&['running','paused'].includes(t.status);
+const physicalAutoActive=()=>activeInterval(physicalIntervals);
+const intervalClock=ms=>{const sec=Math.ceil(Math.max(0,ms)/1000);return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');};
+function currentIntervalPlan(config){
+ const w=state.workout,day=activeWorkoutDay();if(!w||!day)return [];
+ return day.items.map((ex,i)=>{
+  const remaining=Math.max(0,ex.sets-(Number(w.completed?.[i])||0)),limit=config.sets==='plan'?remaining:Math.min(remaining,Number(config.sets));
+  return {id:String(i),name:ex.name,sets:limit};
+ }).filter(x=>x.sets>0);
+}
+function intervalCard(mode){
+ const cfg=intervalConfig[mode],physical=mode==='physical',t=intervalOf(mode),opts=[15,20,30].map(v=>`<option value="${v}" ${cfg.work===String(v)?'selected':''}>${v} s</option>`).join('')+`<option value="custom" ${cfg.work==='custom'?'selected':''}>Outro tempo</option>`;
+ return `<section class="card interval-card" id="interval-card" data-interval-mode="${mode}" aria-label="Cronômetro por tempo">
+ <div class="row between"><h2 class="section-title">Séries por tempo</h2><span class="badge gray" id="interval-stage">PRONTO</span></div>
+ <div id="interval-config" ${t&&t.status!=='ready'?'hidden':''}>
+ <div class="interval-settings"><div class="field"><label for="interval-work">Trabalho por série</label><select id="interval-work">${opts}</select></div>
+ <div class="field"><label for="interval-rest">Descanso (s)</label><input id="interval-rest" type="number" min="0" max="300" step="1" inputmode="numeric" value="${esc(cfg.rest)}"></div>
+ <div class="field interval-custom" id="interval-custom-field" ${cfg.work==='custom'?'':'hidden'}><label for="interval-custom">Outro tempo (s)</label><input id="interval-custom" type="number" min="5" max="300" step="1" inputmode="numeric" value="${esc(cfg.custom)}"></div>
+ <div class="field interval-sets"><label for="interval-sets">${physical?'Séries por exercício':'Quantidade de séries'}</label><select id="interval-sets">${physical?'<option value="plan">Restantes do plano</option>':''}${Array.from({length:physical?10:20},(_,i)=>`<option value="${i+1}" ${cfg.sets===String(i+1)?'selected':''}>${physical?'Até ':''}${i+1}</option>`).join('')}</select></div></div>
+ <p class="small muted" id="interval-preview"></p></div>
+ <div id="interval-display" ${t?'':'hidden'}><div class="timer-face interval-face" id="interval-face">00:30</div>
+ <p class="timer-caption interval-caption" id="interval-exercise" role="status" aria-live="polite"></p><p class="small muted interval-progress" id="interval-progress"></p></div>
+ <div class="timer-controls interval-buttons"><button class="btn" id="interval-start" data-action="intervalStart">Iniciar sequência</button><button class="btn secondary" id="interval-pause" data-action="intervalPause" hidden>Pausar</button><button class="btn" id="interval-resume" data-action="intervalResume" hidden>Retomar</button><button class="btn ghost" id="interval-stop" data-action="intervalStop" hidden>Encerrar timer</button><button class="btn secondary" id="interval-configure" data-action="intervalConfigure" hidden>Configurar nova sequência</button></div>
+ ${physical?'<button class="btn interval-apply" id="interval-apply" data-action="intervalApply" hidden>Confirmar intervalos realizados</button>':''}
+ <p class="note warn small" id="interval-warning" role="status" hidden></p>
+ <p class="small muted interval-technique">Movimentos contínuos no seu ritmo, com técnica e controle. Não sacrifique a postura por velocidade; pause se sentir desconforto.</p>
+ <details class="interval-help"><summary>Como funciona</summary><p class="small muted">Trabalho → aviso sonoro → descanso → aviso sonoro → próxima série/exercício. Sem descanso após a última série. Os intervalos são tempo cronometrado, não repetições ou execução confirmada. ${physical?'Ao final confirme de uma vez somente se realmente executou as séries, ou ajuste o checklist manual.':'Neste timer livre não se registram treinos; use Meu plano para registrar.'} Ao ocultar a página ou perder o relógio observado, o timer pausa. Recarregar/fechar reinicia o timer; som e vibração dependem do navegador e do volume. Mantenha a tela ativa.</p></details>
+ </section>`;
+}
+function updateIntervalConfig(el){
+ if(!['interval-work','interval-custom','interval-rest','interval-sets'].includes(el.id))return false;
+ const mode=document.getElementById('interval-card')?.dataset.intervalMode;if(!mode||activeInterval(intervalOf(mode)))return true;
+ const key=el.id==='interval-work'?'work':el.id==='interval-custom'?'custom':el.id==='interval-rest'?'rest':'sets';
+ intervalConfig[mode][key]=el.value;syncIntervalUI(mode);return true;
+}
+function timerInputs(cfg){return {work:Number(cfg.work==='custom'?cfg.custom:cfg.work),rest:Number(cfg.rest),sets:Number(cfg.sets)};}
+function intervalWarning(mode,t){
+ if(mode==='physical'&&ensureWorkoutRuntime()?.pending)return 'Confira o intervalo da sessão física antes de iniciar ou retomar.';
+ if(t?.reason==='oculto')return 'Pausado quando a página ficou oculta. Retome quando estiver pronto.';
+ if(t?.reason==='modo')return 'Pausado ao sair do timer. Retome quando estiver pronto.';
+ if(t?.reason)return 'Intervalo ou relógio não acompanhado. A fase seguinte não foi pulada. Retome quando estiver pronto.';
+ if(mode==='physical'&&intervalApplied)return 'Séries confirmadas no checklist. Confira os dados e salve a sessão quando estiver pronto.';
+ return '';
+}
+function syncIntervalUI(mode){
+ const root=document.getElementById('interval-card');if(root?.dataset.intervalMode!==mode)return;
+ const t=intervalOf(mode),cfg=intervalConfig[mode],running=t?.status==='running',paused=t?.status==='paused',active=running||paused;
+ const physical=mode==='physical',pending=physical&&!!ensureWorkoutRuntime()?.pending;
+ const by=id=>document.getElementById(id);
+ const ended=t&&['done','stopped'].includes(t.status);by('interval-config').hidden=active||!!ended;by('interval-custom-field').hidden=cfg.work!=='custom';by('interval-display').hidden=!t;
+ by('interval-start').hidden=active||!!ended;by('interval-start').disabled=!!pending;by('interval-configure').hidden=!ended;
+ by('interval-pause').hidden=!running;by('interval-resume').hidden=!paused;by('interval-resume').disabled=!!pending;by('interval-stop').hidden=!active;
+ const apply=by('interval-apply');if(apply)apply.hidden=!t||active||!intervalCount(t)||intervalApplied;
+ const phase=by('interval-stage'),label=running?(t.phase==='work'?'TRABALHO':'DESCANSO'):paused?'PAUSADO':t?.status==='done'?'CONCLUÍDO':t?.status==='stopped'?'ENCERRADO':'PRONTO';
+ if(phase.textContent!==label)phase.textContent=label;
+ if(t){
+  const face=by('interval-face');face.textContent=intervalClock(t.remainingMs);face.classList.toggle('rest',t.phase==='rest');
+  const slot=intervalSlot(t),caption=t.status==='done'?'Sequência de tempo concluída.':t.status==='stopped'?'Timer encerrado.':(t.phase==='rest'?'Próxima: ':'')+slot.name+' · Série '+slot.series+' de '+slot.sets;
+  if(by('interval-exercise').textContent!==caption)by('interval-exercise').textContent=caption;
+  by('interval-progress').textContent=intervalCount(t)+' de '+t.slots.length+' intervalos de trabalho cronometrados';
+ }
+ const input=timerInputs(cfg),plan=physical?currentIntervalPlan(cfg):[{sets:input.sets}],total=plan.reduce((n,e)=>n+(Number.isFinite(e.sets)?e.sets:0),0);
+ by('interval-preview').textContent=Number.isInteger(total)&&total>0&&Number.isInteger(input.work)&&input.work>=5&&input.work<=300&&Number.isInteger(input.rest)&&input.rest>=0&&input.rest<=300?total+' intervalos · '+intervalClock((total*input.work+(total-1)*input.rest)*1000)+' de sequência':'Confira os tempos e as séries.';
+ const warning=by('interval-warning'),msg=intervalWarning(mode,t);warning.hidden=!msg;if(warning.textContent!==msg)warning.textContent=msg;
+}
+function intervalSound(){if(document.hidden)return;if(audioCtx?.state==='running')beep();else{try{navigator.vibrate?.(100);}catch{}}}
+function placeIntervalCard(){const el=document.getElementById('interval-card');if(el){el.scrollIntoView({behavior:'instant',block:'start'});}}
+function pausePhysicalInterval(reason=null,uncertain=false){
+ if(physicalIntervals?.status!=='running')return false;
+ const now=observedClock();physicalIntervals=uncertain?interruptIntervals(physicalIntervals,reason):pauseIntervals(physicalIntervals,now,reason);
+ if(workoutClock?.running)workoutClock=pauseWorkoutClock(workoutClock,now);
+ keepAwake(false);save();return true;
+}
+function pauseFreeInterval(reason=null,uncertain=false){
+ if(freeIntervals?.status!=='running')return;
+ freeIntervals=uncertain?interruptIntervals(freeIntervals,reason):pauseIntervals(freeIntervals,observedClock(),reason);keepAwake(false);syncIntervalUI('free');
+}
+function pauseIntervalsForNavigation(next){
+ if(next!=='plano')pausePhysicalInterval('modo');
+ if(next!=='diario')pauseFreeInterval('modo');
+}
+function physicalIntervalTick(s,now){
+ if(physicalIntervals?.status!=='running')return;
+ if(s.pending||!s.running){physicalIntervals=interruptIntervals(physicalIntervals,'intervalo');keepAwake(false);return;}
+ if(document.hidden){physicalIntervals=interruptIntervals(physicalIntervals,'oculto');keepAwake(false);return;}
+ if(tab!=='plano'){pausePhysicalInterval('modo');return;}
+ const out=observeIntervals(physicalIntervals,now);physicalIntervals=out.timer;
+ if(out.signal)intervalSound();
+ if(physicalIntervals.status!=='running'){
+  workoutClock=pauseWorkoutClock(workoutClock,now);keepAwake(false);save();
+ }
+}
+function freeIntervalTick(){
+ if(freeIntervals?.status!=='running')return;
+ if(document.hidden||tab!=='diario'||timerMode!=='interval'){pauseFreeInterval(document.hidden?'oculto':'modo',document.hidden);return;}
+ const out=observeIntervals(freeIntervals,observedClock());freeIntervals=out.timer;if(out.signal)intervalSound();
+ if(freeIntervals.status!=='running')keepAwake(false);syncIntervalUI('free');
+}
+function startAutomaticInterval(mode,resume=false){
+ const physical=mode==='physical',s=physical?ensureWorkoutRuntime():null,old=intervalOf(mode),cfg=intervalConfig[mode];
+ if(physical&&(!s||s.pending)){notify('Confira o intervalo da sessão física antes de retomar.');return;}
+ if(resume){if(old?.status!=='paused')return;}
+ else if(activeInterval(old))return;
+ else{
+  if(physical&&old&&intervalCount(old)>0&&!intervalApplied&&!confirm('Iniciar nova sequência sem confirmar os intervalos anteriores? Os registros manuais ficam preservados.'))return;
+  const input=timerInputs(cfg),plan=physical?currentIntervalPlan(cfg):[{id:'free',name:'Exercício livre',sets:input.sets}];
+  if(!plan.length){notify('Não há séries restantes no plano. Confira o checklist manual.');return;}
+  let fresh;try{if(cfg.work==='custom'&&!String(cfg.custom).trim()||!String(cfg.rest).trim())throw Error('Informe os tempos.');fresh=makeIntervals(plan,input.work,input.rest);}catch(e){notify(e.message);return;}
+  if(physical&&(physicalRest?.remainingMs>0||restInterrupted)&&!confirm('Encerrar o descanso manual e iniciar o timer automático?'))return;
+  if(physical){stopPhysicalRest();intervalBaseline={...state.workout.completed};intervalApplied=false;}
+  putInterval(mode,fresh);
+ }
+ const now=observedClock();
+ if(physical){if(!workoutClock.running)workoutClock=resumeWorkoutClock(workoutClock,now);save();}
+ putInterval(mode,startIntervals(intervalOf(mode),now));unlockTimerAudio();keepAwake(true);syncIntervalUI(mode);
+ if(physical)sessionTick();placeIntervalCard();
+}
+function configureNewInterval(mode){
+ const t=intervalOf(mode);if(!t||activeInterval(t))return;
+ if(mode==='physical'&&intervalCount(t)>0&&!intervalApplied&&!confirm('Configurar nova sequência sem confirmar os intervalos anteriores? Os registros manuais ficam preservados.'))return;
+ putInterval(mode,null);if(mode==='physical'){intervalApplied=false;intervalBaseline=null;}syncIntervalUI(mode);placeIntervalCard();
+}
+function stopAutomaticInterval(mode){
+ const t=intervalOf(mode);if(!activeInterval(t))return;putInterval(mode,stopIntervals(t,observedClock()));keepAwake(false);
+ if(mode==='physical'&&workoutClock?.running){workoutClock=pauseWorkoutClock(workoutClock,observedClock());save();}
+ if(mode==='physical')sessionTick();else syncIntervalUI(mode);
+}
+function updateWorkoutChecklist(){
+ const day=activeWorkoutDay(),w=state.workout;if(!day||!w)return;let done=0,total=0;
+ day.items.forEach((ex,i)=>{const n=Number(w.completed[i]||0);done+=n;total+=ex.sets;const out=document.getElementById('sets-'+i);if(out)out.textContent=String(n);});
+ const progress=document.querySelector('.progress-fill');if(progress)progress.style.width=Math.min(100,done/Math.max(1,total)*100)+'%';
+ const badge=document.getElementById('work-series-count');if(badge)badge.textContent=done+'/'+total+' séries';
+}
+function confirmIntervalWork(){
+ const t=physicalIntervals,w=state.workout,day=activeWorkoutDay();if(!w||!day||!t||activeInterval(t)||intervalApplied||!intervalCount(t))return;
+ const counts={};for(const slot of t.slots.slice(0,intervalCount(t)))counts[slot.id]=(counts[slot.id]||0)+1;
+ for(const i of Object.keys(counts))if(Number(w.completed[i]||0)!==Number(intervalBaseline?.[i]||0)){notify('O checklist mudou depois de iniciar o timer. Confira as séries manualmente para não contar duas vezes.');return;}
+ if(!confirm('Confirma que realizou fisicamente os '+intervalCount(t)+' intervalos de trabalho cronometrados? Se não realizou todos, cancele e marque apenas o que fez no checklist. Nenhuma repetição será inventada.'))return;
+ for(const [i,n] of Object.entries(counts))w.completed[i]=Math.min(day.items[Number(i)].sets,Number(w.completed[i]||0)+n);
+ intervalApplied=true;save();updateWorkoutChecklist();syncIntervalUI('physical');notifySaved('Séries confirmadas. Revise e salve a sessão.');document.getElementById('work-finish')?.scrollIntoView({behavior:'instant',block:'center'});
+}
+
 function renderWorkout(){
  const work=state.workout,day=activeWorkoutDay();
  if (!day) {state.workout=null;save();return renderPlan();}
@@ -173,12 +323,13 @@ function renderWorkout(){
  return `${header('Sessão em andamento','Treino <span>em execução.</span>',esc(day.title))}
  <div id="rest-panel" class="rest-panel" hidden><div class="eyebrow">Descanso</div><div class="rest-big" id="rest-big">01:00</div><div class="row" style="gap:8px;justify-content:center"><button class="btn secondary small-btn" data-action="restResume" id="work-rest-resume" hidden>Retomar descanso</button><button class="btn secondary small-btn" data-action="restAdd" id="work-rest-add">+15 s</button><button class="btn small-btn" data-action="restStop">Pular descanso</button></div></div>
  <button class="back" data-action="leaveWorkout">← Voltar ao início (mantém sessão)</button>
+ ${intervalCard('physical')}
  <div class="grid"><div class="span-8"><section class="card"><div class="row between"><h2 class="section-title">Cronômetro da sessão</h2><span class="badge">TEMPO REAL</span></div>
  <div class="timer-face" id="work-clock">00:00</div><p class="timer-caption" id="work-clock-label">Tempo observado</p><div class="note warn" id="work-clock-review" hidden><h3>Conferir tempo antes de continuar</h3><p id="work-clock-estimate" class="small" aria-live="polite"></p><label for="work-gap-seconds" id="work-gap-label">Segundos que devem contar</label><input id="work-gap-seconds" type="number" min="0" max="18000" step="1" inputmode="numeric" value=""><button class="btn secondary small-btn" data-action="resolveWorkClock">Confirmar tempo informado</button><p class="tiny muted">Não chute o intervalo: zero é válido. Confira a duração total antes de salvar.</p></div>
  <div class="timer-controls"><button class="btn secondary small-btn" data-action="workPause" id="work-pause">Pausar</button><button class="btn ghost small-btn" data-action="workResume" id="work-resume">Retomar</button><button class="btn secondary small-btn" data-action="restStart" id="work-rest-start">Descansar ${Number(work.rest)||60} s</button></div>
  <div class="rest-pick"><span class="small muted">Descanso automático:</span>${REST_OPTIONS.map(r=>`<button class="chip ${r===(work.rest||60)?'on':''}" data-action="restSet" data-sec="${r}">${r} s</button>`).join('')}</div>
  <p id="rest-countdown" class="small muted" style="margin-top:11px;text-align:center">Marque a série feita: o descanso começa sozinho.</p>
- <div class="divider"></div><div class="row between"><h2 class="section-title">Checklist de séries</h2><span class="badge">${done}/${total} séries</span></div><div class="progress-track"><div class="progress-fill" style="width:${Math.min(100,done/Math.max(1,total)*100)}%"></div></div><p class="small muted">Marque as séries concluídas. A qualidade do movimento vale mais que o número de repetições.</p>
+ <div class="divider"></div><div class="row between"><h2 class="section-title">Checklist de séries</h2><span class="badge" id="work-series-count">${done}/${total} séries</span></div><div class="progress-track"><div class="progress-fill" style="width:${Math.min(100,done/Math.max(1,total)*100)}%"></div></div><p class="small muted">Marque as séries concluídas. A qualidade do movimento vale mais que o número de repetições.</p>
  ${day.items.map((ex,i)=>`<div class="session-step">${exMedia(ex)?animatedPhoto(exMedia(ex),'step'):`<div class="exicon">${exIcon(ex)}</div>`}<div class="exbody"><h3>${esc(ex.name)}</h3><p>${ex.sets} ${ex.sets===1?'série':'séries'} de ${esc(ex.dose)}</p><div class="count-pill"><button aria-label="Retirar série de ${esc(ex.name)}" data-action="setMinus" data-index="${i}">−</button><output id="sets-${i}">${Number(work.completed?.[i])||0}</output><button aria-label="Adicionar série de ${esc(ex.name)}" data-action="setPlus" data-index="${i}">+</button><span class="small muted">de ${ex.sets} séries</span><button class="linklike" data-action="exercise" data-id="${ex.id}">Ver técnica</button></div></div></div>`).join('')}
  <div class="form-grid" style="margin-top:18px"><div class="field"><label for="work-duration">Tempo total (minutos)</label><input type="number" id="work-duration" min="1" max="300" value="${Math.max(1,Math.min(300,Math.ceil(activeMs()/60000)))}" required></div><div class="field"><label for="work-rpe">Esforço percebido</label><select id="work-rpe">${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${i===5?'selected':''}>${i+1}/10</option>`).join('')}</select></div></div><div class="field" style="margin-top:12px"><label for="work-notes">Observações do treino</label><textarea id="work-notes" placeholder="Como foi? Algum desconforto ou dificuldade?"></textarea></div><div class="session-actions"><button class="btn" data-action="finishWorkout" id="work-finish">Salvar sessão</button><button class="btn ghost" data-action="cancelWorkout">Cancelar sessão</button></div></section></div><div class="span-4">${section('Orientações',`<p class="small muted">Realize movimentos de forma controlada. Utilize pausas conforme necessidade e evite falhar deliberadamente em todas as séries.</p><div class="note warn">Em caso de dor aguda, tontura, falta de ar incomum ou mal-estar, interrompa o treino. Não registre exercício não realizado como concluído.</div>`)}</div></div>`;
 }
@@ -368,8 +519,8 @@ function renderRoutine(){const r=state.reminders||DEFAULT_REMINDERS,g=gamificati
  <p class="small muted" style="margin-top:16px">Os XP são calculados a partir das sessões físicas, treinos de BJJ e etapas registradas. Não há perda de XP por dias de descanso. Não associe metas a beber quantidades excessivas de água.</p>`;}
 const formatClock=ms=>{const secs=Math.floor(Math.max(0,ms)/1000);return String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0');};
 function ensureWorkoutRuntime(fresh=false){
- const w=state.workout;if(!w){workoutClockOwner=null;workoutClock=null;physicalRest=null;restInterrupted=false;return null;}
- if(workoutClockOwner!==w||fresh){workoutClockOwner=w;workoutClock=loadWorkoutClock(w,observedClock(),fresh);physicalRest=null;restInterrupted=!!w.restUntil;lastWorkCheckpoint=performance.now();}
+ const w=state.workout;if(!w){if(physicalIntervals)keepAwake(false);physicalIntervals=null;intervalBaseline=null;intervalApplied=false;workoutClockOwner=null;workoutClock=null;physicalRest=null;restInterrupted=false;return null;}
+ if(workoutClockOwner!==w||fresh){physicalIntervals=null;intervalBaseline=null;intervalApplied=false;intervalConfig.physical=intervalDefaults('physical');if(Number.isInteger(w.rest)&&w.rest>=0&&w.rest<=300)intervalConfig.physical.rest=String(w.rest);workoutClockOwner=w;workoutClock=loadWorkoutClock(w,observedClock(),fresh);physicalRest=null;restInterrupted=!!w.restUntil;lastWorkCheckpoint=performance.now();}
  return workoutClock;
 }
 function sampleWorkout(){const s=ensureWorkoutRuntime();if(s)workoutClock=observeWorkoutClock(s,observedClock());return workoutClock;}
@@ -390,21 +541,23 @@ function clockReviewMessage(s){if(!s?.pending)return '';const p=s.pending;
  return prefix+' Estimativa não incluída: '+(p.estimate===null?'indisponível':Math.round(p.estimate/1000)+' s')+'. Confirme apenas o intervalo realmente conhecido.';
 }
 function sessionTick(){
- const w=state.workout;if(!w){ensureWorkoutRuntime();return;}const old=ensureWorkoutRuntime(),wasRunning=old.running;const s=sampleWorkout(),now=observedClock();
+ const w=state.workout;if(!w){ensureWorkoutRuntime();return;}const old=ensureWorkoutRuntime(),wasRunning=old.running;let s=sampleWorkout(),now=observedClock();
  let checkpoint=wasRunning&&!s.running&&!!s.pending;
  if(s.pending&&physicalRest?.running)physicalRest=pauseRest(physicalRest,now,'intervalo');
  if(checkpoint)keepAwake(false);
+ physicalIntervalTick(s,now);s=workoutClock;
  if(physicalRest?.running){const out=observeRest(physicalRest,now);physicalRest=out.timer;if(out.signal){stopPhysicalRest();checkpoint=true;if(!document.hidden){alarm();notify('Descanso encerrado. Próxima série!');}}}
  if(checkpoint||(s.running&&now.mono-lastWorkCheckpoint>=15000&&!memoryOnly&&!storageReadOnly&&!storageConflict&&!restoreLock)){lastWorkCheckpoint=now.mono;if(!storageConflict&&!storageReadOnly&&!restoreLock)save();}
  const face=document.getElementById('work-clock');if(face){
   face.textContent=formatClock(s.elapsedMs);const label=document.getElementById('work-clock-label');if(label)label.textContent=s.pending?'Intervalo para conferir':s.running?'Tempo observado em andamento':'Cronômetro pausado';
-  document.getElementById('work-pause').disabled=!s.running;document.getElementById('work-resume').disabled=s.running||!!s.pending;document.getElementById('work-finish').disabled=!!s.pending;document.getElementById('work-rest-start').disabled=!!s.pending;
+  const auto=physicalAutoActive();document.getElementById('work-pause').disabled=!s.running||auto;document.getElementById('work-resume').disabled=s.running||!!s.pending||auto;document.getElementById('work-finish').disabled=!!s.pending||auto;document.getElementById('work-rest-start').disabled=!!s.pending||auto;for(const b of document.querySelectorAll('[data-action="setPlus"],[data-action="setMinus"],[data-action="restSet"]'))b.disabled=auto;
   const review=document.getElementById('work-clock-review'),msg=clockReviewMessage(s),estimateEl=document.getElementById('work-clock-estimate');review.hidden=!s.pending;if(estimateEl.textContent!==msg)estimateEl.textContent=msg;document.getElementById('work-gap-label').textContent=s.pending?.kind==='total'?'Total real em segundos':'Segundos do intervalo que realmente devem contar';
   const actualDuration=document.getElementById('work-duration');if(actualDuration&&!actualDuration.dataset.userEdited)actualDuration.value=String(Math.max(1,Math.min(300,Math.ceil(s.elapsedMs/60000))));
  }
  const rest=document.getElementById('rest-countdown');if(rest){const left=physicalRest?.remainingMs||0,paused=!!left&&!physicalRest.running;
- rest.textContent=restInterrupted?'Descanso anterior não foi retomado. Inicie outro ou pule.':left?((paused?'Descanso pausado: ':'Descanso restante: ')+formatClock(left)):'Marque a série feita: o descanso começa sozinho.';
+ rest.textContent=physicalAutoActive()?'Use Pausar/Retomar no timer por tempo.':restInterrupted?'Descanso anterior não foi retomado. Inicie outro ou pule.':left?((paused?'Descanso pausado: ':'Descanso restante: ')+formatClock(left)):'Marque a série feita: o descanso começa sozinho.';
  const panel=document.getElementById('rest-panel'),big=document.getElementById('rest-big'),resume=document.getElementById('work-rest-resume'),add=document.getElementById('work-rest-add');panel.hidden=!left&&!restInterrupted;if(big)big.textContent=left?formatClock(left):'—';resume.hidden=!paused;resume.disabled=!!s.pending;add.disabled=!left||!!s.pending;}
+ syncIntervalUI('physical');
 }
 function interruptPhysicalForHidden(){
  const s=ensureWorkoutRuntime();if(!s)return;let checkpoint=false;const now=observedClock();
@@ -568,14 +721,14 @@ function quickCard(){const p=state.profile,q=quickDraft;
  <button class="btn" style="width:100%;margin-top:14px" data-action="quickStart" ${q.ids.length?'':'disabled'}>Iniciar treino de ${q.minutes} min →</button>`);}
 
 function calTimerHtml(){return `<section class="card"><div class="row between"><div><div class="eyebrow">Cronômetro de calistenia</div><h2 class="card-title" style="margin-top:7px">Séries e descanso</h2></div><span class="badge gray" id="cal-stage">PRONTO</span></div><div class="rest-pick" style="margin:12px 0"><span class="small muted">Descanso:</span>${REST_OPTIONS.map(r=>`<button class="chip ${r===calTimer.rest?'on':''}" data-action="calRest" data-sec="${r}">${r} s</button>`).join('')}</div><div class="timer-face" id="cal-face">${formatClock(calTimer.rest*1000)}</div><div class="timer-caption" id="cal-caption">Séries feitas: ${calTimer.sets}</div><div class="timer-controls" style="margin-top:18px"><button class="btn" data-action="calSet" id="cal-set">Terminei a série ✓</button><button class="btn secondary" data-action="calResume" id="cal-resume" hidden>Retomar descanso</button><button class="btn secondary" data-action="calAdd" id="cal-add">+15 s</button><button class="btn ghost" data-action="calSkip">Pular descanso</button><button class="btn ghost" data-action="calReset">Zerar</button></div><p id="cal-warning" class="small muted" role="status" hidden></p><p class="tiny muted" style="margin-top:10px">Ao tocar em “Terminei a série”, o descanso começa; som e vibração dependem do navegador. Página oculta, troca de modo ou intervalo incerto pausam a contagem. As séries aqui ficam apenas na página; para registrar treino, use “Meu plano”.</p></section>`;}
-function timerBox(){return `<div class="seg" role="group" aria-label="Tipo de cronômetro"><button class="seg-btn ${timerMode==='bjj'?'on':''}" aria-pressed="${timerMode==='bjj'}" data-action="timerMode" data-mode="bjj">Jiu-jitsu (rounds)</button><button class="seg-btn ${timerMode==='cal'?'on':''}" aria-pressed="${timerMode==='cal'}" data-action="timerMode" data-mode="cal">Calistenia (descanso)</button></div>${timerMode==='cal'?calTimerHtml():timerHtml()}`;}
+function timerBox(){return `<div class="seg" role="group" aria-label="Tipo de cronômetro"><button class="seg-btn ${timerMode==='bjj'?'on':''}" aria-pressed="${timerMode==='bjj'}" data-action="timerMode" data-mode="bjj">Jiu-jitsu (rounds)</button><button class="seg-btn ${timerMode==='cal'?'on':''}" aria-pressed="${timerMode==='cal'}" data-action="timerMode" data-mode="cal">Calistenia (manual)</button><button class="seg-btn ${timerMode==='interval'?'on':''}" aria-pressed="${timerMode==='interval'}" data-action="timerMode" data-mode="interval">Séries por tempo</button></div>${timerMode==='cal'?calTimerHtml():timerMode==='interval'?intervalCard('free'):timerHtml()}`;}
 function calTick(){const out=observeRest(calTimer,observedClock());calTimer=out.timer;const face=document.getElementById('cal-face'),left=calTimer.remainingMs;
  if(out.signal){alarm();if(face)notify('Descanso encerrado. Próxima série!');}
  if(!face)return;face.textContent=formatClock(left||calTimer.rest*1000);face.classList.toggle('rest',!!left);
  const st=document.getElementById('cal-stage');if(st)st.textContent=left?(calTimer.running?'DESCANSO':'PAUSADO'):'PRONTO';const cap=document.getElementById('cal-caption');if(cap)cap.textContent=`Séries feitas: ${calTimer.sets}${left?(calTimer.running?' · descansando':' · pausado'):''}`;
  const resume=document.getElementById('cal-resume'),set=document.getElementById('cal-set'),add=document.getElementById('cal-add');resume.hidden=!(left&&!calTimer.running);set.disabled=!!left;add.disabled=!left;const warning=document.getElementById('cal-warning'),message=clockWarning(calTimer.reason);if(warning.textContent!==message)warning.textContent=message;warning.hidden=!message;
 }
-setInterval(calTick,250);
+setInterval(calTick,250);setInterval(freeIntervalTick,250);
 setTimeout(refreshMedia,0);
 try{if(globalThis.location){const u=new URL(location.href);if(u.searchParams.has('confirmar')){u.searchParams.delete('confirmar');history.replaceState(null,'',u.pathname+u.search+u.hash);setTimeout(()=>{if(tab==='inicio'&&!restoreLock)document.getElementById('pending')?.scrollIntoView({block:'start'});},50);}}}catch{}
 content.addEventListener('keydown',e=>{if(e.target.matches?.('svg [data-action="chartPick"]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const id=e.target.dataset.chart,i=Number(e.target.dataset.index);setChartBucket(id,chartSel[id]===i?-1:i,{index:i});return;}if(e.target.id==='pt-name'&&e.key==='Enter'){e.preventDefault();content.querySelector('[data-action="partnerAdd"]')?.click();}});
@@ -796,7 +949,7 @@ function chartsSection(){const data=buckets(state.history,chartPeriod);
  return `<div class="span-12"><div class="seg" role="group" aria-label="Período dos gráficos">${Object.entries(PERIODS).map(([k,l])=>`<button class="seg-btn ${chartPeriod===k?'on':''}" aria-pressed="${chartPeriod===k}" data-action="chartPeriod" data-period="${k}">${l}</button>`).join('')}</div><p class="tiny muted" style="margin:-8px 0 12px">Toque numa barra ou escolha o período no seletor para ver os treinos. O mês/semana em curso conta até hoje. Períodos sem registro não significam descanso.</p></div>
  ${Object.entries(CH).map(([id,c])=>{const sel=chartSel[id]??-1;return `<div class="span-${id==='tecnica'?12:6}"><section class="card"><h2 class="section-title">${c.title}</h2>${legend(c.series)}${id==='tecnica'?'<p class="tiny muted">Somas dos números anotados. Na tabela, n/total indica campos preenchidos; — não significa zero. Valores antigos foram mantidos.</p>':''}${stackedBars({id,data,series:c.series,selected:sel,unit:c.unit})}${chartBucketPicker(id,c,data,sel)}${sel>=0&&data[sel]?bucketDetail(data[sel]):''}<details class="table-view"><summary>Ver em tabela</summary>${dataTable(data,c.series,c.unit)}</details></section></div>`;}).join('')}`;}
 
-function render(){if(restoreLock){content.innerHTML=section('Restauração em andamento',`<p class="small muted">O app preserva a operação pendente para que uma interrupção não deixe fotos e histórico desencontrados. Não limpe os dados nem importe outro arquivo.</p><button class="btn" data-action="retryRestore" ${restoreBusy?'disabled':''}>${restoreBusy?'Conferindo…':'Retomar restauração'}</button>${restoreConflict&&!restoreBusy?'<p class="note warn">Os dados atuais não correspondem à versão anterior nem à versão do backup. Você pode manter os registros e fotos atuais.</p><button class="btn secondary" data-action="cancelConflictedRestore">Manter dados atuais</button>':''}`);return;}document.querySelectorAll('[data-tab]').forEach(n=>{n.classList.toggle('selected',n.dataset.tab===(['habilidades','rotina','faixa','editar','fotos','lesoes'].includes(tab)?'evolucao':tab));n.setAttribute('aria-current',n.dataset.tab===(['habilidades','rotina','faixa','editar','fotos','lesoes'].includes(tab)?'evolucao':tab)?'page':'false');});content.innerHTML=tab==='inicio'?renderHome():tab==='plano'?renderPlan():tab==='exercicios'?renderExercises():tab==='diario'?renderDiary():tab==='evolucao'?renderProgress():tab==='habilidades'?renderSkills():tab==='rotina'?renderRoutine():tab==='faixa'?renderBelt():tab==='editar'?renderEditPhysical():tab==='fotos'?renderPhotos():tab==='lesoes'?renderInjuries():renderSettings(); if(memoryOnly||storageReadOnly||storageConflict)content.innerHTML=`<div class="note alert" role="alert" style="margin-bottom:12px"><strong>${storageConflict?'Conflito entre abas':storageReadOnly?'Proteção dos dados anteriores':'Gravação indisponível'}</strong><p>${storageConflict?'Outra aba salvou dados nesta origem. Esta aba pode estar desatualizada ou conter alterações ainda não gravadas. Exporte uma cópia de emergência antes de fechar; não substitua o arquivo anterior.':storageReadOnly?'Os registros anteriores não foram validados. Restaure um backup em Ajustes; não limpe dados.':'As alterações recentes estão apenas na memória. Exporte um backup antes de fechar.'}</p>${storageReadOnly&&(recoveryUnknownInjury||recoveryUnknownReason)?'<p>Informação local não reconhecida: '+(recoveryUnknownInjury?'área/lado de lesão. ':'')+(recoveryUnknownReason?'motivo do plano. ':'')+'Não foi interpretada como diagnóstico nem motivo válido. Não use recomendações desta cópia protegida.</p>':''}${storageReadOnly?(recoveryRaw!==null?'<button class="btn secondary small-btn" data-action="downloadRawRecovery">Baixar texto bruto de recuperação (.txt)</button><p class="tiny muted">Cópia local privada, não validada, sem fotos e sem marca de backup completo.</p>':''):'<button class="btn secondary small-btn" data-action="export">Exportar cópia agora</button>'}</div>`+content.innerHTML; if(tab==='diario'){if(timerMode==='cal')calTick();else syncTimerUI();}if(tab==='plano'&&state.workout)sessionTick();}
+function render(){if(restoreLock){content.innerHTML=section('Restauração em andamento',`<p class="small muted">O app preserva a operação pendente para que uma interrupção não deixe fotos e histórico desencontrados. Não limpe os dados nem importe outro arquivo.</p><button class="btn" data-action="retryRestore" ${restoreBusy?'disabled':''}>${restoreBusy?'Conferindo…':'Retomar restauração'}</button>${restoreConflict&&!restoreBusy?'<p class="note warn">Os dados atuais não correspondem à versão anterior nem à versão do backup. Você pode manter os registros e fotos atuais.</p><button class="btn secondary" data-action="cancelConflictedRestore">Manter dados atuais</button>':''}`);return;}document.querySelectorAll('[data-tab]').forEach(n=>{n.classList.toggle('selected',n.dataset.tab===(['habilidades','rotina','faixa','editar','fotos','lesoes'].includes(tab)?'evolucao':tab));n.setAttribute('aria-current',n.dataset.tab===(['habilidades','rotina','faixa','editar','fotos','lesoes'].includes(tab)?'evolucao':tab)?'page':'false');});content.innerHTML=tab==='inicio'?renderHome():tab==='plano'?renderPlan():tab==='exercicios'?renderExercises():tab==='diario'?renderDiary():tab==='evolucao'?renderProgress():tab==='habilidades'?renderSkills():tab==='rotina'?renderRoutine():tab==='faixa'?renderBelt():tab==='editar'?renderEditPhysical():tab==='fotos'?renderPhotos():tab==='lesoes'?renderInjuries():renderSettings(); if(memoryOnly||storageReadOnly||storageConflict)content.innerHTML=`<div class="note alert" role="alert" style="margin-bottom:12px"><strong>${storageConflict?'Conflito entre abas':storageReadOnly?'Proteção dos dados anteriores':'Gravação indisponível'}</strong><p>${storageConflict?'Outra aba salvou dados nesta origem. Esta aba pode estar desatualizada ou conter alterações ainda não gravadas. Exporte uma cópia de emergência antes de fechar; não substitua o arquivo anterior.':storageReadOnly?'Os registros anteriores não foram validados. Restaure um backup em Ajustes; não limpe dados.':'As alterações recentes estão apenas na memória. Exporte um backup antes de fechar.'}</p>${storageReadOnly&&(recoveryUnknownInjury||recoveryUnknownReason)?'<p>Informação local não reconhecida: '+(recoveryUnknownInjury?'área/lado de lesão. ':'')+(recoveryUnknownReason?'motivo do plano. ':'')+'Não foi interpretada como diagnóstico nem motivo válido. Não use recomendações desta cópia protegida.</p>':''}${storageReadOnly?(recoveryRaw!==null?'<button class="btn secondary small-btn" data-action="downloadRawRecovery">Baixar texto bruto de recuperação (.txt)</button><p class="tiny muted">Cópia local privada, não validada, sem fotos e sem marca de backup completo.</p>':''):'<button class="btn secondary small-btn" data-action="export">Exportar cópia agora</button>'}</div>`+content.innerHTML; if(tab==='diario'){if(timerMode==='cal')calTick();else if(timerMode==='interval')syncIntervalUI('free');else syncTimerUI();}if(tab==='plano'&&state.workout)sessionTick();}
 
 // Temporizador resiste a atrasos de execução por meio de timestamps reais.
 let timer=makeRounds();
@@ -814,6 +967,7 @@ document.querySelector('.bottom-nav').addEventListener('click',e=>{const item=e.
 document.getElementById('settings-shortcut').addEventListener('click',()=>go('ajustes'));
 content.addEventListener('toggle',e=>{if(e.target.id==='progress-more')progressMoreOpen=e.target.open;if(!e.target.isConnected)return;if(e.target.id==='tech-paths')studyPathsOpen=e.target.open;if(e.target.id==='tech-extra-filters')techExtraOpen=e.target.open;const id=e.target.dataset?.studyPathId;if(id){if(e.target.open)openedStudyPaths.add(id);else openedStudyPaths.delete(id);}},true);
 content.addEventListener('input',e=>{
+ if(updateIntervalConfig(e.target))return;
  if(e.target.id==='history-search'){historyQuery=e.target.value;historyLimit=24;refreshFullHistory();return;}
  if(e.target.id==='diary-search'){diaryQuery=e.target.value;diaryLimit=12;refreshDiaryHistory();return;}
  if(e.target.id==='pt-name'){const k=knownPartners(state.history).find(p=>p.name.toLocaleLowerCase('pt-BR')===e.target.value.trim().toLocaleLowerCase('pt-BR'));const b=document.getElementById('pt-belt');if(k&&b)b.value=k.belt;}
@@ -824,6 +978,7 @@ content.addEventListener('input',e=>{
 });
 content.addEventListener('cancel',e=>{if(e.target.id==='file-import')focusRestorePicker();else if(e.target.matches?.('input[type="file"][data-media-key]'))focusMediaPicker(e.target);},true);
 content.addEventListener('change',e=>{
+ if(updateIntervalConfig(e.target))return;
  if(e.target.dataset?.chartSelect){const id=e.target.dataset.chartSelect,index=e.target.value===''?-1:Number(e.target.value);setChartBucket(id,index,'select');return;}
  if(e.target.id==='report-month'){if(validMonth(e.target.value)){reportMonth=e.target.value;document.getElementById('report-preview').innerHTML=monthlyPreview();}else{notify('Escolha um mês válido.');e.target.value=reportMonth;}return;}
  if(['history-type','history-from','history-to'].includes(e.target.id)){if(e.target.id==='history-type')historyType=e.target.value;else if(e.target.id==='history-from')historyFrom=e.target.value;else historyTo=e.target.value;historyLimit=24;refreshFullHistory();return;}
@@ -993,7 +1148,8 @@ content.addEventListener('click',e=>{
  if(action==='quickRemove'){const q=quickDraft,i=Number(btn.dataset.index);if(!q)return;q.ids.splice(i,1);q.tried={};render();return;}
  if(action==='quickAdd'){const q=quickDraft,v=document.getElementById('quick-add')?.value;if(!q||!v||!BY_ID[v]||q.ids.includes(v))return;q.ids.splice(Math.max(1,q.ids.length-1),0,v);render();return;}
  if(action==='quickStart'){const q=quickDraft;if(!q||!q.ids.length)return;if(state.workout&&!confirm('Já existe um treino em andamento. Descartar e começar este?'))return;state.workout={index:-1,day:{title:`Treino de ${q.minutes} min`,ids:[...q.ids]},rest:q.rest,startedAt:Date.now(),resumeAt:Date.now(),elapsedMs:0,paused:false,restUntil:0,completed:{}};ensureWorkoutRuntime(true);quickDraft=null;quickVariant++;save();go('plano');return;}
- if(action==='timerMode'){const next=btn.dataset.mode==='cal'?'cal':'bjj';if(next!==timerMode){if(timerMode==='bjj'&&timer.running)timer=pauseRounds(timer,observedClock(),'modo');if(timerMode==='cal'&&calTimer.running)calTimer=pauseRest(calTimer,observedClock(),'modo');}timerMode=next;const box=document.getElementById('timer-box');if(box)box.innerHTML=timerBox();if(timerMode==='bjj')syncTimerUI();else calTick();return;}
+ if(action==='timerMode'){const next=['cal','interval'].includes(btn.dataset.mode)?btn.dataset.mode:'bjj';if(next!==timerMode){if(timerMode==='bjj'&&timer.running)timer=pauseRounds(timer,observedClock(),'modo');if(timerMode==='cal'&&calTimer.running)calTimer=pauseRest(calTimer,observedClock(),'modo');if(timerMode==='interval')pauseFreeInterval('modo');}timerMode=next;const box=document.getElementById('timer-box');if(box)box.innerHTML=timerBox();if(timerMode==='bjj')syncTimerUI();else if(timerMode==='interval')syncIntervalUI('free');else calTick();return;}
+ if(['intervalStart','intervalPause','intervalResume','intervalStop','intervalConfigure','intervalApply'].includes(action)){const mode=btn.closest('#interval-card')?.dataset.intervalMode;if(!['physical','free'].includes(mode))return;if(action==='intervalStart')startAutomaticInterval(mode);else if(action==='intervalResume')startAutomaticInterval(mode,true);else if(action==='intervalPause'){if(mode==='physical'){pausePhysicalInterval();sessionTick();}else pauseFreeInterval();}else if(action==='intervalStop')stopAutomaticInterval(mode);else if(action==='intervalConfigure')configureNewInterval(mode);else if(mode==='physical')confirmIntervalWork();return;}
  if(action==='calSet'){calTimer=beginRest(calTimer,observedClock());unlockTimerAudio();calTick();return;}
  if(action==='calResume'){calTimer=resumeRest(calTimer,observedClock());unlockTimerAudio();calTick();return;}
  if(action==='calSkip'){calTimer=skipRest(calTimer);calTick();return;}
@@ -1022,13 +1178,13 @@ content.addEventListener('click',e=>{
  if(action==='calendar'){const url=calendarUrl(state.reminders);if(!url){notify('Configure os dias e o horário antes.');return;}window.open(url,'_blank','noopener,noreferrer');return;}
  if(action==='calendarIcs'){const ics=calendarIcs(state.reminders);if(!ics){notify('Configure os dias e o horário antes.');return;}download('calistenia-bjj-treinos.ics',ics,'text/calendar;charset=utf-8');notify('Arquivo de calendário gerado.');return;}
  if(action==='notifications'){if(typeof Notification==='undefined'){notify('Este navegador não oferece notificações neste contexto. Use a Agenda.');return;}Notification.requestPermission().then(p=>{state.reminders.notify=p==='granted';save();notify(p==='granted'?'Avisos permitidos com app aberto.':'Notificações não foram permitidas. Use a Agenda.');}).catch(()=>notify('Não foi possível ativar os avisos.'));return;}
- if(action==='workPause'){const s=ensureWorkoutRuntime();if(s?.running){workoutClock=pauseWorkoutClock(s,observedClock());keepAwake(false);save();sessionTick();}return;}
- if(action==='workResume'){const s=ensureWorkoutRuntime();if(!s||s.running)return;if(s.pending){notify('Confira o intervalo antes de retomar.');return;}workoutClock=resumeWorkoutClock(s,observedClock());save();keepAwake(true);sessionTick();return;}
+ if(action==='workPause'){if(physicalAutoActive())return;const s=ensureWorkoutRuntime();if(s?.running){workoutClock=pauseWorkoutClock(s,observedClock());keepAwake(false);save();sessionTick();}return;}
+ if(action==='workResume'){if(physicalAutoActive())return;const s=ensureWorkoutRuntime();if(!s||s.running)return;if(s.pending){notify('Confira o intervalo antes de retomar.');return;}workoutClock=resumeWorkoutClock(s,observedClock());save();keepAwake(true);sessionTick();return;}
  if(action==='resolveWorkClock'){const s=ensureWorkoutRuntime(),value=document.getElementById('work-gap-seconds')?.value;if(!s?.pending||value===undefined||value===''){notify('Informe segundos válidos, inclusive zero.');return;}try{workoutClock=resolveWorkoutClock(s,Number(value),true,observedClock());document.getElementById('work-gap-seconds').value='';save();sessionTick();notifySaved('Tempo confirmado. Retome quando estiver pronto.');}catch(e){notify(e.message);}return;}
- if(action==='restStart'){const w=state.workout;if(w&&startPhysicalRest(w.rest||60)){save();sessionTick();}return;}
+ if(action==='restStart'){if(physicalAutoActive())return;const w=state.workout;if(w&&startPhysicalRest(w.rest||60)){save();sessionTick();}return;}
  if(action==='restResume'){const s=ensureWorkoutRuntime();if(s&&!s.pending&&physicalRest?.remainingMs>0){physicalRest=resumeRest(physicalRest,observedClock());unlockTimerAudio();save();sessionTick();}return;}
  if(action==='restAdd'){const s=ensureWorkoutRuntime();if(s&&!s.pending&&physicalRest?.remainingMs>0){physicalRest=observeRest(physicalRest,observedClock()).timer;physicalRest=extendRest(physicalRest);save();sessionTick();}return;}
- if(action==='restSet'){const w=state.workout,sec=Number(btn.dataset.sec);if(w&&REST_OPTIONS.includes(sec)){w.rest=sec;save();render();}return;}
+ if(action==='restSet'){if(physicalAutoActive())return;const w=state.workout,sec=Number(btn.dataset.sec);if(w&&REST_OPTIONS.includes(sec)){w.rest=sec;if(!physicalIntervals)intervalConfig.physical.rest=String(sec);save();render();}return;}
  if(action==='restStop'){if(state.workout){stopPhysicalRest();save();sessionTick();}return;}
  if(action==='skillView'){selectedTrack=btn.dataset.id;render();window.scrollTo(0,0);return;}
  if(action==='skillsBack'){selectedTrack=null;render();window.scrollTo(0,0);return;}
@@ -1050,11 +1206,11 @@ content.addEventListener('click',e=>{
  if(action==='leaveWorkout'){keepAwake(false);go('inicio');return;}
  if(action==='cancelWorkout'){if(confirm('Descartar este treino sem salvá-lo?')){state.workout=null;keepAwake(false);save();render();}return;}
  if(action==='setPlus'||action==='setMinus'){
-  const i=Number(btn.dataset.index),ex=activeWorkoutDay()?.items[i];if(!ex)return;
-  const prior=Number(state.workout.completed[i]||0),next=Math.min(ex.sets,Math.max(0,prior+(action==='setPlus'?1:-1)));state.workout.completed[i]=next;{const w=state.workout,d0=activeWorkoutDay(),all=Object.values(w.completed).reduce((n,v)=>n+Number(v||0),0)>=d0.items.reduce((n,e)=>n+e.sets,0),r=restFor(ex,w.rest||60);if(action==='setPlus'&&next>prior&&!all&&r>15&&!ensureWorkoutRuntime()?.pending){startPhysicalRest(r);}else if(action==='setMinus'||all){stopPhysicalRest();}}save();sessionTick();const count=document.getElementById(`sets-${i}`);if(count)count.textContent=String(next);const day=activeWorkoutDay(),done=Object.values(state.workout.completed).reduce((n,v)=>n+Number(v||0),0),total=day.items.reduce((n,e)=>n+e.sets,0);const progress=document.querySelector('.progress-fill');if(progress)progress.style.width=Math.min(100,done/Math.max(1,total)*100)+'%';const countBadge=document.querySelector('.card .badge');if(countBadge)countBadge.textContent=`${done}/${total} séries`;return;
+  if(physicalAutoActive())return;const i=Number(btn.dataset.index),ex=activeWorkoutDay()?.items[i];if(!ex)return;
+  const prior=Number(state.workout.completed[i]||0),next=Math.min(ex.sets,Math.max(0,prior+(action==='setPlus'?1:-1)));state.workout.completed[i]=next;{const w=state.workout,d0=activeWorkoutDay(),all=Object.values(w.completed).reduce((n,v)=>n+Number(v||0),0)>=d0.items.reduce((n,e)=>n+e.sets,0),r=restFor(ex,w.rest||60);if(action==='setPlus'&&next>prior&&!all&&r>15&&!ensureWorkoutRuntime()?.pending){startPhysicalRest(r);}else if(action==='setMinus'||all){stopPhysicalRest();}}save();sessionTick();updateWorkoutChecklist();return;
  }
  if(action==='finishWorkout'){
-  if(!state.workout)return;const clock=sampleWorkout();if(clock?.pending){notify('Confirme o intervalo antes de salvar a sessão.');sessionTick();return;}keepAwake(false);const day=activeWorkoutDay();if(!day)return;const dur=Number(document.getElementById('work-duration')?.value),rpe=Number(document.getElementById('work-rpe')?.value),note=String(document.getElementById('work-notes')?.value||'').trim().slice(0,1000);
+  if(!state.workout)return;if(physicalAutoActive()){notify('Encerre o timer por tempo antes de salvar.');return;}const clock=sampleWorkout();if(clock?.pending){notify('Confirme o intervalo antes de salvar a sessão.');sessionTick();return;}keepAwake(false);const day=activeWorkoutDay();if(!day)return;const dur=Number(document.getElementById('work-duration')?.value),rpe=Number(document.getElementById('work-rpe')?.value),note=String(document.getElementById('work-notes')?.value||'').trim().slice(0,1000);
   const items=day.items.map((ex,i)=>({id:ex.id,name:ex.name,done:Number(state.workout.completed[i]||0),planned:ex.sets,dose:ex.dose}));
   if(!items.some(item=>item.done>0)){notify('Marque pelo menos uma série realizada.');return;}
   const record={id:crypto.randomUUID?.()||String(Date.now()),type:'fisico',date:isoLocalDate(),title:day.title,duration:dur,rpe,note,items,elapsedSeconds:Math.floor(activeMs()/1000)};
@@ -1080,8 +1236,8 @@ document.addEventListener('error',event=>{const img=event.target;if(img instance
 render();
 if(restoreLock)recoverRestore();
 window.addEventListener('focus',()=>{sessionTick();reminderCheck();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){interruptPhysicalForHidden();if(timer.running)timer=pauseRounds(timer,observedClock(),'oculto');if(calTimer.running)calTimer=pauseRest(calTimer,observedClock(),'oculto');syncTimerUI();calTick();}else{const s=ensureWorkoutRuntime();if(s?.pending)workoutClock=refreshWorkoutEstimate(s,observedClock());sessionTick();reminderCheck();}});
-window.addEventListener('pagehide',interruptPhysicalForHidden);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){interruptPhysicalForHidden();if(physicalIntervals?.status==='running'){physicalIntervals=interruptIntervals(physicalIntervals,'oculto');keepAwake(false);}pauseFreeInterval('oculto',true);if(timer.running)timer=pauseRounds(timer,observedClock(),'oculto');if(calTimer.running)calTimer=pauseRest(calTimer,observedClock(),'oculto');syncTimerUI();calTick();}else{const s=ensureWorkoutRuntime();if(s?.pending)workoutClock=refreshWorkoutEstimate(s,observedClock());sessionTick();reminderCheck();}});
+window.addEventListener('pagehide',()=>{interruptPhysicalForHidden();if(physicalIntervals?.status==='running')physicalIntervals=interruptIntervals(physicalIntervals,'oculto');pauseFreeInterval('oculto',true);keepAwake(false);});
 
 // Experimento: foco por teclado não deve ficar sob cabeçalho/nav fixa; respeita reduce.
 document.addEventListener('focusin',event=>{const el=event.target;if(!(el instanceof HTMLElement)||!el.closest('#content')||!el.matches('button,a[href],input,select,textarea,summary,[tabindex="0"]')||!el.matches(':focus-visible'))return;requestAnimationFrame(()=>{if(document.activeElement!==el)return;const r=el.getBoundingClientRect(),top=(document.querySelector('.topbar')?.getBoundingClientRect().bottom||0)+8,bottom=(document.querySelector('.bottom-nav')?.getBoundingClientRect().top||innerHeight)-8;if(bottom<=top)return;const delta=r.height>bottom-top?r.top-top:r.bottom>bottom?r.bottom-bottom:r.top<top?r.top-top:0;if(delta)window.scrollBy({top:delta,behavior:'instant'});});});

@@ -88,6 +88,7 @@ jobs:
           MIGRATION_BASE=f08f84a122d22837707b012a4c9e77720bd2763c MIGRATION_CACHE=bjj-evolucao-static-v45-repair-ff000aea51ffe4ebbe796b82 node tests/browser-migration.mjs
           node tests/browser-workout-clock.mjs
           node tests/browser-timers.mjs
+          node tests/browser-interval-trainer.mjs
           node tests/browser-public-share.mjs
           node tests/browser-privacy.mjs
           node tests/browser-csp.mjs
@@ -118,4 +119,11 @@ jobs:
         with:
           name: bjj-demo-ficticia
           path: demo-preview/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bjj-timer-intervalos
+          path: interval-qa/*.png
+          if-no-files-found: ignore
           retention-days: 7
