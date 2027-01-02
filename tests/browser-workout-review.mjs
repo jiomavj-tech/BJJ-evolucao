@@ -27,12 +27,12 @@ async function real(width){
   await p.locator('.session-step [data-action="exercise"]').first().click();await p.locator('[data-action="backExercise"]').click();assert.equal(await p.locator('#work-notes').inputValue(),'Nota FICTÍCIA conservada <teste>');
   await p.locator('#work-rpe').selectOption('');
   await p.locator('#interval-work').selectOption('custom');await p.locator('#interval-custom').fill('5');await p.locator('#interval-rest').fill('0');await p.locator('#interval-sets').selectOption('2');await p.locator('#interval-target').selectOption('ex:1');
-  assert.match(await p.locator('#interval-preview').innerText(),/2 intervalos · 00:10/);await p.locator('#interval-card').scrollIntoViewIfNeeded();await checkLayout(p,width,'pronto');
+  assert.match(await p.locator('#interval-preview').innerText(),/2 intervalos · 00:10/);await p.locator('#interval-card').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));await checkLayout(p,width,'pronto');
   await p.locator('#interval-start').click();await stage(p,'TRABALHO');assert.match(await p.locator('#interval-exercise').innerText(),/Prancha/);await advance(p,5);await advance(p,5);await stage(p,'CONCLUÍDO');
   assert.deepEqual((await state(p)).workout.completed,{});assert.deepEqual((await state(p)).history,history);
   await p.locator('#interval-review > summary').click();assert.equal(await p.locator('[data-interval-review="1"]').inputValue(),'0');assert.equal(await p.locator('[data-interval-review="0"]').count(),0);
   await p.locator('#interval-apply-partial').click();assert.deepEqual((await state(p)).workout.completed,{});
-  await p.locator('[data-interval-review="1"]').selectOption('1');await p.locator('#interval-review').scrollIntoViewIfNeeded();await checkLayout(p,width,'parcial');
+  await p.locator('[data-interval-review="1"]').selectOption('1');await p.locator('#toast').waitFor({state:'hidden',timeout:7000});await p.locator('#interval-apply-partial').scrollIntoViewIfNeeded();await checkLayout(p,width,'parcial');
   await p.locator('#interval-apply-partial').click();assert.deepEqual((await state(p)).workout.completed,{1:1});assert.deepEqual((await state(p)).history,history);
   assert.equal(await p.locator('#interval-review').isVisible(),false);assert.equal(await p.locator('#interval-apply').isVisible(),false);
   assert.equal(await p.locator('#work-duration').inputValue(),'18');assert.equal(await p.locator('#work-rpe').inputValue(),'');

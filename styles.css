@@ -223,3 +223,8 @@ button.linklike{min-height:24px;min-width:24px}
 .interval-review-rows{display:grid;gap:10px;margin:8px 0}
 .interval-review-rows .field,.interval-review-rows select{min-width:0}
 .interval-review-rows select{min-height:44px}
+
+/* A contagem encerrada não deve ocupar a área principal da confirmação. */
+.interval-ended .interval-face{font-size:clamp(36px,12vw,54px);margin:5px 0;letter-spacing:-1px}
+.interval-ended .interval-progress{margin:4px 0 8px}
+.interval-ended .interval-caption{font-size:14px}

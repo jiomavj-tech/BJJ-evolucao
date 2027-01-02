@@ -3,7 +3,7 @@ const esc = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'
 const intervalClock=ms=>{const sec=Math.ceil(Math.max(0,ms)/1000);return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');};
 export function timerInputs(cfg){return {work:Number(cfg.work==='custom'?cfg.custom:cfg.work),rest:Number(cfg.rest),sets:Number(cfg.sets)};}
 export function intervalCard(mode,cfg,t,{demo=false}={}){
- const physical=mode==='physical',opts=[15,20,30].map(v=>`<option value="${v}" ${cfg.work===String(v)?'selected':''}>${v} s</option>`).join('')+`<option value="custom" ${cfg.work==='custom'?'selected':''}>Outro tempo</option>`;
+ const physical=mode==='physical',opts=[15,20,30].map(v=>`<option value="${v}" ${cfg.work===String(v)?'selected':''}>${v} s</option>`).join('')+`<option value="custom" ${cfg.work==='custom'?'selected':''}>Outro (s)</option>`;
  return `<section class="card interval-card" id="interval-card" data-interval-mode="${mode}" aria-label="Cronômetro por tempo">
  <div class="row between"><h2 class="section-title">Séries por tempo</h2><span class="badge gray" id="interval-stage">PRONTO</span></div>
  <div id="interval-config" ${t&&t.status!=='ready'?'hidden':''}>
@@ -26,7 +26,7 @@ export function syncIntervalCard(mode,cfg,t,{plan,candidates=plan,blocked=[],pen
  const root=document.getElementById('interval-card');if(root?.dataset.intervalMode!==mode)return;
  const running=t?.status==='running',paused=t?.status==='paused',active=running||paused;
  const by=id=>document.getElementById(id);
- const ended=t&&['done','stopped'].includes(t.status);by('interval-config').hidden=active||!!ended;by('interval-custom-field').hidden=cfg.work!=='custom';by('interval-display').hidden=!t;
+ const ended=t&&['done','stopped'].includes(t.status);root.classList.toggle('interval-ended',!!ended);by('interval-config').hidden=active||!!ended;by('interval-custom-field').hidden=cfg.work!=='custom';by('interval-display').hidden=!t;
  by('interval-start').hidden=active||!!ended;by('interval-start').disabled=!!pending;by('interval-configure').hidden=!ended;
  by('interval-pause').hidden=!running;by('interval-resume').hidden=!paused;by('interval-resume').disabled=!!pending;by('interval-stop').hidden=!active;
  const apply=by('interval-apply'),review=by('interval-review'),target=by('interval-target');

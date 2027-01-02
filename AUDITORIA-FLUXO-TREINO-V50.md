@@ -37,7 +37,7 @@ Revisão crítica: soma de minutos e esforço não equivale a uma avaliação fi
 5. **Conferir e confirmar somente parte**: escolher o que realmente fez, confirmar; revisar checklist, duração, esforço opcional e nota; salvar sessão explicitamente.
 6. **Evolução**: ler registros e relatórios; as médias indicam cobertura. **Demonstração**: mesmo comportamento, somente dados fictícios.
 
-Revisão crítica: layout deve funcionar em telas 320/390, com zoom, alvos tocáveis, sem scroll horizontal ou sobreposição de barras. A revisão fica recolhida até ser útil, sem sobrecarregar a tela durante o exercício. Treino real e exemplo seguem o mesmo motor/componente, mas somente treino real pode salvar.
+Revisão crítica: layout deve funcionar em telas 320/390, com zoom, alvos tocáveis, sem scroll horizontal ou sobreposição de barras. A revisão fica recolhida até ser útil; o relógio final fica compacto para dar mais espaço à confirmação. A leitura assíncrona de fotos não recria os controles vivos da tela inicial nem da sessão ativa, evitando perder interação ao abrir o app. Treino real e exemplo seguem o mesmo motor/componente, mas somente treino real pode salvar.
 
 ## 5. Próximos recursos, não implementados nesta revisão
 | Prioridade | Recurso | Condição antes de publicar |
