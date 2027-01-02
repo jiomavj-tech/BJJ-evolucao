@@ -32,7 +32,7 @@ async function run(width){
   assert.match(await page.locator('#home-equipment').innerText(),/perfil antigo agrupava/);
   assert.equal(await page.locator('#home-equipment input:checked').count(),0);
   await page.locator('input[name="gearInventory"][value="halter"]').check();await page.locator('input[name="gearInventory"][value="mini"]').check();
-  assert.equal(await page.locator('#home-equipment input:checked').count(),2);assert.match(await page.locator('.gear-group summary').first().innerText(),/1 marcados/);
+  assert.equal(await page.locator('#home-equipment input:checked').count(),2);assert.match(await page.locator('.gear-group summary').first().innerText(),/1 marcado/);
   await page.locator('#home-equipment legend').scrollIntoViewIfNeeded();await layout(page,'perfil',width);await accessibility(page);
   await page.locator('#profile-form button[type="submit"]').click();await page.locator('.session-card').first().waitFor();
   const state=await saved(page);assert.deepEqual(state.profile.gearInventory,['halter','mini']);assert.deepEqual(state.history,seed.history);assert.equal(state.workout,null);
@@ -41,7 +41,7 @@ async function run(width){
   await page.locator('.session-card').first().scrollIntoViewIfNeeded();await layout(page,'plano',width);await accessibility(page);
   // Replace a pattern in the plan, no history or workout created.
   const raw=await saved(page);const swap=page.locator('.session-card').first().locator('[data-action="planSwap"]').first();
-  const slot=Number(await swap.getAttribute('data-slot')),before=await ids(page,'.session-card:first-of-type');
+  const slot=Number(await swap.getAttribute('data-slot'));
   const original=(await ids(page,'.session-card')).slice()[slot];await swap.click();
   assert.deepEqual((await saved(page)).history,raw.history);assert.equal((await saved(page)).workout,null);
   const altered=(await ids(page,'.session-card'))[slot];assert.notEqual(altered,original);assert.equal(BY_ID[altered].pattern,BY_ID[original].pattern);assert.ok(equipmentCompatible(BY_ID[altered],state.profile));
@@ -54,7 +54,9 @@ async function run(width){
   await page.locator('[data-tab="exercicios"]').click();await page.locator('[data-action="libMode"][data-mode="exercicios"]').click();
   await page.locator('#gear-filter').selectOption('meus');await page.locator('#search-ex').fill('biceps');
   list=await ids(page,'#catalog-list');assert.ok(list.length>0&&list.every(id=>equipmentCompatible(BY_ID[id],state.profile)));
-  await page.locator('#search-ex').fill('rosca de bíceps');await page.locator('#catalog-list [data-id="rosca-halter-uni"]').click();
+  await page.locator('#gear-filter').selectOption('halter');await page.locator('#search-ex').fill('');
+  assert.ok((await ids(page,'#catalog-list')).every(id=>requiredEquipment(BY_ID[id]).includes('halter')));
+  await page.locator('#gear-filter').selectOption('meus');await page.locator('#search-ex').fill('rosca de bíceps');await page.locator('#catalog-list [data-id="rosca-halter-uni"]').click();
   assert.match(await page.locator('.exercise-context').innerText(),/O que trabalha/);assert.match(await page.locator('.exercise-context').innerText(),/Mais simples/);assert.match(await page.locator('.exercise-context').innerText(),/bíceps braquial/);
   await page.locator('.exercise-context h3').first().scrollIntoViewIfNeeded();await layout(page,'ficha',width);await accessibility(page);
   // New exercise cards explicitly distinguish neutral study from demonstration.
