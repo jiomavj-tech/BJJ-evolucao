@@ -2,7 +2,7 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v50-repair-2cbff7df00047516e5201037';
+const BUILD='v50-repair-0aafe4e80cb93f1dacdf4d76';
 const MANIFEST={
   "index.html": "576c2af33a7f97e2dcb17f339d0b5711137acebd6bedea14aa219396e936bacb",
   "privacidade.html": "1062b60aa10a24a1c03e6d7bbb18b59b8e39545b6615465d0972e3c2afa6f681",
@@ -21,7 +21,7 @@ const MANIFEST={
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
   "styles.css": "c6466a3bf21886bcaa076cd9537df5a6e04766d09ea1cab00b07f4d6ee1fb692",
-  "app.mjs": "f65e494b35b65de6d03a1336021bb31f9d6b9149ce31a65ff1cd00479d5a81c9",
+  "app.mjs": "7db8ea7f63edeb065d56dbd835ef0581d313d19e43de0971dea913e2b9eedd9b",
   "reports.mjs": "038e7414d242e4533cf0b45115be55aff8209326797c441eeab082cc35e48897",
   "core.mjs": "eef9d6bd13fcf7e08c2326ceb7ae1b72014c00efb7b5b0d948aacdb4ab3443fc",
   "home-training.mjs": "82c8d6ecb0424d99c6070d35a771ef203417d1dc02a23e1e52bb642a967ce0aa",
@@ -44,7 +44,7 @@ const MANIFEST={
   "storage-diagnostics.mjs": "5881cc835b7fbdf2cabe202f9573693da21806061aed1d4eea40301df1fc76fd",
   "offline-packet.mjs": "6485cde03fceefe7ea0368de1a7c4032d729ea9a3df887b28b4be2d8eefebb94",
   "gameplan.mjs": "50e65dc57211dd2969d1174262743ebcc7d5fdd5b39c42f3ee071444fd31777f",
-  "injuries.mjs": "465299cb77fb871fc1a2f099b44735f07fe82359a4d8c6c5c7875e910cebe214",
+  "injuries.mjs": "913518ed3cf008f5a96c4a9ccada50d8221385c3580e249cfe1f3c3a2f7da1ae",
   "schedule.mjs": "7d8cb31f31015aab1893e0b9a2e547935e9a85cad148063d07fed4102314f249",
   "plan-audit.mjs": "e5ce38de6a57bffad346fd39030f9daf61c3eeacec1dfe508a1030f465956d8e",
   "history-search.mjs": "ce48a039860f6e35f56c55416087e38172cc1e6bc9010ad035931a1e537f4693",

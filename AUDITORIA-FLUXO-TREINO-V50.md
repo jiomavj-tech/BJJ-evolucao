@@ -17,7 +17,7 @@ Revisão crítica: o relógio mede tempo observado, não conta repetições/for�
 - Manter repertório de 74 fichas de exercícios, 14 escolhas individuais de material, variantes/regressões, músculos principais/secundários e propósito do V4.9.
 - A rotina é sugestão para adultos saudáveis. Seleção de equipamentos não prova a condição do material. Elástico/fixação exige orientação do fabricante, jamais improviso; não usar apoio instável. Preferir execução controlada, uma mudança por vez e esforço adequado; não correr para obter mais repetições.
 - Indicação de energia 1–2, cautela e lesões registradas limitam o timer/plano, não diagnosticam nada; a ausência de lesão registrada não garante aptidão. Interromper se aparecerem dor significativa, mal-estar, tontura, falta de ar incomum ou dor no peito; buscar avaliação adequada. Retorno pós-lesão precisa de profissional; o app não ofereceu um protocolo de tratamento.
-- Avanço nas trilhas continua manual e, agora, deixa de estar disponível diante de energia baixa ou movimento marcado para evitar. Aprender técnica de BJJ e graduar-se são decisões do professor, não pontos do app.
+- Corrigimos omissões no mapeamento legado (por exemplo, prancha, ponte e shrimp com lombar marcada para evitar). A lista é conservadora, não avalia diagnóstico. Avanço nas trilhas continua manual e, agora, deixa de estar disponível diante de energia baixa ou movimento marcado para evitar. Aprender técnica de BJJ e graduar-se são decisões do professor, não pontos do app.
 
 Revisão crítica: limites de carga histórica existentes são simples heurísticas de organização, não estimadores de fadiga/lesão. Sem esforço informado não se conclui descanso ou treino leve. Não criar cargas em kg nem metas clínicas automáticas; falta confirmação profissional para prescrição individual.
 
@@ -57,6 +57,7 @@ Revisão crítica: layout deve funcionar em telas 320/390, com zoom, alvos tocá
 - OMS, atividade física e contexto de saúde pública: https://www.who.int/initiatives/behealthy/physical-activity.
 - Andreato et al., revisão de perfil fisiológico no BJJ: https://pubmed.ncbi.nlm.nih.gov/28194734/ (não garante efeito de exercício individual).
 - Estudo transversal de lesões entre praticantes de BJJ: https://pubmed.ncbi.nlm.nih.gov/40092168/ (observacional, não demonstra causalidade).
+- Ministério da Saúde, serviço de emergência no Brasil: https://www.gov.br/saude/pt-br/campanhas-da-saude/2025/samu-192; NHS, sinais de urgência após trauma: https://www.nhs.uk/conditions/sprains-and-strains/.
 - NHS, sinais de interrupção de atividade: https://www.uhsussex.nhs.uk/resources/cardiac-rehabilitation/ (contexto específico de reabilitação cardíaca; não transfere programa de reabilitação para este aplicativo).
 
 ## Verificação de entrega

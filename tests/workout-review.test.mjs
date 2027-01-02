@@ -17,3 +17,10 @@ test('esforço mensal separado, ausência não é zero, registros anteriores nã
  assert.equal(r.futureExcluded,1);assert.match(monthReportHtml(r),/Esforço BJJ \(1–10\)<\/td><td>7 \(1\/2 informados\)/);assert.match(monthReportHtml(r),/Esforço físico \(1–10\)<\/td><td>4 \(1\/2 informados\)/);
  assert.equal(JSON.stringify(rows),raw);
 });
+
+import {injuryFor} from '../injuries.mjs';
+test('alertas de lombar das fichas legadas também aparecem na exclusão',()=>{
+ const lesion=[{id:'x',area:'lombar',pain:4}];
+ for(const id of ['prancha','deadbug','ponte-gluteo','shrimp','gato-vaca'])assert.equal(injuryFor(id,lesion).level,'evitar');
+ assert.equal(injuryFor('remada-elastico',[{id:'y',area:'ombro',pain:4}]).level,'evitar');
+});

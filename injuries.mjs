@@ -25,9 +25,23 @@ export const LOADS = {
   tornozelo: ['saltitos', 'stepup', 'afundo', 'agachamento', 'intervalo-marcha', 'caminhada', 'marcha', 'sprawl', 'farmer']
 };
 
-for(const area of Object.keys(LOADS))LOADS[area]=[...new Set([...LOADS[area],...homeLoadIds(area)])];
+// Filtros conservadores de participação mecânica, não diagnóstico nem liberação:
+// as fichas antigas já alertam para estas regiões, mas faltavam na tabela original.
+const LEGACY_REVIEW={
+ pescoco:['escapula','remada-elastico','remada-maquina','suspensao'],
+ ombro:['remada-elastico','remada-maquina','remada-isom','pallof','farmer','escapula'],
+ cotovelo:['pallof','technical-stand','base-shift','sprawl'],
+ punho:['remada-isom','remada-elastico','remada-maquina','puxada','pallof','terra-romeno'],
+ dedos:['supino','terra-romeno','pallof'],
+ costelas:['flexao-parede','flexao','flexao-tempo','supino','bird-dog','remada-elastico','remada-maquina'],
+ lombar:['prancha','lateral','deadbug','bird-dog','ponte-gluteo','ponte-uni','shrimp','gato-vaca','quadril90','toracica','pallof','remada-elastico','technical-stand','base-shift'],
+ quadril:['ponte-gluteo','terra-romeno','bird-dog','bike'],
+ joelho:['marcha','ponte-gluteo','ponte-uni','caminhada'],
+ tornozelo:['agachamento-caixa','technical-stand','ponte-uni','bike']
+};
+for(const area of Object.keys(LOADS))LOADS[area]=[...new Set([...LOADS[area],...LEGACY_REVIEW[area],...homeLoadIds(area)])];
 
-export const RED_FLAGS = 'Procure um médico ou fisioterapeuta se a dor for 7 ou mais, se houver inchaço, deformidade, estalo na hora da lesão, formigamento, perda de força, ou se a dor não melhorar em uma ou duas semanas.';
+export const RED_FLAGS = 'Se a dor for forte, piorar ou persistir, interrompa os movimentos e procure avaliação profissional. Após trauma, deformidade, dormência ou perda de força requerem avaliação urgente. Dor no peito, falta de ar intensa, desmaio ou outra emergência: procure socorro imediato (no Brasil, SAMU 192). O filtro não indica que movimentos não listados são seguros.';
 
 export const active = list => (Array.isArray(list)?list:[]).filter(i => i&&!i.healed);
 const lastPain = i => (i.painLog?.length ? i.painLog[i.painLog.length - 1].pain : i.pain);
