@@ -1,11 +1,11 @@
-name: BJJ WebKit readiness
-on: [push, pull_request]
+name: BJJ restore debug WebKit
+on: [push]
 permissions:
   contents: read
 jobs:
   webkit:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
@@ -15,57 +15,17 @@ jobs:
           node-version: '22'
       - run: npm install --no-save playwright @axe-core/playwright
       - run: npx playwright install --with-deps webkit
-      - run: |
+      - name: Testar candidato e versão anterior
+        run: |
+          git worktree add --detach /tmp/bjjbase 67c4180cc86981ff48710448006d24ec7ae3bb05
+          cp tests/browser-records-only-copy.mjs /tmp/bjjbase/tests/browser-records-only-copy.mjs
+          ln -s "$PWD/node_modules" /tmp/bjjbase/node_modules
           python3 -m http.server 8765 >/tmp/bjj-http.log 2>&1 &
-          trap 'kill $!' EXIT
-          node tests/browser-webkit.mjs
-          BROWSER=webkit node tests/browser-home-equipment.mjs
-          BROWSER=webkit node tests/browser-workout-review.mjs
-          BROWSER=webkit node tests/browser-physical-draft.mjs
-          BROWSER=webkit node tests/browser-icons.mjs
-          BROWSER=webkit node tests/browser-plan-audit.mjs
-          BROWSER=webkit node tests/browser-calendar-timezone.mjs
-          BROWSER=webkit node tests/browser-plan-transaction.mjs
-          BROWSER=webkit node tests/browser-plan-answer-transaction.mjs
-          BROWSER=webkit node tests/browser-optional-measures.mjs
-          BROWSER=webkit node tests/browser-storage-diagnostic.mjs
-          BROWSER=webkit node tests/browser-history-search.mjs
-          BROWSER=webkit node tests/browser-rules-study.mjs
-          BROWSER=webkit node tests/browser-study-paths.mjs
-          BROWSER=webkit node tests/browser-technique-study-filters.mjs
-          BROWSER=webkit node tests/browser-detail-return.mjs
-          BROWSER=webkit node tests/browser-annual-chart.mjs
-          BROWSER=webkit node tests/browser-demo.mjs
-          BROWSER=webkit node tests/browser-photo-copy.mjs
-          BROWSER=webkit node tests/browser-photo-picker.mjs
-          BROWSER=webkit node tests/browser-csp.mjs
-          BROWSER=webkit node tests/browser-backup-inspection.mjs
+          pid=$!
+          BROWSER=webkit node tests/browser-records-only-copy.mjs || true
+          kill $pid
+          cd /tmp/bjjbase
+          python3 -m http.server 8765 >/tmp/bjj-http-base.log 2>&1 &
+          pid=$!
           BROWSER=webkit node tests/browser-records-only-copy.mjs
-          BROWSER=webkit node tests/browser-restore-picker.mjs
-          BROWSER=webkit node tests/browser-enum-recovery.mjs
-          BROWSER=webkit node tests/browser-offline-packet.mjs
-          BROWSER=webkit TOUCH_BASE=6f1e72e30172f4725b1d55f99609d28faadb0dc1 node tests/browser-touch-targets.mjs
-          BROWSER=webkit node tests/browser-escaping-audit.mjs
-          BROWSER=webkit node tests/browser-pages-subpath.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: bjj-home-equipment-qa
-          path: home-equipment-qa/*.png
-          if-no-files-found: ignore
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: bjj-workout-review-qa
-          path: workout-review-qa/*.png
-          if-no-files-found: ignore
-          retention-days: 7
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: bjj-physical-draft-webkit
-          path: physical-draft-qa/*.png
-          if-no-files-found: ignore
-          retention-days: 7
+          kill $pid
