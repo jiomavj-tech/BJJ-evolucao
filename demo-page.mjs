@@ -23,16 +23,17 @@ for(const item of report.top){el('demo-techniques').appendChild(node('li',item.n
 
 // Mesma interface, motor e sinais do cronômetro de treino real.
 // Estado de exemplo exclusivamente em memória; nenhuma leitura do app.
-import {makeIntervals,startIntervals,observeIntervals,pauseIntervals,interruptIntervals,stopIntervals,intervalCount} from './interval-trainer.mjs';
-import {intervalCard,syncIntervalCard,timerInputs,createIntervalCue} from './interval-ui.mjs';
+import {makeIntervals,startIntervals,observeIntervals,pauseIntervals,interruptIntervals,stopIntervals,intervalCount,intervalReviewRows,reviewedIntervals} from './interval-trainer.mjs';
+import {intervalCard,syncIntervalCard,timerInputs,createIntervalCue,intervalReviewSelection} from './interval-ui.mjs';
 import {BY_ID} from './core.mjs';
 const examples=['flexao','prancha'].map(id=>BY_ID[id]);
-const demoConfig=()=>({work:'30',custom:'30',rest:'30',sets:'plan'});
+const demoConfig=()=>({work:'30',custom:'30',rest:'30',sets:'plan',target:'all'});
 let cfg=demoConfig(),timer=null,applied=false,completed={},saved=false,audio=null,lock=null,lockRequest=null,wantAwake=false;
 const clock=()=>({mono:performance.now(),wall:Date.now()});
 const {intervalSound,cancelIntervalAudio}=createIntervalCue(()=>audio);
 const active=()=>['running','paused'].includes(timer?.status);
-const plan=()=>examples.map((ex,i)=>({id:String(i),name:ex.name,sets:Math.min(ex.sets-(completed[i]||0),cfg.sets==='plan'?ex.sets:Number(cfg.sets))})).filter(x=>x.sets>0);
+const candidates=()=>examples.map((ex,i)=>({id:String(i),name:ex.name,sets:Math.min(ex.sets-(completed[i]||0),cfg.sets==='plan'?ex.sets:Number(cfg.sets))})).filter(x=>x.sets>0);
+const plan=()=>candidates().filter(x=>cfg.target==='all'||cfg.target==='ex:'+x.id);
 async function awake(on){
  wantAwake=!!on&&!document.hidden;
  if(!wantAwake){const prev=lock;lock=null;try{await prev?.release()}catch{}return;}
@@ -43,7 +44,7 @@ function unlock(){try{const A=window.AudioContext||window.webkitAudioContext;if(
 function warning(){return timer?.reason==='oculto'?'Pausado quando a página ficou oculta. Retome quando estiver pronto.':timer?.reason?'Intervalo ou relógio não acompanhado. A fase seguinte não foi pulada. Retome quando estiver pronto.':applied?'Séries confirmadas no checklist de exemplo. Confira os dados e salve a sessão simulada.':''}
 function sync(){
  if(saved)return;
- syncIntervalCard('physical',cfg,timer,{plan:plan(),applied,warning:warning()});
+ syncIntervalCard('physical',cfg,timer,{plan:plan(),candidates:candidates(),applied,warning:warning()});
  const n=Object.values(completed).reduce((a,b)=>a+b,0),total=examples.reduce((a,b)=>a+b.sets,0);
  el('demo-series-count').textContent=n+'/'+total+' séries';el('demo-series-fill').style.width=(100*n/total)+'%';
  examples.forEach((_,i)=>{el('demo-sets-'+i).textContent=String(completed[i]||0)});
@@ -69,7 +70,7 @@ function pause(hidden=false){if(timer?.status!=='running')return;cancelIntervalA
 for(const [i,ex] of examples.entries()){
  const div=node('div',undefined,'session-step');const icon=node('div','•','exicon');icon.setAttribute('aria-hidden','true');const body=node('div',undefined,'exbody');body.append(node('h3',ex.name),node('p',ex.sets+' séries de '+ex.dose));const row=node('div',undefined,'count-pill'),out=node('output','0');out.id='demo-sets-'+i;row.append(out,node('span','de '+ex.sets+' séries','small muted'));body.append(row);div.append(icon,body);el('demo-exercises').append(div);
 }
-el('demo-practice').addEventListener('change',e=>{const key={'interval-work':'work','interval-custom':'custom','interval-rest':'rest','interval-sets':'sets'}[e.target.id];if(key&&!active()){cfg[key]=e.target.value;sync();}});
+el('demo-practice').addEventListener('change',e=>{const key={'interval-work':'work','interval-custom':'custom','interval-rest':'rest','interval-sets':'sets','interval-target':'target'}[e.target.id];if(key&&!active()){cfg[key]=e.target.value;sync();}});
 el('demo-practice').addEventListener('input',e=>{const key={'interval-custom':'custom','interval-rest':'rest'}[e.target.id];if(key&&!active()){cfg[key]=e.target.value;sync();}});
 el('demo-practice').addEventListener('click',e=>{
  const action=e.target.closest('button')?.dataset.action;
@@ -80,9 +81,12 @@ el('demo-practice').addEventListener('click',e=>{
  else if(action==='intervalConfigure'&&!active()){
   if(timer&&intervalCount(timer)>0&&!applied&&!confirm('Configurar nova sequência sem confirmar os intervalos anteriores do exemplo?'))return;
   cancelIntervalAudio();timer=null;applied=false;sync();scrollCard();
- }else if(action==='intervalApply'&&timer&&!active()&&!applied&&intervalCount(timer)>0){
-  if(!confirm('Demonstração: simular a confirmação dos '+intervalCount(timer)+' intervalos cronometrados? Nenhum treino real será registrado.'))return;
-  for(const slot of timer.slots.slice(0,intervalCount(timer)))completed[slot.id]=Math.min(examples[Number(slot.id)].sets,(completed[slot.id]||0)+1);
+ }else if(['intervalApply','intervalApplyPartial'].includes(action)&&timer&&!active()&&!applied&&intervalCount(timer)>0){
+  const counts=reviewedIntervals(timer,action==='intervalApplyPartial'?intervalReviewSelection():Object.fromEntries(intervalReviewRows(timer).map(x=>[x.id,x.count])));
+  if(!counts){el('demo-message').textContent='Escolha pelo menos uma série de exemplo.';return;}
+  const n=Object.values(counts).reduce((a,b)=>a+b,0);
+  if(!confirm('Demonstração: simular a confirmação dos '+n+' intervalos cronometrados? Nenhum treino real será registrado.'))return;
+  for(const [id,count] of Object.entries(counts))completed[id]=Math.min(examples[Number(id)].sets,(completed[id]||0)+count);
   applied=true;sync();el('demo-checklist').scrollIntoView({behavior:'instant',block:'start'});
  }else if(action==='demoSave'&&!active()&&!el('demo-save').disabled){
   saved=true;el('demo-timer').hidden=true;el('demo-checklist').hidden=true;el('demo-saved').hidden=false;el('demo-saved').scrollIntoView({behavior:'instant',block:'start'});

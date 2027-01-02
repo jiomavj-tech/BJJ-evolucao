@@ -1,3 +1,12 @@
+## V5.0 — Auditoria de sessão real, revisão e registros
+
+- **Meu plano → Iniciar sessão → Séries por tempo**: escolha todos os movimentos elegíveis ou um exercício. A configuração estima apenas tempo; não pressupõe repetições, dose, peso ou execução. O timer deixa de incluir exercícios com material não confirmado, região marcada para evitar, cautela do perfil ou energia reduzida para exercícios não leves. A sessão original não é apagada nem reescrita. A retomada também verifica a lista atual.
+- Após encerrar, confirme todos os intervalos realmente feitos ou abra **Conferir e confirmar somente parte**, escolha quantidades de cada movimento e confirme uma vez. Zero é não confirmado; uma confirmação não pode ser aplicada duas vezes. O histórico só recebe uma sessão quando você toca em **Salvar sessão**. A demonstração usa a mesma revisão, sem ler/gravar dados reais.
+- Duração manual, esforço e observações sobrevivem ao voltar de uma ficha ou alterar descanso durante a mesma aba; são rascunho em memória (fechar/recarregar reinicia, salvo o checklist e o relógio já gravados). Esforço físico agora nasce em branco e é opcional na edição. Não se reinterpretam nem corrigem notas antigas automaticamente.
+- Bibliotecas continuam com 74 exercícios. Cada ficha mostra as séries registradas nos últimos 30 dias; não é estimativa de força, qualidade ou carga. O relatório mensal separa esforço anotado no BJJ e preparo físico com número de notas/total, preservando ausência e histórico. Dose do exercício é rotulada como sugerida no histórico e CSV.
+- Trilhas não oferecem avanço com região evitada ou energia 1–2 informada. O app não diagnostica, não prescreve reabilitação e não transforma os limites operacionais em risco clínico.
+- Consulte a [auditoria V5.0](AUDITORIA-FLUXO-TREINO-V50.md) para casos de teste, critérios e próximos recursos.
+
 ## V4.9 — Treino em casa por equipamento confirmado
 
 - Biblioteca ampliada de **39 para 74 exercícios** (+35); todas as fichas têm regiões musculares principais, complementares, finalidade, relação possível ao BJJ, orientação e variações/regressões. As novas fichas são textos originais com cartões de estudo, sem imagens de terceiros ou falsas demonstrações.

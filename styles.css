@@ -218,3 +218,8 @@ button.linklike{min-height:24px;min-width:24px}
 
 /* Confirmações transitórias: largura real do texto até o limite da tela; não interceptam toques. */
 #toast{width:max-content;max-width:calc(100% - 24px);overflow-wrap:anywhere;pointer-events:none}
+/* V5.0: seleção de exercício e revisão explícita, com alvos adequados no celular. */
+.interval-target{grid-column:1/-1;min-width:0}
+.interval-review-rows{display:grid;gap:10px;margin:8px 0}
+.interval-review-rows .field,.interval-review-rows select{min-width:0}
+.interval-review-rows select{min-height:44px}

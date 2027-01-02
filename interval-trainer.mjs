@@ -49,3 +49,25 @@ export function stopIntervals(t,c){
  const next=t.status==='running'?pauseIntervals(t,c):t;
  return next.status==='done'?next:{...next,status:'stopped',last:null,reason:null};
 }
+
+/** Revisão explícita e independente do checklist. Os tempos não provam execução.
+ * Cada linha só pode confirmar até os intervalos observados daquele exercício. */
+export function intervalReviewRows(t){
+ if(!t||!['done','stopped'].includes(t.status))return [];
+ const rows=new Map();
+ for(const x of t.slots.slice(0,intervalCount(t))){
+  const row=rows.get(x.id)||{id:x.id,name:x.name,count:0};
+  row.count++;rows.set(x.id,row);
+ }
+ return [...rows.values()];
+}
+export function reviewedIntervals(t,selection){
+ const rows=intervalReviewRows(t);
+ if(!rows.length||!selection||typeof selection!=='object'||Array.isArray(selection))return null;
+ const allowed=new Map(rows.map(x=>[x.id,x.count])),out=Object.create(null);
+ for(const [id,n] of Object.entries(selection)){
+  if(!allowed.has(id)||!Number.isInteger(n)||n<0||n>allowed.get(id))return null;
+  if(n>0)out[id]=n;
+ }
+ return Object.keys(out).length?out:null;
+}
