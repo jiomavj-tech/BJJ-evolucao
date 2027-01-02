@@ -215,3 +215,6 @@ button.linklike{min-height:24px;min-width:24px}
 .exercise-context p{margin:.4rem 0}
 .gear-references li,.gear-principles li{margin:.55rem 0;overflow-wrap:anywhere}
 .gear-references a,.gear-principles a{overflow-wrap:anywhere}
+
+/* Confirmações transitórias: largura real do texto até o limite da tela; não interceptam toques. */
+#toast{width:max-content;max-width:calc(100% - 24px);overflow-wrap:anywhere;pointer-events:none}

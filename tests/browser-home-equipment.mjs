@@ -15,6 +15,12 @@ async function layout(p,label,width){
  assert.ok(Math.max(grid.doc,grid.body)<=grid.width+2,label+' overflow '+JSON.stringify(grid));
  await fs.mkdir('home-equipment-qa',{recursive:true});await p.screenshot({path:'home-equipment-qa/'+engine+'-'+label+'-'+width+'.png'});
 }
+async function compactToast(p,phrase){
+ await p.waitForFunction(t=>document.querySelector('#toast')?.textContent===t&&getComputedStyle(document.querySelector('#toast')).display!=='none',phrase);
+ const b=await p.locator('#toast').evaluate(e=>({h:e.getBoundingClientRect().height,w:e.getBoundingClientRect().width,v:innerWidth,pe:getComputedStyle(e).pointerEvents}));
+ assert.ok(b.h<100&&b.w<=b.v&&b.pe==='none','toast compacto sem interceptar toques '+JSON.stringify(b));
+ await p.locator('#toast').waitFor({state:'hidden',timeout:7000});
+}
 async function accessibility(p){
  const a=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
  assert.deepEqual(a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[]);
@@ -34,7 +40,7 @@ async function run(width){
   await page.locator('input[name="gearInventory"][value="halter"]').check();await page.locator('input[name="gearInventory"][value="mini"]').check();
   assert.equal(await page.locator('#home-equipment input:checked').count(),2);assert.match(await page.locator('.gear-group summary').first().innerText(),/1 marcado/);
   await page.locator('#home-equipment legend').scrollIntoViewIfNeeded();await layout(page,'perfil',width);await accessibility(page);
-  await page.locator('#profile-form button[type="submit"]').click();await page.locator('.session-card').first().waitFor();
+  await page.locator('#profile-form button[type="submit"]').click();await page.locator('.session-card').first().waitFor();await compactToast(page,'Perfil salvo.');
   const state=await saved(page);assert.deepEqual(state.profile.gearInventory,['halter','mini']);assert.deepEqual(state.history,seed.history);assert.equal(state.workout,null);
   suggested=await ids(page,'.session-card');assert.ok(suggested.some(id=>requiredEquipment(BY_ID[id]).includes('halter')));assert.ok(suggested.some(id=>requiredEquipment(BY_ID[id]).includes('mini')));assert.ok(suggested.every(id=>equipmentCompatible(BY_ID[id],state.profile)));
   assert.ok(!suggested.some(id=>requiredEquipment(BY_ID[id]).includes('faixa')||requiredEquipment(BY_ID[id]).includes('ancora')));
@@ -42,7 +48,7 @@ async function run(width){
   // Replace a pattern in the plan, no history or workout created.
   const raw=await saved(page);const swap=page.locator('.session-card').first().locator('[data-action="planSwap"]').first();
   const slot=Number(await swap.getAttribute('data-slot'));
-  const original=(await ids(page,'.session-card')).slice()[slot];await swap.click();
+  const original=(await ids(page,'.session-card')).slice()[slot];await swap.click();await compactToast(page,'Variação ajustada.');
   assert.deepEqual((await saved(page)).history,raw.history);assert.equal((await saved(page)).workout,null);
   const altered=(await ids(page,'.session-card'))[slot];assert.notEqual(altered,original);assert.equal(BY_ID[altered].pattern,BY_ID[original].pattern);assert.ok(equipmentCompatible(BY_ID[altered],state.profile));
   // Quick-plan recommendations/add/replace respect the same explicit inventory.
