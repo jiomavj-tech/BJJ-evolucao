@@ -225,7 +225,7 @@ function physicalIntervalCandidates(config){
   const remaining=Math.max(0,ex.sets-(Number(w.completed?.[i])||0)),limit=config.sets==='plan'?remaining:Math.min(remaining,Number(config.sets));
   if(!(limit>0))return;
   const injury=injuryFor(ex.id,injs());
-  const reason=!equipmentCompatible(ex,state.profile)?'equipamento não confirmado':injury?.level==='evitar'?'região com lesão ativa':state.profile.caution&&!safe(ex,{...state.profile,level:'avancado'})?'cautela ativada no perfil':state.profile.readiness<=2&&!['aquecimento','mobilidade','recuperacao'].includes(ex.category)?'energia reduzida indicada no perfil':'';
+  const reason=!equipmentCompatible(ex,state.profile)?'equipamento não confirmado':injury?.level==='evitar'?'região com lesão ativa':state.profile.caution&&!safe(ex,{...state.profile,level:'avancado'})?'cautela ativada no perfil':state.profile.readiness<=2&&!['aquecimento','mobilidade','recuperacao'].includes(ex.category)?'energia reduzida indicada no perfil':w.day?.sets&&!safe(ex,state.profile)?'nível informado mudou':'';
   if(reason)blocked.push({name:ex.name,reason});else candidates.push({id:String(i),name:ex.name,sets:limit});
  });
  return {candidates,blocked};
@@ -345,7 +345,7 @@ function confirmIntervalWork(partial=false){
 }
 
 function seriesEditorRows(day,w){
- return day.items.map((ex,i)=>{const done=Number(w.completed[i]||0);if(!done)return '';return `<section class="series-exercise"><h3>${esc(ex.name)}</h3>${Array.from({length:done},(_,j)=>{const n=j+1,row=seriesDraft[i]?.find(x=>x.n===n)||{};return `<div class="series-entry"><strong>Série ${n}</strong><div class="series-fields">${[['reps','Reps',1,1000,'1'],['kg','kg (carga)',0,1000,'any'],['seconds','Tempo (s)',1,3600,'1']].map(([k,label,min,max,step])=>`<div class="field"><label for="sr-${i}-${n}-${k}">${label}</label><input type="number" inputmode="${k==='kg'?'decimal':'numeric'}" min="${min}" max="${max}" step="${step}" data-series-index="${i}" data-series-n="${n}" data-series-field="${k}" id="sr-${i}-${n}-${k}" value="${esc(row[k]??'')}"></div>`).join('')}</div></div>`;}).join('')}</section>`;}).join('')||'<p class="small muted">Confirme uma série realizada para incluir dados opcionais.</p>';
+ return day.items.map((ex,i)=>{const done=Math.min(100,ex.sets,Number(w.completed[i]||0));if(!done)return '';return `<section class="series-exercise"><h3>${esc(ex.name)}</h3>${Array.from({length:done},(_,j)=>{const n=j+1,row=seriesDraft[i]?.find(x=>x.n===n)||{};return `<div class="series-entry"><strong>Série ${n}</strong><div class="series-fields">${[['reps','Reps',1,1000,'1'],['kg','kg (carga)',0,1000,'any'],['seconds','Tempo (s)',1,3600,'1']].map(([k,label,min,max,step])=>`<div class="field"><label for="sr-${i}-${n}-${k}">${label}</label><input type="number" inputmode="${k==='kg'?'decimal':'numeric'}" min="${min}" max="${max}" step="${step}" data-series-index="${i}" data-series-n="${n}" data-series-field="${k}" id="sr-${i}-${n}-${k}" value="${esc(row[k]??'')}"></div>`).join('')}</div></div>`;}).join('')}</section>`;}).join('')||'<p class="small muted">Confirme uma série realizada para incluir dados opcionais.</p>';
 }
 function refreshSeriesEditor(){const node=document.getElementById('series-rows'),w=state.workout,day=activeWorkoutDay();if(node&&w&&day)node.innerHTML=seriesEditorRows(day,w);}
 function captureSeries(el){if(!el.dataset?.seriesField||!state.workout)return false;const i=Number(el.dataset.seriesIndex),n=Number(el.dataset.seriesN),w=state.workout;if(!Number.isInteger(i)||!Number.isInteger(n)||n<1||n>Number(w.completed[i]||0))return true;if(el.validity.badInput){el.setCustomValidity('Informe valor válido ou deixe em branco.');return true;}const next=setSeriesField(seriesDraft[i]||[],n,el.dataset.seriesField,el.value);if(!next){el.setCustomValidity('Informe valor válido ou deixe em branco.');return true;}el.setCustomValidity('');if(next.length)seriesDraft[i]=next;else delete seriesDraft[i];save();return true;}
@@ -790,7 +790,7 @@ content.addEventListener('keydown',e=>{if(e.target.matches?.('svg [data-action="
 function renderAfterMedia(){
  // Carregamento assíncrono de fotos não deve substituir os controles vivos da tela de início/treino.
  // As fotos da sessão aparecerão na próxima abertura; o timer/checklist e campos atuais permanecem.
- if(!restoreLock&&tab==='plano'&&state.workout)return;
+ if(!restoreLock&&(tab==='ajustes'||tab==='plano'&&(state.workout||customDraft)))return;
  if(!restoreLock&&tab==='inicio'){
   const holder=document.getElementById('home-tech-focus');if(holder&&techniqueSummary(state.techniques).focus.length)holder.innerHTML=focusCard();
   return;
