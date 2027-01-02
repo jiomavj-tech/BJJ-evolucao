@@ -47,7 +47,7 @@ export function buildQuick(profile, minutes, rest = 60, variant = 0, injuries = 
   const cool = ['quadril90', 'toracica', 'gato-vaca', 'respirar'].find(id => ok.has(id) && !ids.includes(id));
   const coolCost = minutes >= 20 && cool ? estimateSeconds(BY_ID[cool], rest) : 0;
   // Principais: dia do plano (variando), depois o restante elegível
-  const plan = makePlan(profile);
+  const plan = makePlan(profile,{avoid:avoidedIds(injuries)});
   const day = plan.days[variant % plan.days.length] || plan.days[0];
   const main = [...(day?.items || []).map(e => e.id), ...plan.days.flatMap(d => d.items.map(e => e.id)),
     ...pool.filter(e => recovery || !LIGHT.has(e.category)).map(e => e.id)]
@@ -65,6 +65,6 @@ export function buildQuick(profile, minutes, rest = 60, variant = 0, injuries = 
 /** Próxima alternativa do mesmo tipo (categoria), que ainda não está na lista. */
 export function swapOptions(profile, id, current, injuries = []) {
   const ex = BY_ID[id]; if (!ex) return [];
-  const alt = eligible(profile, injuries).filter(e => e.id !== id && !current.includes(e.id) && e.category === ex.category);
-  return [...alt.filter(e => e.pattern === ex.pattern), ...alt.filter(e => e.pattern !== ex.pattern)];
+  const alt = eligible(profile, injuries).filter(e => e.id !== id && !current.includes(e.id) && e.pattern === ex.pattern);
+  return [...alt.filter(e => e.category === ex.category), ...alt.filter(e => e.category !== ex.category)];
 }

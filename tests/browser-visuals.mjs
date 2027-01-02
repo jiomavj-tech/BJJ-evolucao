@@ -10,8 +10,8 @@ try{
   const {EXERCISES}=await import('/core.mjs'),{remoteImages}=await import('/visuals.mjs');
   return EXERCISES.map(ex=>({id:ex.id,name:ex.name,ref:remoteImages(ex)}));
  });
- assert.equal(records.length,39);assert.ok(records.every(r=>r.ref.offline&&r.ref.svg&&!r.ref.photos));
- const neutral=records.filter(r=>r.ref.neutral).length;console.log('Visual local: '+(39-neutral)+' esquemas próprios; '+neutral+' cartões neutros.');
+ assert.equal(records.length,74);assert.ok(records.every(r=>r.ref.offline&&r.ref.svg&&!r.ref.photos));
+ const neutral=records.filter(r=>r.ref.neutral).length;console.log('Visual local: '+(records.length-neutral)+' esquemas próprios; '+neutral+' cartões neutros.');
  for(let i=0;i<records.length;i+=8){
   await p.evaluate(rows=>{
    const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));

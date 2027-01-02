@@ -1,3 +1,4 @@
+import { safe } from './core.mjs';
 /** Calistenia + BJJ v0.2 — trilhas de habilidades e carga registrada. Código original. */
 export const TRACKS = Object.freeze([
   {id:'flexoes',title:'Força de empurrar',subtitle:'Flexões progressivas para estabilidade e controle',focus:'Base e controle',stages:[
@@ -35,10 +36,7 @@ export const TRACKS = Object.freeze([
     {id:'farmer',criterion:'Caminhar com halteres em 3 séries de 30 segundos com carga leve e postura estável.'}
   ]}
 ]);
-const LEVELS={iniciante:1,intermediario:2,avancado:3};
-const GEAR={corpo:['corpo'],barra:['corpo','barra'],academia:['corpo','barra','academia']};
-const CAUTION_IDS=new Set(['terra-romeno','sprawl','ponte-uni','shrimp']);
-export function stageAllowed(ex,profile){return Boolean(ex&&GEAR[profile.equipment]?.includes(ex.gear)&&ex.level<=(LEVELS[profile.level]||1)&&!(profile.caution&&CAUTION_IDS.has(ex.id)));}
+export function stageAllowed(ex,profile){return safe(ex,profile);}
 export function skillIndex(skills,track){const raw=skills?.[track.id];return Number.isInteger(raw)&&raw>=0?Math.min(raw,track.stages.length):0;}
 export function skillCompleted(skills){return TRACKS.reduce((n,t)=>n+skillIndex(skills,t),0);}
 export function weeklyLoad(history,now=new Date()){

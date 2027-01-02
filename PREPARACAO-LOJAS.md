@@ -25,7 +25,7 @@ Este é um inventário da versão web/PWA, não uma solicitação à loja nem ga
 - Commit de produção `702ff3fc13286ee653060306c96d9293bd0d162c`; pacote `v46-repair-f8c8510c55e13ddf0609f898`.
 - Em 28/12/2026, Pages entregou os 48 recursos previstos (546.272 bytes) com SHA-256 correspondente e tipos MIME esperados. SW SHA-256: `06d098fdc97bb08b3cbf6d6c1e1ce3a03788677a52dc24790c3b4edebdafbcad`.
 - 117/117 testes unitários; validação Chromium push/PR 52339532169/52339557312 e WebKit 52339532230/52339557481 concluídos com sucesso. O teste adicional de caminho Pages simula o subdiretório real, escopo do worker, isolamento do cache vizinho e cold-start offline; o teste de escaping usa apenas strings e registros fictícios.
-- Acervo de referência: 53 fichas de técnica, 39 exercícios, 115 cartões, 7 roteiros com 35 vínculos e 14 perguntas, 12 perguntas de regras e 26 esquemas originais (13 neutros). Checagem anterior: 32/32 URLs distintas de referências técnicas responderam HEAD 200; isso não prova acesso integral, licença ou pertinência.
+- Acervo de referência: 53 fichas de técnica, 74 exercícios, 115 cartões, 7 roteiros com 35 vínculos e 14 perguntas, 12 perguntas de regras e 26 esquemas originais (48 cartões neutros de estudo, 35 novos sem imagem de execução). Checagem anterior: 32/32 URLs distintas de referências técnicas responderam HEAD 200; isso não prova acesso integral, licença ou pertinência.
 - A inspeção de padrões restritos de credenciais em 43/43 arquivos textuais do pacote v4.1 não encontrou correspondências. Não é uma garantia de ausência de segredos nem substitui análise de código, dependências e hospedagem.
 
 

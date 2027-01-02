@@ -197,3 +197,21 @@ button.linklike{min-height:24px;min-width:24px}
 .interval-help summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .seg[aria-label="Tipo de cronômetro"] .seg-btn{min-height:44px;flex:1 1 auto}
 @media(max-width:360px){.interval-card{padding:14px}.interval-settings{gap:7px}.interval-settings input,.interval-settings select{padding:8px}.interval-buttons .btn{font-size:14px}.interval-face{font-size:58px}.interval-card .section-title{font-size:18px}}
+
+/* V4.9 · equipamentos, ciência do treino e variações em casa. */
+.gear-fieldset{min-inline-size:0;max-width:100%;border:1px solid var(--line,#30423b);border-radius:14px;padding:12px;margin:4px 0}
+.gear-fieldset legend{font-weight:750;font-size:1rem;padding:0 5px;max-width:100%;white-space:normal}
+.gear-group{border-bottom:1px solid var(--line,#30423b);padding:8px 0;margin-bottom:5px}
+.gear-group summary,.gear-references summary,.gear-principles summary{min-height:44px;padding:9px 0;cursor:pointer;line-height:1.4;overflow-wrap:anywhere}
+.gear-options{display:grid;grid-template-columns:1fr;gap:6px}
+.gear-option{align-items:flex-start!important;min-height:44px;padding:9px 0}
+.gear-option input{flex-shrink:0}
+.gear-option span{min-width:0;overflow-wrap:anywhere}
+.gear-option small{display:block;font-size:.81rem;line-height:1.4;margin-top:4px}
+.gear-summary,.exercise-context,.gear-principles{min-width:0;overflow-wrap:anywhere}
+.gear-swap{min-height:44px;margin:0 0 7px 18px;text-align:left;white-space:normal}
+.gear-alt{min-height:44px;white-space:normal;text-align:left;word-break:normal;overflow-wrap:anywhere}
+.exercise-context h3{font-size:1rem;margin-top:1.1rem;margin-bottom:.5rem}
+.exercise-context p{margin:.4rem 0}
+.gear-references li,.gear-principles li{margin:.55rem 0;overflow-wrap:anywhere}
+.gear-references a,.gear-principles a{overflow-wrap:anywhere}

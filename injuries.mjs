@@ -1,3 +1,4 @@
+import { homeLoadIds } from './home-training.mjs';
 /** Lesões e dores: registro simples e ligação com os exercícios do plano físico.
  * Regra: lesão ativa com dor ≥ 3 tira do treino os exercícios que carregam a região;
  * dor 1–2 mantém o exercício com aviso de cuidado. Não substitui avaliação profissional. */
@@ -23,6 +24,8 @@ export const LOADS = {
   joelho: ['agachamento', 'agachamento-caixa', 'afundo', 'stepup', 'legpress', 'sprawl', 'technical-stand', 'base-shift', 'saltitos', 'intervalo-marcha', 'quadril90', 'bike'],
   tornozelo: ['saltitos', 'stepup', 'afundo', 'agachamento', 'intervalo-marcha', 'caminhada', 'marcha', 'sprawl', 'farmer']
 };
+
+for(const area of Object.keys(LOADS))LOADS[area]=[...new Set([...LOADS[area],...homeLoadIds(area)])];
 
 export const RED_FLAGS = 'Procure um médico ou fisioterapeuta se a dor for 7 ou mais, se houver inchaço, deformidade, estalo na hora da lesão, formigamento, perda de força, ou se a dor não melhorar em uma ou duas semanas.';
 

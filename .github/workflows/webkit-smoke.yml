@@ -19,6 +19,7 @@ jobs:
           python3 -m http.server 8765 >/tmp/bjj-http.log 2>&1 &
           trap 'kill $!' EXIT
           node tests/browser-webkit.mjs
+          BROWSER=webkit node tests/browser-home-equipment.mjs
           BROWSER=webkit node tests/browser-icons.mjs
           BROWSER=webkit node tests/browser-plan-audit.mjs
           BROWSER=webkit node tests/browser-calendar-timezone.mjs
@@ -44,3 +45,10 @@ jobs:
           BROWSER=webkit TOUCH_BASE=6f1e72e30172f4725b1d55f99609d28faadb0dc1 node tests/browser-touch-targets.mjs
           BROWSER=webkit node tests/browser-escaping-audit.mjs
           BROWSER=webkit node tests/browser-pages-subpath.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bjj-home-equipment-qa
+          path: home-equipment-qa/*.png
+          if-no-files-found: ignore
+          retention-days: 7

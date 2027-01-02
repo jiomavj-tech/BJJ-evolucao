@@ -18,7 +18,9 @@ test('evolução é manual, mantém registros antigos e protege valores inválid
 test('avalia disponibilidade por nivel, estrutura e cautela',()=>{
  assert.equal(stageAllowed(BY_ID['flexao-parede'],DEFAULT_PROFILE),true);
  assert.equal(stageAllowed(BY_ID['barra'],DEFAULT_PROFILE),false);
- assert.equal(stageAllowed(BY_ID['barra'],{...DEFAULT_PROFILE,level:'intermediario',equipment:'barra'}),true);
+ assert.equal(stageAllowed(BY_ID['barra'],{...DEFAULT_PROFILE,level:'intermediario',equipment:'barra'}),false,'legacy grouping cannot infer exact gear');
+ assert.equal(stageAllowed(BY_ID['barra'],{...DEFAULT_PROFILE,level:'intermediario',gearInventory:['barra']}),false,'assisted bar requires stable step too');
+ assert.equal(stageAllowed(BY_ID['barra'],{...DEFAULT_PROFILE,level:'intermediario',gearInventory:['barra','degrau']}),true);
  assert.equal(stageAllowed(BY_ID['shrimp'],{...DEFAULT_PROFILE,level:'intermediario',caution:true}),false);
 });
 test('carga semanal usa registros reais sem alterar histórico ou fazer diagnóstico',()=>{

@@ -43,7 +43,7 @@ test('acervo principal local não contém fotografias de licença incerta', () =
   for(const ex of EXERCISES){const m=remoteImages(ex);assert.ok(m?.offline&&m.svg,'visual principal local: '+ex.id);assert.ok(!m.photos);if(m.neutral){cartoes++;assert.match(m.svg,/não mostra execução/);}else esquemas++;}
   assert.equal(esquemas+cartoes,EXERCISES.length);
   assert.ok(esquemas>=25,'esquemas originais: '+esquemas);
-  assert.ok(cartoes>0&&cartoes<=14,'cartões neutros: '+cartoes);
+  assert.equal(cartoes,13+35,'13 cartões neutros legados + 35 novas fichas sem alegar demonstração');
   assert.equal(existsSync(new URL('../assets/ex/',import.meta.url)),false,'JPGs de origem incerta fora da árvore');
 });
 
