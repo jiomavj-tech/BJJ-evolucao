@@ -1003,7 +1003,7 @@ content.addEventListener('change',e=>{
  if(e.target.name==='gearInventory'){const group=e.target.closest('.gear-group');const counter=group?.querySelector('[data-inventory-count]');if(counter){const count=group.querySelectorAll('input[name="gearInventory"]:checked').length;counter.textContent=count+(count===1?' marcado':' marcados');}}
  if(e.target.id==='filter-ex'){filter=e.target.value;document.getElementById('catalog-list').innerHTML=renderCatalogList();}
  if(e.target.id==='gear-filter'){gearFilter=e.target.value;document.getElementById('catalog-list').innerHTML=renderCatalogList();}
- if(e.target.id==='readiness'){state.profile.readiness=Number(e.target.value);save();render();}
+ if(e.target.id==='readiness'){freezeLegacyWorkout();state.profile.readiness=Number(e.target.value);quickDraft=null;physicalVariations.clear();save();render();}
  if(e.target.id==='round-min'&&!timer.started){timerSetup();}
  if((e.target.id==='rest-sec'||e.target.id==='round-count')&&!timer.started){timerSetup();}
  if(e.target.id==='file-verify'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';checkBackupSelection(f);return;}

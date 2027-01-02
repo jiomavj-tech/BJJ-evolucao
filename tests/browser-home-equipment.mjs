@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {chromium,webkit} from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
-import {BY_ID} from '../core.mjs';
+import {BY_ID,legacyWorkoutPlan} from '../core.mjs';
 import {equipmentCompatible,requiredEquipment} from '../home-training.mjs';
 
 const engine=process.env.BROWSER==='webkit'?'webkit':'chromium',browser=await(engine==='webkit'?webkit:chromium).launch({headless:true});
@@ -76,4 +76,18 @@ async function run(width){
   console.log(`${engine} ${width}: legacy safe fallback, exact equipment, plan/quick/swaps, filter/muscles/source, active snapshot/persistence, privacy/axe.`);
  }finally{await ctx.close()}
 }
-try{for(const w of [320,390])await run(w)}finally{await browser.close()}
+async function oldActiveReadiness(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ const legacy={...seed,profile:{...seed.profile,level:'intermediario'},workout:{index:0,completed:{0:1},startedAt:Date.now()-60000,resumeAt:0,elapsedMs:60000,paused:true,restUntil:0,rest:30}};
+ const expected=legacyWorkoutPlan(legacy.profile).days[0].items.map(e=>e.id);
+ await ctx.addInitScript(s=>{if(!localStorage.getItem('calistenia_bjj_v1'))localStorage.setItem('calistenia_bjj_v1',JSON.stringify(s));},legacy);
+ const page=await ctx.newPage();try{
+  await page.goto(url);await page.locator('#readiness').waitFor();
+  await page.locator('#readiness').evaluate(e=>{e.value='2';e.dispatchEvent(new Event('change',{bubbles:true}));});
+  const data=await saved(page);assert.equal(data.profile.readiness,2);assert.deepEqual(data.workout.day.ids,expected);assert.deepEqual(data.workout.completed,{0:1});assert.deepEqual(data.history,legacy.history);
+  await page.locator('[data-tab="plano"]').click();await page.locator('#interval-card').waitFor();
+  assert.match(await page.locator('#work-series-count').innerText(),/^1\//);
+  console.log(engine+' legacy active: altering readiness retains original eligible-at-start exercise IDs and completed sets.');
+ }finally{await ctx.close()}
+}
+try{for(const w of [320,390])await run(w);await oldActiveReadiness()}finally{await browser.close()}
