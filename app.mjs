@@ -615,7 +615,7 @@ function interruptPhysicalForHidden(){
  if(s.running){workoutClock=interruptWorkoutClock(s,now);checkpoint=true;keepAwake(false);}
  if(physicalIntervals?.status==='running'){physicalIntervals=interruptIntervals(physicalIntervals,'oculto');checkpoint=true;}
  if(physicalRest?.running){physicalRest=pauseRest(physicalRest,now,'oculto');checkpoint=true;}
- if((checkpoint||state.workout)&&!storageConflict&&!storageReadOnly&&!restoreLock)save();
+ if(checkpoint&&!storageConflict&&!storageReadOnly&&!restoreLock)save();
 }
 function reminderCheck(){const r=state.reminders;if(!r||!r.enabled&&!r.water)return;const now=new Date(),hr=now.getHours(),today=isoLocalDate(now);if(inQuietTime(hr))return;
  if(r.enabled&&(r.days||[]).includes(now.getDay())&&r.lastWorkout!==today){const [hh,mm]=String(r.time).split(':').map(Number);const m=hr*60+now.getMinutes()-(hh*60+mm);if(m>=0&&m<15){r.lastWorkout=today;save();notify('Seu horário de treino chegou. Confira como está sua energia hoje.');showRemind('Hora de treinar','Abra seu plano, respeitando a recuperação.');}}
@@ -1286,7 +1286,7 @@ content.addEventListener('click',e=>{
  }
  if(action==='startWorkout'){const idx=Number(btn.dataset.index),day=currentPlan().days[idx];if(!day||!day.items.length)return;state.workout={index:idx,day:{title:day.title,ids:day.items.map(e=>e.id)},startedAt:Date.now(),resumeAt:Date.now(),elapsedMs:0,paused:false,restUntil:0,completed:{}};ensureWorkoutRuntime(true);save();render();window.scrollTo(0,0);return;}
  if(action==='leaveWorkout'){keepAwake(false);go('inicio');return;}
- if(action==='cancelWorkout'){if(confirm('Descartar este treino sem salvá-lo?')){state.workout=null;keepAwake(false);save();render();}return;}
+ if(action==='cancelWorkout'){if(confirm('Descartar este treino sem salvá-lo?')){syncWorkoutFields();const draft=state.workout;state.workout=null;keepAwake(false);if(!save()){state.workout=draft;ensureWorkoutRuntime();notify('Não foi possível descartar a sessão. Rascunho preservado.');return;}render();}return;}
  if(action==='setPlus'||action==='setMinus'){
   if(physicalAutoActive())return;const i=Number(btn.dataset.index),ex=activeWorkoutDay()?.items[i];if(!ex)return;
   const prior=Number(state.workout.completed[i]||0),next=Math.min(ex.sets,Math.max(0,prior+(action==='setPlus'?1:-1)));if(next<prior&&seriesDraft[i]?.some(x=>x.n>next)){if(!confirm('Retirar esta série e seus detalhes informados?'))return;seriesDraft[i]=seriesDraft[i].filter(x=>x.n<=next);if(!seriesDraft[i].length)delete seriesDraft[i];}state.workout.completed[i]=next;{const w=state.workout,d0=activeWorkoutDay(),all=Object.values(w.completed).reduce((n,v)=>n+Number(v||0),0)>=d0.items.reduce((n,e)=>n+e.sets,0),r=restFor(ex,w.rest||60);if(action==='setPlus'&&next>prior&&!all&&r>15&&!ensureWorkoutRuntime()?.pending){startPhysicalRest(r);}else if(action==='setMinus'||all){stopPhysicalRest();}}save();sessionTick();updateWorkoutChecklist();return;
