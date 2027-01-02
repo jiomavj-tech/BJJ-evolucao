@@ -2,10 +2,10 @@
  * Build e SHA-256 fixos; CacheStorage não oferece rename/commit.
  * Uma geração só é elegível após marcador de conjunto integral verificado.
  */
-const BUILD='v50-repair-9eeb23d1128d059e40043018';
+const BUILD='v51-repair-eddf23f0b1b15b1ab6472199';
 const MANIFEST={
   "index.html": "576c2af33a7f97e2dcb17f339d0b5711137acebd6bedea14aa219396e936bacb",
-  "privacidade.html": "1062b60aa10a24a1c03e6d7bbb18b59b8e39545b6615465d0972e3c2afa6f681",
+  "privacidade.html": "64165547c92f273af77701cceee54e6d0cba80ac2ddf977f9e5b261d3c6f5151",
   "flashcards.html": "edadad40a7fbcc36adbca2bffac5a3d91570e97d498f1ab5d4193711820fb2ae",
   "flashcards.mjs": "784d162ed7382ff516bbb2f3f4e192bd08aa101e2cb06120b7e3422dae32ad44",
   "flashcards-page.mjs": "b52b345bc9bdab7dc962dbae6242aac3e67d4bbcaccd4fda30d2c946b2a2194f",
@@ -20,10 +20,11 @@ const MANIFEST={
   "interval-ui.mjs": "a359bb03cf082291311c105efb37c05ebe09684214b605925a777184c4f62faf",
   "diary-draft.mjs": "8df97120e15ce02ab049560bc33dcbe864f1fa90b3e7430390095dd31c95e9e2",
   "workout-clock.mjs": "46bf777bb45206fb2e71071e18948bcc906c3b3257acbe6da2a22d468f9c0405",
-  "styles.css": "340065551bd7ab196f9bba1f0528c6f70e46f2f42c79cf606c07862c3b191ee9",
-  "app.mjs": "7a415f0ac2131dc4568a6002163fde85f29cd21c5353e304566dc68e00bf9443",
+  "physical-draft.mjs": "7c9a210492c846fc7e44e8e8e6c2c70b169c9f55e5d2fc0a71bf4b6595ecd1ca",
+  "styles.css": "48d820b69cbeab67cf3e8192cceaf3a935fdb453bb90d3fe6a01b1c289b91c52",
+  "app.mjs": "64db3c57921ca4efec4261e90e9398a7be9140d0fd4644654dce53cdcaa31984",
   "reports.mjs": "038e7414d242e4533cf0b45115be55aff8209326797c441eeab082cc35e48897",
-  "core.mjs": "eef9d6bd13fcf7e08c2326ceb7ae1b72014c00efb7b5b0d948aacdb4ab3443fc",
+  "core.mjs": "8bdc8775338e53cecc250d1ab1305caf9dd0aa0e6b8ea8dcddd9f848ae8f7185",
   "home-training.mjs": "82c8d6ecb0424d99c6070d35a771ef203417d1dc02a23e1e52bb642a967ce0aa",
   "evolution.mjs": "7792a217255afc010c0b3cb5faaf9337d728d60071f939e2dec621bfe404fdc8",
   "gamification.mjs": "f968d19a6da02f1fb90248f6aa18e44218d6eb1dde60c0080d0191d4aaa69683",

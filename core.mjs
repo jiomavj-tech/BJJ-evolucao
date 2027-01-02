@@ -1,3 +1,4 @@
+import {validSeries,validPhysicalDraft,validCustomRoutine} from './physical-draft.mjs';
 import { HOME_EXERCISES, equipmentCompatible, validGearInventory, EXTRA_CAUTION_IDS } from './home-training.mjs';
 import { validBeltState, validBjjSession } from './bjj.mjs';
 import { validTechState } from './techniques.mjs';
@@ -173,16 +174,17 @@ export function makePlan(profile,{avoid=new Set()}={}){
 const validHistoryDate=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&!Number.isNaN(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 const boundedNumber=(v,max)=>((typeof v==='number')||(typeof v==='string'&&v.trim()!==''))&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=max;
 const optionalText=(v,max)=>v===undefined||(typeof v==='string'&&v.length<=max);
-const validItems=items=>Array.isArray(items)&&items.length<=100&&items.every(i=>i&&typeof i==='object'&&!Array.isArray(i)&&(i.done===undefined||boundedNumber(i.done,1000))&&(i.planned===undefined||boundedNumber(i.planned,1000))&&optionalText(i.id,100)&&optionalText(i.name,200)&&optionalText(i.dose,200));
+const validItems=items=>Array.isArray(items)&&items.length<=100&&items.every(i=>i&&typeof i==='object'&&!Array.isArray(i)&&(i.done===undefined||boundedNumber(i.done,1000))&&(i.planned===undefined||boundedNumber(i.planned,1000))&&optionalText(i.id,100)&&optionalText(i.name,200)&&optionalText(i.dose,200)&&validSeries(i.series,i.done));
 // Só para sessão local em andamento; o backup deliberadamente não restaura a sessão ativa.
 export function validActiveWorkout(w,profileDays=3){
  if(w===undefined||w===null)return true;
  if(typeof w!=='object'||Array.isArray(w)||!Number.isInteger(w.index)||w.index < -1||w.index>100)return false;
  if(w.day!==undefined&&(!w.day||typeof w.day!=='object'||typeof w.day.title!=='string'||w.day.title.length>200||!Array.isArray(w.day.ids)||!w.day.ids.length||w.day.ids.length>100||!w.day.ids.every(id=>typeof id==='string'&&Object.hasOwn(BY_ID,id))))return false;
  if(!w.day&&(w.index<0||w.index>=profileDays))return false;
+ if(w.day?.sets!==undefined&&(!Array.isArray(w.day.sets)||w.day.sets.length!==w.day.ids.length||w.day.sets.some(n=>!Number.isInteger(n)||n<1||n>10)))return false;
  if(!w.completed||typeof w.completed!=='object'||Object.keys(w.completed).length>100||Object.entries(w.completed).some(([k,v])=>!/^\d{1,2}$/.test(k)||!Number.isInteger(v)||v<0||v>100))return false;
  for(const k of ['startedAt','resumeAt','elapsedMs','restUntil'])if(w[k]!==undefined&&(typeof w[k]!=='number'||!Number.isFinite(w[k])||w[k]<0))return false;
- return (w.paused===undefined||typeof w.paused==='boolean')&&(w.rest===undefined||(Number.isInteger(w.rest)&&w.rest>=0&&w.rest<=3600));
+ return validPhysicalDraft(w.draftV1,w)&&(w.paused===undefined||typeof w.paused==='boolean')&&(w.rest===undefined||(Number.isInteger(w.rest)&&w.rest>=0&&w.rest<=3600));
 }
 export function validateSession(session) {
  return session && session.type==='fisico' && Number.isFinite(session.duration) && session.duration>=1 && session.duration<=300 && validItems(session.items);
@@ -196,7 +198,7 @@ export function summarize(history, now = new Date()) {
 export function isoLocalDate(date = new Date()) { const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return `${y}-${m}-${d}`; }
 export function validateImport(data) {
  if (!data || data.schema!==VERSION || !data.profile || typeof data.profile!=='object' || !Array.isArray(data.history)) return false;
- if (!validBeltState(data.belt) || !validTechState(data.techniques) || !validGameplan(data.gameplan) || !validInjuries(data.injuries) || !validPlan(data.plan) || !validPlanHistory(data.planHistory)) return false;
+ if (!validCustomRoutine(data.customRoutine,BY_ID)||!validBeltState(data.belt) || !validTechState(data.techniques) || !validGameplan(data.gameplan) || !validInjuries(data.injuries) || !validPlan(data.plan) || !validPlanHistory(data.planHistory)) return false;
  if (data.skills!==undefined && (!data.skills || typeof data.skills!=='object' || Array.isArray(data.skills) || Object.keys(data.skills).length>20 || Object.values(data.skills).some(n=>!Number.isInteger(n)||n<0||n>6))) return false;
  const p=data.profile;
  if (typeof p.name!=='string' || p.name.length>48 ||

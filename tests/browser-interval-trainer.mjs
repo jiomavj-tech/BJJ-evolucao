@@ -68,7 +68,7 @@ async function physical(width,reload=false){
   assert.equal(await p.locator('#work-finish').isDisabled(),true);assert.equal(await p.locator('[data-action="setPlus"]').first().isDisabled(),true);
   await advance(p,5);
   if(reload){
-   await p.reload({waitUntil:'domcontentloaded'});await p.locator('[data-tab="plano"]').click();await p.locator('#work-clock-review').waitFor();await stage(p,'PRONTO');assert.deepEqual((await data(p)).workout.completed,{});assert.deepEqual((await data(p)).history,seed.history);return;
+   await p.reload({waitUntil:'domcontentloaded'});await p.locator('[data-tab="plano"]').click();await p.locator('#work-clock-review').waitFor();await stage(p,'PAUSADO');assert.deepEqual((await data(p)).workout.completed,{});assert.deepEqual((await data(p)).history,seed.history);return;
   }
   await p.locator('#interval-pause').click();await stage(p,'PAUSADO');const remaining=await p.locator('#interval-face').innerText();const observed=(await data(p)).workout.elapsedMs;await advance(p,10);assert.equal(await p.locator('#interval-face').innerText(),remaining);assert.equal((await data(p)).workout.elapsedMs,observed);
   await p.locator('#interval-resume').click();await stage(p,'TRABALHO');await advance(p,10);await stage(p,'DESCANSO');await progress(p,1,2);assert.match(await p.locator('#interval-exercise').innerText(),/Prancha/);

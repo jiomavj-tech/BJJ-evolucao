@@ -1,3 +1,11 @@
+## V5.1 — Treino personalizado, rascunho durável e dados por série
+
+- Em **Meu plano → Meu treino personalizado → Montar meu treino**, selecione exercícios elegíveis, ordene e ajuste séries (até 12 movimentos distintos, 1–10 séries escolhidas); salve uma sequência reutilizável local. O perfil e as restrições são revalidados antes de iniciar. A sessão usa uma cópia da sequência, sem prescrever pesos.
+- Durante a sessão física, duração editada, esforço opcional, observações, temporizador/configuração e detalhes válidos por série ficam no rascunho local (mesma chave de estado, sem gravação de histórico). Reabra pelo Meu plano; confirme o intervalo do relógio (zero para período não observado) antes de retomar. O timer volta pausado. Um encerramento abrupto pode perder o trecho desde o último checkpoint; nunca conta tempo fechado.
+- Após confirmar séries, abra **Repetições, carga e tempo realizados (opcional)**. Registre somente reps realmente feitas, kg de carga externa total realmente usada e segundos medidos; não estime valor de elástico/peso corporal. Campos vazios não entram no registro. A remoção de série com dados requer confirmação; o histórico inclui somente os valores fornecidos. Confirme a revisão parcial e salve uma única vez.
+- Uma falha na gravação final conserva o rascunho e não acrescenta histórico. Nenhuma sincronização ou envio externo. Rascunho ativo continua fora de backups deliberados; rotina e sessões salvas entram. Histórico anterior não é reescrito e a demonstração segue isolada.
+- Próximos: múltiplos modelos e blocos nomeados, edição retroativa da medida por série, teste físico de som/pausa/reabertura no Android e iOS. Esta versão não é uma avaliação médica.
+
 ## V5.0 — Auditoria de sessão real, revisão e registros
 
 - **Meu plano → Iniciar sessão → Séries por tempo**: escolha todos os movimentos elegíveis ou um exercício. A configuração estima apenas tempo; não pressupõe repetições, dose, peso ou execução. O timer deixa de incluir exercícios com material não confirmado, região marcada para evitar, cautela do perfil ou energia reduzida para exercícios não leves. A sessão original não é apagada nem reescrita. A retomada também verifica a lista atual.

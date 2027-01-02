@@ -21,6 +21,7 @@ jobs:
           node tests/browser-webkit.mjs
           BROWSER=webkit node tests/browser-home-equipment.mjs
           BROWSER=webkit node tests/browser-workout-review.mjs
+          BROWSER=webkit node tests/browser-physical-draft.mjs
           BROWSER=webkit node tests/browser-icons.mjs
           BROWSER=webkit node tests/browser-plan-audit.mjs
           BROWSER=webkit node tests/browser-calendar-timezone.mjs
@@ -58,5 +59,13 @@ jobs:
         with:
           name: bjj-workout-review-qa
           path: workout-review-qa/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bjj-physical-draft-webkit
+          path: physical-draft-qa/*.png
           if-no-files-found: ignore
           retention-days: 7

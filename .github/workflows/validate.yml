@@ -24,6 +24,7 @@ jobs:
           node tests/browser-check.mjs
           node tests/browser-interval-trainer.mjs
           node tests/browser-workout-review.mjs
+          node tests/browser-physical-draft.mjs
           node tests/browser-home-equipment.mjs
           node tests/browser-icons.mjs
           node tests/browser-data-update.mjs
@@ -141,5 +142,13 @@ jobs:
         with:
           name: bjj-workout-review-qa
           path: workout-review-qa/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bjj-physical-draft-chromium
+          path: physical-draft-qa/*.png
           if-no-files-found: ignore
           retention-days: 7
